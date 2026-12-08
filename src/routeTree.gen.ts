@@ -10,33 +10,153 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SchoolRouteImport } from './routes/$school'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as SchoolIndexRouteImport } from './routes/$school.index'
+import { Route as SchoolAboutRouteImport } from './routes/$school.about'
+import { Route as SchoolAcademicsRouteImport } from './routes/$school.academics'
+import { Route as SchoolAdmissionsRouteImport } from './routes/$school.admissions'
+import { Route as SchoolApplyRouteImport } from './routes/$school.apply'
+import { Route as SchoolContactRouteImport } from './routes/$school.contact'
+import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SchoolRoute = SchoolRouteImport.update({
+  id: '/$school',
+  path: '/$school',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SchoolIndexRoute = SchoolIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolAboutRoute = SchoolAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolAcademicsRoute = SchoolAcademicsRouteImport.update({
+  id: '/academics',
+  path: '/academics',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolAdmissionsRoute = SchoolAdmissionsRouteImport.update({
+  id: '/admissions',
+  path: '/admissions',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolApplyRoute = SchoolApplyRouteImport.update({
+  id: '/apply',
+  path: '/apply',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolContactRoute = SchoolContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const AuthenticatedStaffRoute = AuthenticatedStaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$school': typeof SchoolRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/$school/about': typeof SchoolAboutRoute
+  '/$school/academics': typeof SchoolAcademicsRoute
+  '/$school/admissions': typeof SchoolAdmissionsRoute
+  '/$school/apply': typeof SchoolApplyRoute
+  '/$school/contact': typeof SchoolContactRoute
+  '/staff': typeof AuthenticatedStaffRoute
+  '/$school/': typeof SchoolIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/$school/about': typeof SchoolAboutRoute
+  '/$school/academics': typeof SchoolAcademicsRoute
+  '/$school/admissions': typeof SchoolAdmissionsRoute
+  '/$school/apply': typeof SchoolApplyRoute
+  '/$school/contact': typeof SchoolContactRoute
+  '/staff': typeof AuthenticatedStaffRoute
+  '/$school': typeof SchoolIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/$school': typeof SchoolRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/$school/about': typeof SchoolAboutRoute
+  '/$school/academics': typeof SchoolAcademicsRoute
+  '/$school/admissions': typeof SchoolAdmissionsRoute
+  '/$school/apply': typeof SchoolApplyRoute
+  '/$school/contact': typeof SchoolContactRoute
+  '/_authenticated/staff': typeof AuthenticatedStaffRoute
+  '/$school/': typeof SchoolIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/$school'
+    | '/auth'
+    | '/$school/about'
+    | '/$school/academics'
+    | '/$school/admissions'
+    | '/$school/apply'
+    | '/$school/contact'
+    | '/staff'
+    | '/$school/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/$school/about'
+    | '/$school/academics'
+    | '/$school/admissions'
+    | '/$school/apply'
+    | '/$school/contact'
+    | '/staff'
+    | '/$school'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/$school'
+    | '/auth'
+    | '/$school/about'
+    | '/$school/academics'
+    | '/$school/admissions'
+    | '/$school/apply'
+    | '/$school/contact'
+    | '/_authenticated/staff'
+    | '/$school/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  SchoolRoute: typeof SchoolRouteWithChildren
+  AuthRoute: typeof AuthRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +168,116 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$school': {
+      id: '/$school'
+      path: '/$school'
+      fullPath: '/$school'
+      preLoaderRoute: typeof SchoolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$school/': {
+      id: '/$school/'
+      path: '/'
+      fullPath: '/$school/'
+      preLoaderRoute: typeof SchoolIndexRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/$school/about': {
+      id: '/$school/about'
+      path: '/about'
+      fullPath: '/$school/about'
+      preLoaderRoute: typeof SchoolAboutRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/$school/academics': {
+      id: '/$school/academics'
+      path: '/academics'
+      fullPath: '/$school/academics'
+      preLoaderRoute: typeof SchoolAcademicsRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/$school/admissions': {
+      id: '/$school/admissions'
+      path: '/admissions'
+      fullPath: '/$school/admissions'
+      preLoaderRoute: typeof SchoolAdmissionsRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/$school/apply': {
+      id: '/$school/apply'
+      path: '/apply'
+      fullPath: '/$school/apply'
+      preLoaderRoute: typeof SchoolApplyRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/$school/contact': {
+      id: '/$school/contact'
+      path: '/contact'
+      fullPath: '/$school/contact'
+      preLoaderRoute: typeof SchoolContactRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/_authenticated/staff': {
+      id: '/_authenticated/staff'
+      path: '/staff'
+      fullPath: '/staff'
+      preLoaderRoute: typeof AuthenticatedStaffRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedStaffRoute: typeof AuthenticatedStaffRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedStaffRoute: AuthenticatedStaffRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
+interface SchoolRouteChildren {
+  SchoolAboutRoute: typeof SchoolAboutRoute
+  SchoolAcademicsRoute: typeof SchoolAcademicsRoute
+  SchoolAdmissionsRoute: typeof SchoolAdmissionsRoute
+  SchoolApplyRoute: typeof SchoolApplyRoute
+  SchoolContactRoute: typeof SchoolContactRoute
+  SchoolIndexRoute: typeof SchoolIndexRoute
+}
+
+const SchoolRouteChildren: SchoolRouteChildren = {
+  SchoolAboutRoute: SchoolAboutRoute,
+  SchoolAcademicsRoute: SchoolAcademicsRoute,
+  SchoolAdmissionsRoute: SchoolAdmissionsRoute,
+  SchoolApplyRoute: SchoolApplyRoute,
+  SchoolContactRoute: SchoolContactRoute,
+  SchoolIndexRoute: SchoolIndexRoute,
+}
+
+const SchoolRouteWithChildren =
+  SchoolRoute._addFileChildren(SchoolRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  SchoolRoute: SchoolRouteWithChildren,
+  AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

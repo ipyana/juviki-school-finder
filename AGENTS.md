@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,4 +28,16 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Visitor-facing text is written inline as `tr({ en, sw })` from `useLang()` (`src/lib/i18n.tsx`); never a single-language string. Why: the whole site must switch between English and Swahili.
+- Schools are defined only in `src/lib/schools.ts`; pages read the current one with `useSchool()`. Why: one place to add or edit a school.
+- Every school page lives under `src/routes/$school.*`. Why: each school's site must be servable from its own subdomain later.
+- Per-school colours come from the `[data-school]` token overrides in `src/styles.css`, not from classes in components. Why: both school sites share the same components.
+- Form validation schemas live in `src/lib/form-schemas.ts` and mirror the database checks. Why: visitors insert rows directly and the database rejects anything else.
+- Host-based behaviour (which school a subdomain opens, in-site vs subdomain links) goes through `src/lib/site-host.ts`; never compare hostnames elsewhere. Why: previews have no subdomains, so the rule must live in one tested place.
+- Staff-only pages live under `src/routes/_authenticated/` and read data with the browser client; access is enforced by row-level security through `has_role(auth.uid(), 'admin')`. Why: the gate only hides the page, the database decides who may read.
+- The staff mailbox that receives the admin role is set in the `grant_staff_role` database function, never in app code. Why: the role must not be grantable from the browser.

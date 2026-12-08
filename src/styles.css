@@ -29,7 +29,14 @@
  * 2. Register it in @theme inline as --color-<name>: var(--<name>)
  */
 
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Nunito Sans", system-ui, sans-serif;
+}
+
 @theme inline {
+  --color-sun: var(--sun);
+  --color-sun-foreground: var(--sun-foreground);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -73,26 +80,28 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
+  --radius: 0.875rem;
+  --background: oklch(0.985 0.012 92);
+  --foreground: oklch(0.24 0.035 160);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
+  --card-foreground: oklch(0.24 0.035 160);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
+  --popover-foreground: oklch(0.24 0.035 160);
+  --primary: oklch(0.43 0.1 158);
+  --primary-foreground: oklch(0.985 0.012 92);
+  --secondary: oklch(0.95 0.03 95);
+  --secondary-foreground: oklch(0.28 0.04 160);
+  --muted: oklch(0.955 0.018 92);
+  --muted-foreground: oklch(0.46 0.03 160);
+  --accent: oklch(0.94 0.05 95);
+  --accent-foreground: oklch(0.28 0.04 160);
+  --sun: oklch(0.85 0.16 88);
+  --sun-foreground: oklch(0.26 0.05 80);
+  --destructive: oklch(0.55 0.22 27);
+  --destructive-foreground: oklch(0.985 0.003 90);
+  --border: oklch(0.9 0.025 95);
+  --input: oklch(0.86 0.03 95);
+  --ring: oklch(0.43 0.1 158);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -106,6 +115,19 @@
   --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
   --sidebar-border: oklch(0.929 0.013 255.508);
   --sidebar-ring: oklch(0.704 0.04 256.788);
+}
+
+/* Each school's site re-colours the shared design through this attribute. */
+[data-school="riverside"] {
+  --primary: oklch(0.44 0.1 236);
+  --ring: oklch(0.44 0.1 236);
+  --foreground: oklch(0.25 0.04 240);
+}
+
+[data-school="makambako"] {
+  --primary: oklch(0.42 0.13 22);
+  --ring: oklch(0.42 0.13 22);
+  --foreground: oklch(0.26 0.04 30);
 }
 
 .dark {
@@ -152,5 +174,13 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
   }
 }

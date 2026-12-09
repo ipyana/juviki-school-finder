@@ -1,9 +1,11 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { PageIntro } from "@/components/site/PageIntro";
 import { Button } from "@/components/ui/button";
 import { useLang, type Text } from "@/lib/i18n";
-import { schoolHead, useSchool } from "@/lib/schools";
+import { publicSchoolContentQuery } from "@/lib/public-content";
+import { getSchool, schoolHead, useSchool } from "@/lib/schools";
 
 export const Route = createFileRoute("/$school/admissions")({
   head: ({ params }) =>
@@ -12,6 +14,11 @@ export const Route = createFileRoute("/$school/admissions")({
       "Admissions",
       "How to enrol your child: the steps, what to prepare, and the online application.",
     ),
+  loader: ({ context, params }) => {
+    const school = getSchool(params.school);
+    if (!school) return null;
+    return context.queryClient.ensureQueryData(publicSchoolContentQuery(school.slug));
+  },
   component: Admissions,
 });
 
@@ -59,18 +66,23 @@ const PREPARE: Text[] = [
 function Admissions() {
   const school = useSchool();
   const { tr } = useLang();
+  const { data: content } = useSuspenseQuery(publicSchoolContentQuery(school.slug));
   return (
     <>
       <PageIntro
         eyebrow={tr({ en: "Admissions", sw: "Udahili" })}
-        title={tr({
-          en: `Joining ${school.shortName} is simple`,
-          sw: `Kujiunga na ${school.shortName} ni rahisi`,
-        })}
-        lead={tr({
-          en: "We welcome children into pre-primary and into Standard I to VII. Here is how it works.",
-          sw: "Tunapokea watoto wa awali na wa Darasa la Kwanza hadi la Saba. Hivi ndivyo inavyofanyika.",
-        })}
+        title={content.admissions
+          ? tr({ en: content.admissions.title_en, sw: content.admissions.title_sw })
+          : tr({
+              en: `Joining ${school.shortName} is simple`,
+              sw: `Kujiunga na ${school.shortName} ni rahisi`,
+            })}
+        lead={content.admissions
+          ? tr({ en: content.admissions.body_en, sw: content.admissions.body_sw })
+          : tr({
+              en: "We welcome children into pre-primary and into Standard I to VII. Here is how it works.",
+              sw: "Tunapokea watoto wa awali na wa Darasa la Kwanza hadi la Saba. Hivi ndivyo inavyofanyika.",
+            })}
       />
       <section className="mx-auto max-w-6xl px-5 py-16">
         <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -112,12 +124,40 @@ function Admissions() {
               </li>
             ))}
           </ul>
-          <p className="mt-8 max-w-2xl text-muted-foreground">
-            {tr({
-              en: "For school fees and term dates, please send an enquiry and the office will share the current details.",
-              sw: "Kwa ada za shule na tarehe za mihula, tafadhali tuma ombi la taarifa na ofisi itakupa taarifa za sasa.",
-            })}
-          </p>
+          <div className="mt-12 border-t border-border pt-10">
+            <h3 className="text-2xl font-semibold">
+              {tr({ en: "School fees", sw: "Ada za shule" })}
+            </h3>
+            {content.fees.length > 0 ? (
+              <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-card">
+                {content.fees.map((fee) => (
+                  <div
+                    key={fee.id}
+                    className="flex flex-col gap-2 border-b border-border p-5 last:border-b-0 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div>
+                      <h4 className="font-semibold">{tr({ en: fee.label_en, sw: fee.label_sw })}</h4>
+                      {fee.details_en || fee.details_sw ? (
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          {tr({ en: fee.details_en, sw: fee.details_sw })}
+                        </p>
+                      ) : null}
+                    </div>
+                    <p className="shrink-0 text-lg font-bold text-primary">
+                      TZS {fee.amount.toLocaleString("en-TZ")}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-4 max-w-2xl text-muted-foreground">
+                {tr({
+                  en: "For current school fees and term dates, please send an enquiry and the office will share the details.",
+                  sw: "Kwa ada za shule na tarehe za mihula, tafadhali tuma ombi la taarifa na ofisi itakupa taarifa za sasa.",
+                })}
+              </p>
+            )}
+          </div>
         </div>
       </section>
     </>

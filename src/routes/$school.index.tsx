@@ -1,9 +1,11 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Baby, GraduationCap, MapPin } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n";
-import { schoolHead, useSchool } from "@/lib/schools";
+import { publicSchoolContentQuery } from "@/lib/public-content";
+import { getSchool, schoolHead, useSchool } from "@/lib/schools";
 
 export const Route = createFileRoute("/$school/")({
   head: ({ params }) =>
@@ -12,6 +14,11 @@ export const Route = createFileRoute("/$school/")({
       "Welcome",
       "Pre-primary and primary school: information, admissions and online applications.",
     ),
+  loader: ({ context, params }) => {
+    const school = getSchool(params.school);
+    if (!school) return null;
+    return context.queryClient.ensureQueryData(publicSchoolContentQuery(school.slug));
+  },
   component: SchoolHome,
 });
 
@@ -42,6 +49,7 @@ const REASONS = [
 function SchoolHome() {
   const school = useSchool();
   const { tr } = useLang();
+  const { data: content } = useSuspenseQuery(publicSchoolContentQuery(school.slug));
   return (
     <>
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 md:grid-cols-2 md:py-20">
@@ -143,6 +151,67 @@ function SchoolHome() {
           <ArrowRight className="size-4" />
         </Link>
       </section>
+
+      {content.news.length > 0 ? (
+        <section className="border-t border-border bg-secondary">
+          <div className="mx-auto max-w-6xl px-5 py-16">
+            <h2 className="text-3xl font-semibold sm:text-4xl">
+              {tr({ en: "School news", sw: "Taarifa za shule" })}
+            </h2>
+            <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {content.news.map((item) => (
+                <article key={item.id} className="rounded-2xl border border-border bg-card p-6">
+                  <time dateTime={item.published_on} className="text-sm font-semibold text-primary">
+                    {new Date(`${item.published_on}T00:00:00`).toLocaleDateString("en-GB", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </time>
+                  <h3 className="mt-3 text-xl font-semibold">
+                    {tr({ en: item.title_en, sw: item.title_sw })}
+                  </h3>
+                  <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+                    {tr({ en: item.body_en, sw: item.body_sw })}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {content.photos.length > 0 ? (
+        <section className="mx-auto max-w-6xl px-5 py-16">
+          <h2 className="text-3xl font-semibold sm:text-4xl">
+            {tr({ en: "Life at our school", sw: "Maisha shuleni kwetu" })}
+          </h2>
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {content.photos.map((photo) => (
+              <figure key={photo.id}>
+                {photo.signedUrl ? (
+                  <img
+                    src={photo.signedUrl}
+                    alt={tr({
+                      en: photo.caption_en || `${school.shortName} school photo`,
+                      sw: photo.caption_sw || `Picha ya shule ya ${school.shortName}`,
+                    })}
+                    loading="lazy"
+                    width={800}
+                    height={600}
+                    className="aspect-4/3 w-full rounded-2xl object-cover shadow-sm"
+                  />
+                ) : null}
+                {photo.caption_en || photo.caption_sw ? (
+                  <figcaption className="mt-3 text-sm text-muted-foreground">
+                    {tr({ en: photo.caption_en, sw: photo.caption_sw })}
+                  </figcaption>
+                ) : null}
+              </figure>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="bg-primary text-primary-foreground">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-5 py-14 md:flex-row md:items-center md:justify-between">

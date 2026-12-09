@@ -9,6 +9,7 @@ import {
 
 import { Crest } from "@/components/site/Crest";
 import { LanguageSwitch } from "@/components/site/LanguageSwitch";
+import { StaffCms } from "@/components/staff/StaffCms";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -127,7 +128,7 @@ function Staff() {
 
       <main className="mx-auto max-w-6xl px-5 py-10">
         <h1 className="text-3xl font-semibold">
-          {tr({ en: "Messages from parents", sw: "Ujumbe kutoka kwa wazazi" })}
+          {tr({ en: "Staff workspace", sw: "Eneo la wafanyakazi" })}
         </h1>
         {!isStaff ? (
           <p role="alert" className="mt-6 rounded-xl border border-destructive/40 bg-card p-5">
@@ -137,8 +138,11 @@ function Staff() {
             })}
           </p>
         ) : (
-          <Tabs defaultValue="applications" className="mt-6">
-            <TabsList>
+          <Tabs defaultValue="website" className="mt-6">
+            <TabsList className="h-auto flex-wrap">
+              <TabsTrigger value="website">
+                {tr({ en: "Website content", sw: "Taarifa za tovuti" })}
+              </TabsTrigger>
               <TabsTrigger value="applications">
                 {tr({ en: "Applications", sw: "Maombi ya nafasi" })} ({applications.length})
               </TabsTrigger>
@@ -146,6 +150,9 @@ function Staff() {
                 {tr({ en: "Enquiries", sw: "Maswali" })} ({enquiries.length})
               </TabsTrigger>
             </TabsList>
+            <TabsContent value="website" className="mt-6">
+              <StaffCms />
+            </TabsContent>
             <TabsContent
               value="applications"
               className="mt-4 overflow-x-auto rounded-xl border border-border bg-card"

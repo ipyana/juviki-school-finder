@@ -97,6 +97,148 @@ export type Database = {
         }
         Relationships: []
       }
+      fee_items: {
+        Row: {
+          amount: number
+          created_at: string
+          details_en: string
+          details_sw: string
+          id: string
+          is_published: boolean
+          label_en: string
+          label_sw: string
+          school: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          details_en?: string
+          details_sw?: string
+          id?: string
+          is_published?: boolean
+          label_en: string
+          label_sw: string
+          school: string
+          sort_order?: number
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          details_en?: string
+          details_sw?: string
+          id?: string
+          is_published?: boolean
+          label_en?: string
+          label_sw?: string
+          school?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      gallery_photos: {
+        Row: {
+          caption_en: string
+          caption_sw: string
+          created_at: string
+          id: string
+          is_published: boolean
+          school: string
+          sort_order: number
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption_en?: string
+          caption_sw?: string
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          school: string
+          sort_order?: number
+          storage_path: string
+        }
+        Update: {
+          caption_en?: string
+          caption_sw?: string
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          school?: string
+          sort_order?: number
+          storage_path?: string
+        }
+        Relationships: []
+      }
+      news_posts: {
+        Row: {
+          body_en: string
+          body_sw: string
+          created_at: string
+          id: string
+          is_published: boolean
+          published_on: string
+          school: string
+          title_en: string
+          title_sw: string
+        }
+        ComputedFields: never
+        Insert: {
+          body_en: string
+          body_sw: string
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          published_on?: string
+          school: string
+          title_en: string
+          title_sw: string
+        }
+        Update: {
+          body_en?: string
+          body_sw?: string
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          published_on?: string
+          school?: string
+          title_en?: string
+          title_sw?: string
+        }
+        Relationships: []
+      }
+      school_content: {
+        Row: {
+          body_en: string
+          body_sw: string
+          id: string
+          school: string
+          section: string
+          title_en: string
+          title_sw: string
+        }
+        ComputedFields: never
+        Insert: {
+          body_en: string
+          body_sw: string
+          id?: string
+          school: string
+          section: string
+          title_en: string
+          title_sw: string
+        }
+        Update: {
+          body_en?: string
+          body_sw?: string
+          id?: string
+          school?: string
+          section?: string
+          title_en?: string
+          title_sw?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string

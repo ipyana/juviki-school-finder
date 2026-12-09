@@ -7,8 +7,9 @@
 - [x] English / Swahili switch across the whole site
 - [x] Staff page: support@juvikischools.ac.tz signs in and reads enquiries and applications
 - [x] School subdomains: riverside.juvikischools.ac.tz and makambako.juvikischools.ac.tz open the right school (code)
-- [ ] Connect juvikischools.ac.tz and the two subdomains — waits on: domain connection and publishing
+- [ ] Connect juvikischools.ac.tz and the two subdomains — waits on: working DNS at the reseller
 - [x] Phone numbers for both schools
 - [ ] Real school contact emails, exact addresses, fees and photos — waits on: the user
 - [x] Run the site on your own PC with Docker (Dockerfile, docker-compose.yml, README notes)
-- [ ] Staff CMS: edit news, photos, fees and admissions text from the staff area — waits on: the user's choice to start it
+- [ ] Staff CMS: edit news, photos, fees and admissions text from the staff area — in progress
+- [x] First public publish requested for juviki-school-finder.lovable.app

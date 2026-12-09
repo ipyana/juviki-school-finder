@@ -34,6 +34,7 @@ use the editor.
 ## Project rules
 
 - Visitor-facing text is written inline as `tr({ en, sw })` from `useLang()` (`src/lib/i18n.tsx`); never a single-language string. Why: the whole site must switch between English and Swahili.
+- Editable page content for each school site (hero slides, welcome message, stats, programmes, events, gallery, testimonials, contact details) lives in `src/content/school-site.ts` as `Text` pairs and icon keys, never hard-coded in JSX. Why: it is placeholder content that a CMS will replace, so it must stay plain data.
 - Schools are defined only in `src/lib/schools.ts`; pages read the current one with `useSchool()`. Why: one place to add or edit a school.
 - Every school page lives under `src/routes/$school.*`. Why: each school's site must be servable from its own subdomain later.
 - Per-school colours come from the `[data-school]` token overrides in `src/styles.css`, not from classes in components. Why: both school sites share the same components.

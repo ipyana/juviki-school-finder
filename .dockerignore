@@ -1,0 +1,14 @@
+# Things the image does not need; .env is deliberately kept so the build can read it.
+node_modules
+.output
+dist
+dist-ssr
+.vinxi
+.nitro
+.tanstack
+.oj-cache
+.wrangler
+.git
+.gitignore
+*.log
+tsconfig.tsbuildinfo

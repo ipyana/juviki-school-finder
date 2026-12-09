@@ -27,3 +27,23 @@ npm run dev
 - TypeScript
 - React
 - Tailwind CSS
+
+## Run it on your own PC with Docker
+
+With Docker installed, from this folder:
+
+```sh
+docker compose up --build
+```
+
+Then open http://localhost:8080. Stop it with Ctrl+C, or `docker compose down`.
+Without compose: `docker build -t juviki-site .` then `docker run -p 8080:8080 juviki-site`.
+
+- The build reads `.env`, which only holds the publishable backend address, so the
+  enquiry and application forms and the staff sign-in keep working from your PC while
+  you have internet.
+- On localhost the school links stay inside the site; the
+  `riverside.juvikischools.ac.tz` and `makambako.juvikischools.ac.tz` addresses only
+  take effect once the domain is connected.
+- Nothing is written to the database from your PC beyond what a visitor submits, so a
+  local copy is safe to poke at.

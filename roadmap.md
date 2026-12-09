@@ -10,3 +10,5 @@
 - [ ] Connect juvikischools.ac.tz and the two subdomains — waits on: domain connection and publishing
 - [x] Phone numbers for both schools
 - [ ] Real school contact emails, exact addresses, fees and photos — waits on: the user
+- [x] Run the site on your own PC with Docker (Dockerfile, docker-compose.yml, README notes)
+- [ ] Staff CMS: edit news, photos, fees and admissions text from the staff area — waits on: the user's choice to start it

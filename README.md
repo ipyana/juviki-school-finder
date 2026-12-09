@@ -37,11 +37,11 @@ docker compose up --build
 ```
 
 Then open http://localhost:8080. Stop it with Ctrl+C, or `docker compose down`.
-Without compose: `docker build -t juviki-site .` then `docker run -p 8080:8080 juviki-site`.
+Without compose: `docker build -t juviki-site .` then `docker run -p 8080:8080 --env-file .env juviki-site`.
 
-- The build reads `.env`, which only holds the publishable backend address, so the
-  enquiry and application forms and the staff sign-in keep working from your PC while
-  you have internet.
+- The build and running site read `.env`, which only holds the publishable backend address, so
+  school content, enquiry and application forms, and staff sign-in keep working from your PC
+  while you have internet.
 - On localhost the school links stay inside the site; the
   `riverside.juvikischools.ac.tz` and `makambako.juvikischools.ac.tz` addresses only
   take effect once the domain is connected.

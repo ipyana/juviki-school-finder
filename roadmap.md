@@ -11,5 +11,5 @@
 - [x] Phone numbers for both schools
 - [ ] Real school contact emails, exact addresses, fees and photos — waits on: the user
 - [x] Run the site on your own PC with Docker (Dockerfile, docker-compose.yml, README notes)
-- [ ] Staff CMS: edit news, photos, fees and admissions text from the staff area — in progress
+- [x] Staff CMS: edit news, photos, fees and admissions text from the staff area
 - [x] First public publish requested for juviki-school-finder.lovable.app

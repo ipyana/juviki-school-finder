@@ -41,3 +41,4 @@ use the editor.
 - Host-based behaviour (which school a subdomain opens, in-site vs subdomain links) goes through `src/lib/site-host.ts`; never compare hostnames elsewhere. Why: previews have no subdomains, so the rule must live in one tested place.
 - Staff-only pages live under `src/routes/_authenticated/` and read data with the browser client; access is enforced by row-level security through `has_role(auth.uid(), 'admin')`. Why: the gate only hides the page, the database decides who may read.
 - The staff mailbox that receives the admin role is set in the `grant_staff_role` database function, never in app code. Why: the role must not be grantable from the browser.
+- Public CMS content is read through `getPublicSchoolContent` with the publishable-key server client; staff editing uses the browser client. Why: server-rendered public pages need public data without exposing privileged credentials.

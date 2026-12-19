@@ -4,18 +4,18 @@ import { ArrowRight, MapPin, Phone, Quote } from "lucide-react";
 import heroImg from "@/assets/hero-juviki.jpg";
 import { GroupFooter } from "@/components/group/GroupFooter";
 import { GroupHeader } from "@/components/group/GroupHeader";
-import { GroupPhoto } from "@/components/group/GroupPhoto";
 import { SchoolLink } from "@/components/group/SchoolLink";
-import { Testimonials } from "@/components/group/Testimonials";
+import { ContentPhoto } from "@/components/site/ContentPhoto";
 import { CountUp } from "@/components/site/CountUp";
 import { Crest } from "@/components/site/Crest";
 import { ICONS } from "@/components/site/icons";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
+import { TestimonialSlider } from "@/components/site/TestimonialSlider";
 import { Button } from "@/components/ui/button";
 import { GROUP_SITE } from "@/content/group-site";
 import { useLang } from "@/lib/i18n";
-import { formatPhone, SCHOOLS } from "@/lib/schools";
+import { formatPhone, getSchool, SCHOOLS } from "@/lib/schools";
 import { currentHost } from "@/lib/site-host";
 import { cn } from "@/lib/utils";
 
@@ -139,7 +139,7 @@ function PhotoCluster() {
         />
       </div>
       <div className={cn(ring, "right-[2%] top-[34%] size-[40%]")}>
-        <GroupPhoto
+        <ContentPhoto
           eager
           photo={{
             kind: "photo",
@@ -149,7 +149,7 @@ function PhotoCluster() {
         />
       </div>
       <div className={cn(ring, "bottom-[2%] left-[22%] size-[34%]")}>
-        <GroupPhoto
+        <ContentPhoto
           eager
           photo={{
             kind: "photo",
@@ -159,7 +159,7 @@ function PhotoCluster() {
         />
       </div>
       <div className={cn(ring, "bottom-[16%] left-0 size-[18%]")}>
-        <GroupPhoto
+        <ContentPhoto
           photo={{
             kind: "mock",
             icon: "book",
@@ -328,7 +328,7 @@ function About() {
             aria-hidden="true"
           />
           <div className="relative aspect-4/5 overflow-hidden rounded-t-[2rem] rounded-b-[50%] shadow-2xl">
-            <GroupPhoto photo={C.about.photo} />
+            <ContentPhoto photo={C.about.photo} />
           </div>
         </Reveal>
         <Reveal delay={120}>
@@ -381,7 +381,7 @@ function Promise() {
                 aria-hidden="true"
               />
               <div className="aspect-[1/1.9] overflow-hidden rounded-full border-4 border-card shadow-lg">
-                <GroupPhoto
+                <ContentPhoto
                   photo={item.photo}
                   className="transition-transform duration-700 hover:scale-105"
                 />
@@ -409,7 +409,7 @@ function Director() {
             aria-hidden="true"
           />
           <div className="relative aspect-4/5 overflow-hidden rounded-[2rem] shadow-2xl">
-            <GroupPhoto
+            <ContentPhoto
               photo={{
                 kind: "mock",
                 icon: "users",
@@ -468,7 +468,22 @@ function Parents() {
           })}
         />
         <div className="mt-12">
-          <Testimonials />
+          <TestimonialSlider
+            items={C.testimonials.map((t) => {
+              const school = getSchool(t.school);
+              return {
+                quote: t.quote,
+                name: t.name,
+                school: t.school,
+                detail: school
+                  ? {
+                      en: `${school.shortName} · ${school.town}`,
+                      sw: `${school.shortName} · ${school.town}`,
+                    }
+                  : undefined,
+              };
+            })}
+          />
         </div>
       </div>
     </section>

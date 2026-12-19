@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { Eye, Target } from "lucide-react";
 
+import { ContentPhoto } from "@/components/site/ContentPhoto";
 import { CountUp } from "@/components/site/CountUp";
 import { ICONS } from "@/components/site/icons";
 import { PageIntro } from "@/components/site/PageIntro";
@@ -10,6 +11,7 @@ import { SectionHeading } from "@/components/site/SectionHeading";
 import { getSchoolSiteContent, type IconKey } from "@/content/school-site";
 import { useLang, type Text } from "@/lib/i18n";
 import { schoolHead, useSchool } from "@/lib/schools";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/$school/about")({
   head: ({ params }) =>
@@ -36,6 +38,9 @@ const VALUES: { icon: IconKey; text: Text }[] = [
   },
 ];
 
+/** Staggers the pill photos so the middle two sit lower on wide screens. */
+const PILL_OFFSETS = ["lg:mt-0", "lg:mt-14", "lg:mt-14", "lg:mt-0"];
+
 function About() {
   const school = useSchool();
   const { tr } = useLang();
@@ -54,7 +59,7 @@ function About() {
         })}
       />
 
-      <section className="mx-auto grid max-w-7xl items-center gap-14 px-5 py-20 lg:grid-cols-2 lg:py-28">
+      <section className="mx-auto grid max-w-7xl items-center gap-14 overflow-x-clip px-5 py-20 lg:grid-cols-2 lg:py-28">
         <Reveal>
           <SectionHeading
             align="left"
@@ -70,16 +75,24 @@ function About() {
             {site.welcome.name} · <span className="text-primary">{tr(site.welcome.role)}</span>
           </p>
         </Reveal>
-        <Reveal delay={120} className="relative">
-          <div
-            className="absolute -right-4 -top-4 size-full rounded-2xl bg-sun"
+        <Reveal delay={120} className="relative mx-auto w-full max-w-md">
+          <span
+            className="pattern-dots absolute -right-8 -top-8 size-40 text-sun"
+            aria-hidden="true"
+          />
+          <span
+            className="pattern-dots absolute -bottom-8 -left-8 size-40 text-primary/50"
+            aria-hidden="true"
+          />
+          <span
+            className="absolute -right-10 top-1/3 size-44 rounded-[40%_60%_55%_45%] bg-sun/25"
             aria-hidden="true"
           />
           <img
             src={school.image}
             alt={tr({ en: `${school.name} grounds`, sw: `Mazingira ya ${school.name}` })}
             loading="lazy"
-            className="relative aspect-4/3 w-full rounded-2xl object-cover shadow-lg"
+            className="relative aspect-4/5 w-full rounded-t-[2rem] rounded-b-[50%] object-cover shadow-2xl"
           />
         </Reveal>
       </section>
@@ -142,6 +155,38 @@ function About() {
             );
           })}
         </ul>
+      </section>
+
+      <section className="overflow-hidden bg-secondary">
+        <div className="mx-auto max-w-7xl px-5 py-20 sm:py-28">
+          <SectionHeading eyebrow={tr(site.promise.eyebrow)} title={tr(site.promise.title)} />
+          <div className="mt-14 grid grid-cols-2 gap-6 sm:gap-8 lg:grid-cols-4">
+            {site.promise.items.map((item, i) => (
+              <Reveal
+                key={item.caption.en}
+                delay={i * 100}
+                className={cn("relative", PILL_OFFSETS[i % PILL_OFFSETS.length])}
+              >
+                <span
+                  className={cn(
+                    "absolute z-10 size-8 rounded-full shadow",
+                    i % 2 ? "-right-2 top-10 bg-primary" : "-left-2 bottom-24 bg-sun",
+                  )}
+                  aria-hidden="true"
+                />
+                <div className="aspect-[1/1.9] overflow-hidden rounded-full border-4 border-card shadow-lg">
+                  <ContentPhoto
+                    photo={item.photo}
+                    className="transition-transform duration-700 hover:scale-105"
+                  />
+                </div>
+                <p className="mt-4 text-center font-display text-lg font-semibold">
+                  {tr(item.caption)}
+                </p>
+              </Reveal>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section className="bg-primary text-primary-foreground">

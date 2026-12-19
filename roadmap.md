@@ -1,6 +1,8 @@
 # Roadmap
 
 - [x] Main JUVIKI Schools page with school chooser
+- [x] Main page redesign: sticky header, photo hero, facts, why JUVIKI, school cards, about, promise gallery, director's message, parents' quotes, contact band (mockup content)
+- [ ] Real main page content: director's name, photo and message, parent quotes, photos, school figures — waits on: the user
 - [x] Each school's site: home, about, academics, admissions, contact (information)
 - [x] Admission enquiry form (saved to Lovable Cloud)
 - [x] Online application form (saved to Lovable Cloud)

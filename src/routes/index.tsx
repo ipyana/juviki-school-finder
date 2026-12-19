@@ -5,6 +5,8 @@ import { ArrowRight, BookOpen, HeartHandshake, MapPin, ShieldCheck, Sprout } fro
 import heroImg from "@/assets/hero-juviki.jpg";
 import { Crest } from "@/components/site/Crest";
 import { LanguageSwitch } from "@/components/site/LanguageSwitch";
+import { Reveal } from "@/components/site/Reveal";
+import { SectionHeading } from "@/components/site/SectionHeading";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Button } from "@/components/ui/button";
 import { useLang } from "@/lib/i18n";
@@ -73,7 +75,7 @@ const VALUES = [
 ];
 
 const CARD_CLASS =
-  "group flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-sm transition-shadow hover:shadow-xl";
+  "group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl";
 
 // On the school group's own web address each school opens on its subdomain; elsewhere it is a page of this site.
 function SchoolCardLink({
@@ -110,7 +112,7 @@ function Index() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="absolute inset-x-0 top-0 z-20">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-4">
           <div className="flex min-w-0 items-center gap-3 text-primary-foreground">
             <span className="shrink-0 rounded-full bg-primary-foreground p-1.5">
               <Crest className="size-8" />
@@ -132,11 +134,11 @@ function Index() {
             className="absolute inset-0 -z-20 size-full object-cover"
           />
           <div className="absolute inset-0 -z-10 bg-linear-to-t from-primary via-primary/75 to-primary/50" />
-          <div className="mx-auto max-w-6xl px-5 pb-20 pt-36 text-primary-foreground sm:pb-28 sm:pt-48">
-            <p className="inline-block rounded-full bg-sun px-4 py-1 text-xs font-bold uppercase tracking-widest text-sun-foreground">
+          <div className="mx-auto max-w-7xl px-5 pb-20 pt-36 text-primary-foreground sm:pb-28 sm:pt-48">
+            <p className="hero-rise inline-block rounded-full bg-sun px-4 py-1 text-xs font-bold uppercase tracking-widest text-sun-foreground">
               {tr({ en: "Pre-primary and primary · Tanzania", sw: "Awali na msingi · Tanzania" })}
             </p>
-            <h1 className="mt-6 max-w-3xl text-5xl font-semibold leading-[1.05] text-balance sm:text-7xl">
+            <h1 className="hero-rise mt-6 max-w-3xl [animation-delay:120ms] text-5xl font-semibold leading-[1.05] text-balance sm:text-7xl">
               {tr({
                 en: "Two schools. One caring family.",
                 sw: "Shule mbili. Familia moja yenye upendo.",
@@ -161,17 +163,16 @@ function Index() {
           </div>
         </section>
 
-        <section id="schools" className="mx-auto max-w-6xl scroll-mt-8 px-5 py-16 sm:py-24">
-          <h2 className="text-3xl font-semibold sm:text-4xl">
-            {tr({ en: "Choose your school", sw: "Chagua shule yako" })}
-          </h2>
-          <p className="mt-3 max-w-2xl text-lg text-muted-foreground">
-            {tr({
+        <section id="schools" className="mx-auto max-w-7xl scroll-mt-8 px-5 py-16 sm:py-24">
+          <SectionHeading
+            eyebrow={tr({ en: "Our schools", sw: "Shule zetu" })}
+            title={tr({ en: "Choose your school", sw: "Chagua shule yako" })}
+            lead={tr({
               en: "Each school has its own site with information, admissions and an online application form.",
               sw: "Kila shule ina tovuti yake yenye taarifa, udahili na fomu ya maombi mtandaoni.",
             })}
-          </p>
-          <div className="mt-10 grid gap-8 md:grid-cols-2">
+          />
+          <div className="mt-12 grid gap-8 md:grid-cols-2">
             {SCHOOLS.map((s) => (
               <SchoolCardLink key={s.slug} school={s} external={onOwnDomain}>
                 <div className="aspect-4/3 overflow-hidden">
@@ -204,17 +205,27 @@ function Index() {
         </section>
 
         <section className="border-t border-border bg-secondary">
-          <div className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
-            <h2 className="text-3xl font-semibold sm:text-4xl">
-              {tr({ en: "What every JUVIKI child receives", sw: "Kila mtoto wa JUVIKI hupata" })}
-            </h2>
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {VALUES.map((v) => (
-                <div key={v.title.en} className="rounded-2xl bg-card p-6 shadow-sm">
-                  <v.icon className="size-8 text-primary" />
-                  <h3 className="mt-4 text-xl font-semibold">{tr(v.title)}</h3>
+          <div className="mx-auto max-w-7xl px-5 py-16 sm:py-20">
+            <SectionHeading
+              eyebrow={tr({ en: "Why JUVIKI", sw: "Kwa nini JUVIKI" })}
+              title={tr({
+                en: "What every JUVIKI child receives",
+                sw: "Kila mtoto wa JUVIKI hupata",
+              })}
+            />
+            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {VALUES.map((v, i) => (
+                <Reveal
+                  key={v.title.en}
+                  delay={i * 100}
+                  className="group rounded-2xl bg-card p-7 shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg"
+                >
+                  <span className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                    <v.icon className="size-7" />
+                  </span>
+                  <h3 className="mt-5 text-xl font-semibold">{tr(v.title)}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{tr(v.body)}</p>
-                </div>
+                </Reveal>
               ))}
             </div>
           </div>

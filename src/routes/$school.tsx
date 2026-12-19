@@ -36,7 +36,7 @@ function SchoolLayout() {
       <main className="flex-1">
         <Outlet />
       </main>
-      <SiteFooter />
+      <SiteFooter school={school} />
     </div>
   );
 }

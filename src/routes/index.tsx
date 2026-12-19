@@ -1,17 +1,23 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { ArrowRight, BookOpen, HeartHandshake, MapPin, ShieldCheck, Sprout } from "lucide-react";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { ArrowRight, MapPin, Phone, Quote } from "lucide-react";
 
 import heroImg from "@/assets/hero-juviki.jpg";
+import { GroupFooter } from "@/components/group/GroupFooter";
+import { GroupHeader } from "@/components/group/GroupHeader";
+import { GroupPhoto } from "@/components/group/GroupPhoto";
+import { SchoolLink } from "@/components/group/SchoolLink";
+import { Testimonials } from "@/components/group/Testimonials";
+import { CountUp } from "@/components/site/CountUp";
 import { Crest } from "@/components/site/Crest";
-import { LanguageSwitch } from "@/components/site/LanguageSwitch";
+import { ICONS } from "@/components/site/icons";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
-import { SiteFooter } from "@/components/site/SiteFooter";
 import { Button } from "@/components/ui/button";
+import { GROUP_SITE } from "@/content/group-site";
 import { useLang } from "@/lib/i18n";
-import { SCHOOLS, type School } from "@/lib/schools";
-import { currentHost, schoolSiteUrl } from "@/lib/site-host";
+import { formatPhone, SCHOOLS } from "@/lib/schools";
+import { currentHost } from "@/lib/site-host";
+import { cn } from "@/lib/utils";
 
 const TITLE = "JUVIKI Schools | Pre and Primary Schools in Mbeya and Makambako";
 const DESCRIPTION =
@@ -39,199 +45,492 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const VALUES = [
-  {
-    icon: BookOpen,
-    title: { en: "Strong foundations", sw: "Msingi imara" },
-    body: {
-      en: "Reading, writing and numbers taught patiently, step by step.",
-      sw: "Kusoma, kuandika na kuhesabu hufundishwa kwa subira, hatua kwa hatua.",
-    },
-  },
-  {
-    icon: HeartHandshake,
-    title: { en: "Caring teachers", sw: "Walimu wanaojali" },
-    body: {
-      en: "Teachers who know each child and work closely with parents.",
-      sw: "Walimu wanaomfahamu kila mtoto na kushirikiana kwa karibu na wazazi.",
-    },
-  },
-  {
-    icon: Sprout,
-    title: { en: "Good character", sw: "Maadili mema" },
-    body: {
-      en: "Respect, honesty and hard work are part of every school day.",
-      sw: "Heshima, uaminifu na bidii ni sehemu ya kila siku ya shule.",
-    },
-  },
-  {
-    icon: ShieldCheck,
-    title: { en: "Safe and happy", sw: "Salama na furaha" },
-    body: {
-      en: "A secure, clean environment where children love to come.",
-      sw: "Mazingira salama na safi ambayo watoto hupenda kuja.",
-    },
-  },
-];
+const C = GROUP_SITE;
 
-const CARD_CLASS =
-  "group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl";
-
-// On the school group's own web address each school opens on its subdomain; elsewhere it is a page of this site.
-function SchoolCardLink({
-  school,
-  external,
-  children,
-}: {
-  school: School;
-  external: boolean;
-  children: ReactNode;
-}) {
-  if (external) {
-    return (
-      <a href={schoolSiteUrl(school.slug)} data-school={school.slug} className={CARD_CLASS}>
-        {children}
-      </a>
-    );
-  }
+function Index() {
+  const { onOwnDomain } = Route.useRouteContext();
   return (
-    <Link
-      to="/$school"
-      params={{ school: school.slug }}
-      data-school={school.slug}
-      className={CARD_CLASS}
-    >
-      {children}
-    </Link>
+    <div id="top" className="min-h-screen bg-background text-foreground">
+      <GroupHeader />
+      <main>
+        <Hero />
+        <Facts />
+        <Why />
+        <Schools external={onOwnDomain} />
+        <About />
+        <Promise />
+        <Director />
+        <Parents />
+        <Contact external={onOwnDomain} />
+      </main>
+      <GroupFooter external={onOwnDomain} />
+    </div>
   );
 }
 
-function Index() {
+function Hero() {
   const { tr } = useLang();
-  const { onOwnDomain } = Route.useRouteContext();
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="absolute inset-x-0 top-0 z-20">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-4">
-          <div className="flex min-w-0 items-center gap-3 text-primary-foreground">
-            <span className="shrink-0 rounded-full bg-primary-foreground p-1.5">
-              <Crest className="size-8" />
+    <section className="relative isolate overflow-hidden">
+      {/* Pale disc behind the photo cluster. */}
+      <div
+        className="absolute -right-48 -top-40 -z-10 size-[46rem] rounded-full bg-secondary sm:-right-32"
+        aria-hidden="true"
+      />
+      <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-12 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:pb-28">
+        <div className="relative">
+          <span
+            className="pointer-events-none absolute -bottom-6 -left-2 -z-10 select-none font-sans text-[6rem] font-black leading-none tracking-tight text-sun/15 sm:-bottom-10 sm:text-[10rem]"
+            aria-hidden="true"
+          >
+            {C.hero.watermark}
+          </span>
+          <p className="hero-rise inline-block rounded-full bg-sun px-4 py-1 text-xs font-bold uppercase tracking-widest text-sun-foreground">
+            {tr(C.hero.eyebrow)}
+          </p>
+          <h1 className="hero-rise mt-6 text-5xl font-semibold leading-[1.08] text-balance [animation-delay:120ms] sm:text-6xl xl:text-7xl">
+            {tr(C.hero.titleStart)}{" "}
+            <span className="relative inline-block text-primary">
+              {tr(C.hero.titleHighlight)}
+              <span
+                className="absolute inset-x-0 -bottom-1 h-2 rounded-full bg-sun"
+                aria-hidden="true"
+              />
             </span>
-            <span className="truncate font-display text-xl font-semibold">JUVIKI Schools</span>
-          </div>
-          <LanguageSwitch />
-        </div>
-      </header>
-
-      <main>
-        <section className="relative isolate overflow-hidden">
-          <img
-            src={heroImg}
-            alt=""
-            fetchPriority="high"
-            width={1600}
-            height={900}
-            className="absolute inset-0 -z-20 size-full object-cover"
-          />
-          <div className="absolute inset-0 -z-10 bg-linear-to-t from-primary via-primary/75 to-primary/50" />
-          <div className="mx-auto max-w-7xl px-5 pb-20 pt-36 text-primary-foreground sm:pb-28 sm:pt-48">
-            <p className="hero-rise inline-block rounded-full bg-sun px-4 py-1 text-xs font-bold uppercase tracking-widest text-sun-foreground">
-              {tr({ en: "Pre-primary and primary · Tanzania", sw: "Awali na msingi · Tanzania" })}
-            </p>
-            <h1 className="hero-rise mt-6 max-w-3xl [animation-delay:120ms] text-5xl font-semibold leading-[1.05] text-balance sm:text-7xl">
-              {tr({
-                en: "Two schools. One caring family.",
-                sw: "Shule mbili. Familia moja yenye upendo.",
-              })}
-            </h1>
-            <p className="mt-6 max-w-xl text-lg opacity-90">
-              {tr({
-                en: "JUVIKI Schools gives children in Mbeya and Makambako a joyful start to learning, from pre-primary through Standard VII.",
-                sw: "JUVIKI Schools huwapa watoto wa Mbeya na Makambako mwanzo wenye furaha wa kujifunza, kuanzia elimu ya awali hadi Darasa la Saba.",
-              })}
-            </p>
-            <Button
-              asChild
-              size="lg"
-              className="mt-8 rounded-full bg-sun text-sun-foreground hover:bg-sun/85"
-            >
+          </h1>
+          <p className="hero-rise mt-7 max-w-xl text-lg text-muted-foreground [animation-delay:240ms]">
+            {tr(C.hero.lead)}
+          </p>
+          <div className="hero-rise mt-9 flex flex-wrap gap-3 [animation-delay:360ms]">
+            <Button asChild size="lg" className="rounded-full px-7 font-bold">
               <a href="#schools">
                 {tr({ en: "Choose your school", sw: "Chagua shule yako" })}
                 <ArrowRight />
               </a>
             </Button>
+            <Button
+              asChild
+              size="lg"
+              className="rounded-full bg-sun px-7 font-bold text-sun-foreground hover:bg-sun/85"
+            >
+              <a href="#schools">{tr({ en: "Apply online", sw: "Omba nafasi" })}</a>
+            </Button>
           </div>
-        </section>
+        </div>
 
-        <section id="schools" className="mx-auto max-w-7xl scroll-mt-8 px-5 py-16 sm:py-24">
-          <SectionHeading
-            eyebrow={tr({ en: "Our schools", sw: "Shule zetu" })}
-            title={tr({ en: "Choose your school", sw: "Chagua shule yako" })}
-            lead={tr({
-              en: "Each school has its own site with information, admissions and an online application form.",
-              sw: "Kila shule ina tovuti yake yenye taarifa, udahili na fomu ya maombi mtandaoni.",
-            })}
-          />
-          <div className="mt-12 grid gap-8 md:grid-cols-2">
-            {SCHOOLS.map((s) => (
-              <SchoolCardLink key={s.slug} school={s} external={onOwnDomain}>
-                <div className="aspect-4/3 overflow-hidden">
+        <PhotoCluster />
+      </div>
+    </section>
+  );
+}
+
+/** Round photos with floating dots, after the reference site's hero. */
+function PhotoCluster() {
+  const { tr } = useLang();
+  const ring = "absolute overflow-hidden rounded-full border-[6px] border-background shadow-xl";
+  return (
+    <div className="relative mx-auto aspect-square w-full max-w-[34rem]" aria-hidden="false">
+      <div className={cn(ring, "left-[6%] top-[4%] size-[56%]")}>
+        <img
+          src={heroImg}
+          alt={tr({ en: "A JUVIKI school at sunrise", sw: "Shule ya JUVIKI alfajiri" })}
+          fetchPriority="high"
+          className="size-full object-cover"
+        />
+      </div>
+      <div className={cn(ring, "right-[2%] top-[34%] size-[40%]")}>
+        <GroupPhoto
+          eager
+          photo={{
+            kind: "photo",
+            key: "riverside",
+            alt: { en: "Riverside school, Mbeya", sw: "Shule ya Riverside, Mbeya" },
+          }}
+        />
+      </div>
+      <div className={cn(ring, "bottom-[2%] left-[22%] size-[34%]")}>
+        <GroupPhoto
+          eager
+          photo={{
+            kind: "photo",
+            key: "makambako",
+            alt: { en: "A classroom in Makambako", sw: "Darasa mjini Makambako" },
+          }}
+        />
+      </div>
+      <div className={cn(ring, "bottom-[16%] left-0 size-[18%]")}>
+        <GroupPhoto
+          photo={{
+            kind: "mock",
+            icon: "book",
+            tone: "sun",
+            alt: { en: "Learning to read", sw: "Kujifunza kusoma" },
+          }}
+        />
+      </div>
+      <span className="float-dot absolute right-[8%] top-[4%] size-[16%] rounded-full bg-sun" />
+      <span className="float-dot absolute right-[30%] top-[22%] size-[6%] rounded-full bg-primary [animation-delay:1.5s]" />
+      <span className="float-dot absolute bottom-[8%] right-[18%] size-[9%] rounded-full bg-primary/70 [animation-delay:0.8s]" />
+      <span className="float-dot absolute left-[2%] top-[0%] size-[7%] rounded-full bg-sun/80 [animation-delay:2.2s]" />
+    </div>
+  );
+}
+
+function Facts() {
+  const { tr } = useLang();
+  return (
+    <section className="relative z-10 mx-auto -mt-6 max-w-6xl px-5">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-primary/20 shadow-xl lg:grid-cols-4">
+        {C.facts.map((f) => (
+          <div
+            key={f.label.en}
+            className="bg-primary px-6 py-8 text-center text-primary-foreground"
+          >
+            <p className="font-display text-4xl font-semibold text-sun sm:text-5xl">
+              <CountUp value={f.value} suffix={f.suffix} />
+            </p>
+            <p className="mt-2 text-sm font-semibold opacity-90">{tr(f.label)}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Why() {
+  const { tr } = useLang();
+  return (
+    <section id="why" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 sm:py-28">
+      <SectionHeading
+        eyebrow={tr({ en: "Why JUVIKI", sw: "Kwa nini JUVIKI" })}
+        title={tr({ en: "Welcome to JUVIKI Schools", sw: "Karibu JUVIKI Schools" })}
+        lead={tr({
+          en: "What every JUVIKI child receives, in Mbeya and in Makambako.",
+          sw: "Anachopata kila mtoto wa JUVIKI, Mbeya na Makambako.",
+        })}
+      />
+      <div className="mt-14 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+        {C.features.map((f, i) => {
+          const Icon = ICONS[f.icon];
+          return (
+            <Reveal key={f.title.en} delay={(i % 3) * 100} className="group text-center">
+              <span className="mx-auto grid size-20 place-items-center rounded-full bg-sun/25 text-primary transition-all group-hover:-translate-y-1 group-hover:bg-primary group-hover:text-primary-foreground">
+                <Icon className="size-9" strokeWidth={1.6} />
+              </span>
+              <h3 className="mt-5 text-xl font-semibold">{tr(f.title)}</h3>
+              <span
+                className="mx-auto mt-3 block h-1 w-12 rounded-full bg-primary transition-all group-hover:w-20"
+                aria-hidden="true"
+              />
+              <p className="mx-auto mt-4 max-w-xs text-muted-foreground">{tr(f.body)}</p>
+            </Reveal>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Schools({ external }: { external: boolean }) {
+  const { tr } = useLang();
+  return (
+    <section id="schools" className="scroll-mt-20 bg-secondary">
+      <div className="mx-auto max-w-7xl px-5 py-20 sm:py-28">
+        <SectionHeading
+          eyebrow={tr({ en: "Our schools", sw: "Shule zetu" })}
+          title={tr({ en: "Choose your school", sw: "Chagua shule yako" })}
+          lead={tr({
+            en: "Each school has its own site with information, admissions and an online application form.",
+            sw: "Kila shule ina tovuti yake yenye taarifa, udahili na fomu ya maombi mtandaoni.",
+          })}
+        />
+        <div className="mt-14 grid gap-10 md:grid-cols-2">
+          {SCHOOLS.map((s, i) => (
+            <Reveal
+              key={s.slug}
+              delay={i * 120}
+              className="group flex flex-col rounded-[2rem] bg-card p-4 shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl"
+            >
+              <div data-school={s.slug} className="flex flex-1 flex-col">
+                <div className="relative aspect-4/3 overflow-hidden rounded-t-[1.5rem] rounded-b-[45%]">
                   <img
                     src={s.image}
-                    alt=""
+                    alt={s.name}
                     loading="lazy"
                     width={1200}
                     height={900}
-                    className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
-                </div>
-                <div className="flex flex-1 flex-col p-7">
-                  <p className="inline-flex items-center gap-1.5 text-sm font-bold uppercase tracking-widest text-primary">
-                    <MapPin className="size-4" />
+                  <span className="absolute left-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-primary-foreground shadow">
+                    <MapPin className="size-3.5" />
                     {s.town}
-                  </p>
-                  <h3 className="mt-2 text-2xl font-semibold text-foreground sm:text-3xl">
-                    {s.name}
-                  </h3>
-                  <p className="mt-3 flex-1 text-muted-foreground">{tr(s.intro)}</p>
-                  <span className="mt-6 inline-flex items-center gap-2 self-start rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground">
-                    {tr({ en: `Visit ${s.shortName}`, sw: `Tembelea ${s.shortName}` })}
-                    <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                   </span>
                 </div>
-              </SchoolCardLink>
-            ))}
-          </div>
-        </section>
+                <div className="flex flex-1 flex-col px-4 pb-4 pt-6 text-center sm:px-8">
+                  <Crest className="relative z-10 mx-auto -mt-14 size-16 rounded-full bg-card p-2 shadow-md" />
+                  <h3 className="mt-4 text-2xl font-semibold sm:text-3xl">{s.name}</h3>
+                  <p className="mt-2 font-display text-lg italic text-primary">{tr(s.tagline)}</p>
+                  <p className="mt-3 flex-1 text-muted-foreground">{tr(s.intro)}</p>
+                  <a
+                    href={`tel:${s.phone}`}
+                    className="mt-5 inline-flex items-center justify-center gap-2 text-sm font-bold text-foreground/80 hover:text-primary"
+                  >
+                    <Phone className="size-4 text-primary" />
+                    {formatPhone(s.phone)}
+                  </a>
+                  <div className="mt-6 flex flex-wrap justify-center gap-3">
+                    <SchoolLink
+                      school={s.slug}
+                      external={external}
+                      className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
+                    >
+                      {tr({ en: `Visit ${s.shortName}`, sw: `Tembelea ${s.shortName}` })}
+                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                    </SchoolLink>
+                    <SchoolLink
+                      school={s.slug}
+                      page="apply"
+                      external={external}
+                      className="inline-flex items-center gap-2 rounded-full border-2 border-primary px-6 py-2.5 text-sm font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+                    >
+                      {tr({ en: "Apply", sw: "Omba nafasi" })}
+                    </SchoolLink>
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
-        <section className="border-t border-border bg-secondary">
-          <div className="mx-auto max-w-7xl px-5 py-16 sm:py-20">
-            <SectionHeading
-              eyebrow={tr({ en: "Why JUVIKI", sw: "Kwa nini JUVIKI" })}
-              title={tr({
-                en: "What every JUVIKI child receives",
-                sw: "Kila mtoto wa JUVIKI hupata",
-              })}
-            />
-            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {VALUES.map((v, i) => (
-                <Reveal
-                  key={v.title.en}
-                  delay={i * 100}
-                  className="group rounded-2xl bg-card p-7 shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg"
-                >
-                  <span className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                    <v.icon className="size-7" />
-                  </span>
-                  <h3 className="mt-5 text-xl font-semibold">{tr(v.title)}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{tr(v.body)}</p>
-                </Reveal>
-              ))}
-            </div>
+function About() {
+  const { tr } = useLang();
+  return (
+    <section
+      id="about"
+      className="mx-auto max-w-7xl scroll-mt-24 overflow-x-clip px-5 py-20 sm:py-28"
+    >
+      <div className="grid items-center gap-14 lg:grid-cols-2">
+        <Reveal className="relative mx-auto w-full max-w-md">
+          <span
+            className="pattern-dots absolute -left-8 -top-8 size-40 text-sun"
+            aria-hidden="true"
+          />
+          <span
+            className="pattern-dots absolute -bottom-8 -right-8 size-40 text-primary/50"
+            aria-hidden="true"
+          />
+          <span
+            className="absolute -left-10 top-1/3 size-44 rounded-[40%_60%_55%_45%] bg-sun/25"
+            aria-hidden="true"
+          />
+          <div className="relative aspect-4/5 overflow-hidden rounded-t-[2rem] rounded-b-[50%] shadow-2xl">
+            <GroupPhoto photo={C.about.photo} />
           </div>
-        </section>
-      </main>
-      <SiteFooter />
-    </div>
+        </Reveal>
+        <Reveal delay={120}>
+          <SectionHeading
+            align="left"
+            eyebrow={tr(C.about.eyebrow)}
+            title={tr(C.about.title)}
+            lead={tr(C.about.body)}
+          />
+          <ul className="mt-10 grid grid-cols-2 gap-6">
+            {C.about.highlights.map((h) => {
+              const Icon = ICONS[h.icon];
+              return (
+                <li key={h.label.en} className="flex items-center gap-3">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+                    <Icon className="size-6" />
+                  </span>
+                  <span className="text-sm font-bold">{tr(h.label)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <Button asChild size="lg" className="mt-10 rounded-full px-7 font-bold">
+            <a href="#schools">
+              {tr({ en: "Find your school", sw: "Tafuta shule yako" })}
+              <ArrowRight />
+            </a>
+          </Button>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function Promise() {
+  const { tr } = useLang();
+  const offsets = ["lg:mt-0", "lg:mt-14", "lg:mt-14", "lg:mt-0"];
+  return (
+    <section className="overflow-hidden bg-secondary">
+      <div className="mx-auto max-w-7xl px-5 py-20 sm:py-28">
+        <SectionHeading eyebrow={tr(C.promise.eyebrow)} title={tr(C.promise.title)} />
+        <div className="mt-14 grid grid-cols-2 gap-6 sm:gap-8 lg:grid-cols-4">
+          {C.promise.items.map((item, i) => (
+            <Reveal key={item.caption.en} delay={i * 100} className={cn("relative", offsets[i])}>
+              <span
+                className={cn(
+                  "absolute z-10 size-8 rounded-full shadow",
+                  i % 2 ? "-right-2 top-10 bg-primary" : "-left-2 bottom-24 bg-sun",
+                )}
+                aria-hidden="true"
+              />
+              <div className="aspect-[1/1.9] overflow-hidden rounded-full border-4 border-card shadow-lg">
+                <GroupPhoto
+                  photo={item.photo}
+                  className="transition-transform duration-700 hover:scale-105"
+                />
+              </div>
+              <p className="mt-4 text-center font-display text-lg font-semibold">
+                {tr(item.caption)}
+              </p>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Director() {
+  const { tr } = useLang();
+  const d = C.director;
+  return (
+    <section className="mx-auto max-w-7xl overflow-x-clip px-5 py-20 sm:py-28">
+      <div className="grid items-center gap-16 lg:grid-cols-2">
+        <Reveal className="relative mx-auto w-full max-w-md">
+          <span
+            className="pattern-dots absolute -bottom-10 -right-10 size-48 text-primary/50"
+            aria-hidden="true"
+          />
+          <div className="relative aspect-4/5 overflow-hidden rounded-[2rem] shadow-2xl">
+            <GroupPhoto
+              photo={{
+                kind: "mock",
+                icon: "users",
+                tone: "primary",
+                alt: { en: "Photo of the director", sw: "Picha ya mkurugenzi" },
+              }}
+            />
+          </div>
+          <div className="absolute -left-4 bottom-10 rounded-2xl bg-card px-6 py-4 shadow-xl sm:-left-10">
+            <p className="text-xs font-bold uppercase tracking-widest text-primary">
+              {tr({ en: "Director", sw: "Mkurugenzi" })}
+            </p>
+            <p className="mt-1 font-display text-lg font-semibold italic">{tr(d.name)}</p>
+          </div>
+          <a
+            href={`tel:${d.phone}`}
+            className="absolute -right-4 top-8 rounded-2xl bg-card px-5 py-4 text-center shadow-xl transition-transform hover:-translate-y-0.5 sm:-right-8"
+          >
+            <Phone className="mx-auto size-6 text-sun" />
+            <span className="mt-2 block text-xs font-bold text-muted-foreground">
+              {tr({ en: "Contact", sw: "Mawasiliano" })}
+            </span>
+            <span className="block text-sm font-bold text-primary">{formatPhone(d.phone)}</span>
+          </a>
+        </Reveal>
+        <Reveal delay={120}>
+          <SectionHeading
+            align="left"
+            eyebrow={tr({ en: "A word from our director", sw: "Neno kutoka kwa mkurugenzi" })}
+            title={tr(d.name)}
+          />
+          <p className="mt-2 font-bold text-primary">{tr(d.role)}</p>
+          <div className="mt-8">
+            <Quote className="size-10 fill-sun/40 text-sun/40" aria-hidden="true" />
+            <p className="mt-3 text-lg leading-8 text-muted-foreground">{tr(d.message)}</p>
+          </div>
+          <p className="mt-6 font-display text-lg italic">
+            {tr(d.signOff)}, <span className="font-semibold">{tr(d.name)}</span>
+          </p>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function Parents() {
+  const { tr } = useLang();
+  return (
+    <section id="parents" className="scroll-mt-20 border-y border-border bg-card">
+      <div className="mx-auto max-w-7xl px-5 py-20 sm:py-28">
+        <SectionHeading
+          eyebrow={tr({ en: "Parents' words", sw: "Maneno ya wazazi" })}
+          title={tr({
+            en: "Happy parents, happy children",
+            sw: "Wazazi wenye furaha, watoto wenye furaha",
+          })}
+        />
+        <div className="mt-12">
+          <Testimonials />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Contact({ external }: { external: boolean }) {
+  const { tr } = useLang();
+  return (
+    <section id="contact" className="scroll-mt-20 bg-primary text-primary-foreground">
+      <div className="relative mx-auto max-w-7xl overflow-hidden px-5 py-20 sm:py-24">
+        <span
+          className="pattern-dots absolute -right-10 -top-10 size-64 text-primary-foreground/20"
+          aria-hidden="true"
+        />
+        <SectionHeading
+          tone="inverse"
+          eyebrow={tr({ en: "Visit or call us", sw: "Tutembelee au utupigie" })}
+          title={tr({
+            en: "We would love to welcome your family",
+            sw: "Tungependa kuikaribisha familia yako",
+          })}
+          lead={tr({
+            en: "Book a visit, ask about fees or start an application at the school nearest you.",
+            sw: "Panga ziara, uliza kuhusu ada au anza maombi katika shule iliyo karibu nawe.",
+          })}
+        />
+        <div className="relative mt-12 grid gap-6 md:grid-cols-2">
+          {SCHOOLS.map((s) => (
+            <div
+              key={s.slug}
+              data-school={s.slug}
+              className="flex flex-col gap-5 rounded-3xl bg-card p-7 text-card-foreground shadow-xl sm:flex-row sm:items-center"
+            >
+              <Crest className="size-14 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <h3 className="text-xl font-semibold">{s.name}</h3>
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <MapPin className="size-4 text-primary" />
+                  {s.town}, {s.region}
+                </p>
+                <a
+                  href={`tel:${s.phone}`}
+                  className="mt-1 flex items-center gap-1.5 text-sm font-bold text-primary"
+                >
+                  <Phone className="size-4" />
+                  {formatPhone(s.phone)}
+                </a>
+              </div>
+              <SchoolLink
+                school={s.slug}
+                page="contact"
+                external={external}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:opacity-90"
+              >
+                {tr({ en: "Contact", sw: "Wasiliana" })}
+                <ArrowRight className="size-4" />
+              </SchoolLink>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }

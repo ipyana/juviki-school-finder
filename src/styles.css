@@ -208,6 +208,11 @@
     animation: hero-zoom 9s ease-out both;
   }
 
+  /* Decorative dots on the main page hero drift gently up and down. */
+  .float-dot {
+    animation: float-dot 6s ease-in-out infinite;
+  }
+
   .nav-link::after {
     content: "";
     position: absolute;
@@ -228,6 +233,7 @@
   @media (prefers-reduced-motion: reduce) {
     .reveal,
     .hero-rise,
+    .float-dot,
     .hero-image[data-active="true"] {
       animation: none !important;
       transition: none !important;
@@ -245,6 +251,16 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes float-dot {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
   }
 }
 

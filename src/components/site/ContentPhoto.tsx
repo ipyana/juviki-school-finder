@@ -2,19 +2,19 @@ import heroImg from "@/assets/hero-juviki.jpg";
 import makambakoImg from "@/assets/school-makambako.jpg";
 import riversideImg from "@/assets/school-riverside.jpg";
 import { ICONS } from "@/components/site/icons";
-import type { GroupPhoto as GroupPhotoData } from "@/content/group-site";
+import type { ContentPhoto as ContentPhotoData } from "@/content/school-site";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const PHOTOS = { hero: heroImg, riverside: riversideImg, makambako: makambakoImg } as const;
 
 /** A content photo, or a styled stand-in with an icon until the real photo is supplied. */
-export function GroupPhoto({
+export function ContentPhoto({
   photo,
   className,
   eager = false,
 }: {
-  photo: GroupPhotoData;
+  photo: ContentPhotoData;
   className?: string;
   eager?: boolean;
 }) {

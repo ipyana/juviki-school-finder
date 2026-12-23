@@ -10,12 +10,7 @@
 import type { Text } from "@/lib/i18n";
 import type { SchoolSlug } from "@/lib/schools";
 
-import type { IconKey } from "./school-site";
-
-/** Where a picture comes from: a bundled photo by key, or a styled stand-in until real photos arrive. */
-export type GroupPhoto =
-  | { kind: "photo"; key: "hero" | "riverside" | "makambako"; alt: Text }
-  | { kind: "mock"; icon: IconKey; tone: "primary" | "sun"; alt: Text };
+import type { ContentPhoto, IconKey } from "./school-site";
 
 export interface GroupSiteContent {
   hours: Text;
@@ -27,9 +22,9 @@ export interface GroupSiteContent {
     title: Text;
     body: Text;
     highlights: { icon: IconKey; label: Text }[];
-    photo: GroupPhoto;
+    photo: ContentPhoto;
   };
-  promise: { eyebrow: Text; title: Text; items: { caption: Text; photo: GroupPhoto }[] };
+  promise: { eyebrow: Text; title: Text; items: { caption: Text; photo: ContentPhoto }[] };
   director: { name: Text; role: Text; phone: string; message: Text; signOff: Text };
   testimonials: { quote: Text; name: Text; school: SchoolSlug }[];
 }

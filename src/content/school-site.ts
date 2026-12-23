@@ -27,6 +27,11 @@ export type IconKey =
   | "flask"
   | "globe";
 
+/** Where a picture comes from: a bundled photo by key, or a styled stand-in until real photos arrive. */
+export type ContentPhoto =
+  | { kind: "photo"; key: "hero" | "riverside" | "makambako"; alt: Text }
+  | { kind: "mock"; icon: IconKey; tone: "primary" | "sun"; alt: Text };
+
 export interface HeroSlide {
   image: string;
   eyebrow: Text;
@@ -88,7 +93,16 @@ export interface SchoolSiteContent {
     social: { facebook: string; instagram: string; youtube: string; whatsapp: string };
   };
   heroSlides: HeroSlide[];
-  welcome: { name: string; role: Text; paragraphs: Text[] };
+  welcome: {
+    name: string;
+    role: Text;
+    paragraphs: Text[];
+    signOff: Text;
+    /** Stand-in until the head teacher's real photo is supplied. */
+    photo: ContentPhoto;
+  };
+  /** Tall pill-shaped photos with captions, as on the main JUVIKI page. */
+  promise: { eyebrow: Text; title: Text; items: { caption: Text; photo: ContentPhoto }[] };
   stats: Stat[];
   programmes: Programme[];
   features: Feature[];
@@ -204,6 +218,57 @@ export function getSchoolSiteContent(school: School): SchoolSiteContent {
         {
           en: "You are always welcome to visit us, meet our teachers and see our classrooms for yourself.",
           sw: "Mnakaribishwa wakati wowote kututembelea, kukutana na walimu wetu na kujionea madarasa yetu.",
+        },
+      ],
+      signOff: { en: "With warm regards", sw: "Kwa salamu za upendo" },
+      photo: {
+        kind: "mock",
+        icon: "users",
+        tone: "primary",
+        alt: { en: "Photo of the head teacher", sw: "Picha ya mwalimu mkuu" },
+      },
+    },
+    promise: {
+      eyebrow: { en: "Our promise", sw: "Ahadi yetu" },
+      title: {
+        en: `Every day at ${school.shortName}`,
+        sw: `Kila siku ${school.shortName}`,
+      },
+      items: [
+        {
+          caption: { en: "Curious minds", sw: "Akili za udadisi" },
+          photo: {
+            kind: "mock",
+            icon: "flask",
+            tone: "primary",
+            alt: { en: "Science and discovery", sw: "Sayansi na ugunduzi" },
+          },
+        },
+        {
+          caption: { en: "Caring classrooms", sw: "Madarasa yenye upendo" },
+          photo: {
+            kind: "photo",
+            key: "makambako",
+            alt: { en: "A bright classroom", sw: "Darasa angavu" },
+          },
+        },
+        {
+          caption: { en: "Learning through play", sw: "Kujifunza kwa michezo" },
+          photo: {
+            kind: "mock",
+            icon: "palette",
+            tone: "sun",
+            alt: { en: "Art and play", sw: "Sanaa na michezo" },
+          },
+        },
+        {
+          caption: { en: "Safe, green grounds", sw: "Mazingira salama ya kijani" },
+          photo: {
+            kind: "photo",
+            // Makambako's own photo is the classroom already shown above, so it uses the grounds shot.
+            key: school.slug === "riverside" ? "riverside" : "hero",
+            alt: { en: `${school.name} grounds`, sw: `Mazingira ya ${school.name}` },
+          },
         },
       ],
     },

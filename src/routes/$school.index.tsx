@@ -8,20 +8,23 @@ import {
   FileText,
   GraduationCap,
   MapPin,
+  Phone,
   Quote,
   School as SchoolIcon,
 } from "lucide-react";
 
+import { ContentPhoto } from "@/components/site/ContentPhoto";
 import { CountUp } from "@/components/site/CountUp";
 import { HeroSlider } from "@/components/site/HeroSlider";
 import { ICONS } from "@/components/site/icons";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
+import { TestimonialSlider } from "@/components/site/TestimonialSlider";
 import { Button } from "@/components/ui/button";
 import { getSchoolSiteContent, type GalleryPhoto, type NewsItem } from "@/content/school-site";
 import { useLang, type Lang } from "@/lib/i18n";
 import { publicSchoolContentQuery } from "@/lib/public-content";
-import { getSchool, schoolHead, useSchool } from "@/lib/schools";
+import { formatPhone, getSchool, schoolHead, useSchool } from "@/lib/schools";
 
 export const Route = createFileRoute("/$school/")({
   head: ({ params }) =>
@@ -127,72 +130,74 @@ function SchoolHome() {
         </div>
       </section>
 
-      {/* Welcome from the head teacher */}
-      <section className="mx-auto grid max-w-7xl items-center gap-14 px-5 py-20 lg:grid-cols-2 lg:py-28">
-        <Reveal className="relative mx-auto w-full max-w-xl">
-          <div
-            className="absolute -left-4 -top-4 size-28 rounded-tl-3xl border-l-4 border-t-4 border-sun"
-            aria-hidden="true"
-          />
-          <div
-            className="absolute -bottom-4 -right-4 size-28 rounded-br-3xl border-b-4 border-r-4 border-primary"
-            aria-hidden="true"
-          />
-          <img
-            src={school.image}
-            alt={tr({ en: `${school.name} grounds`, sw: `Mazingira ya ${school.name}` })}
-            loading="lazy"
-            width={1200}
-            height={900}
-            className="relative aspect-4/3 w-full rounded-2xl object-cover shadow-lg"
-          />
-          <div className="absolute -bottom-8 left-6 rounded-2xl bg-primary px-6 py-4 text-primary-foreground shadow-lg">
-            <span className="block font-display text-4xl font-semibold leading-none">
-              <CountUp value={site.stats[2]?.value ?? 0} />+
-            </span>
-            <span className="mt-1 block text-xs font-bold uppercase tracking-widest opacity-85">
-              {tr({ en: "Years of excellence", sw: "Miaka ya ubora" })}
-            </span>
-          </div>
-        </Reveal>
-        <Reveal delay={120}>
-          <SectionHeading
-            align="left"
-            eyebrow={tr({ en: "Welcome message", sw: "Neno la ukaribisho" })}
-            title={tr({ en: `Welcome to ${school.name}`, sw: `Karibu ${school.name}` })}
-          />
-          <div className="mt-6 space-y-4 text-muted-foreground">
-            {site.welcome.paragraphs.map((p) => (
-              <p key={p.en}>{tr(p)}</p>
-            ))}
-          </div>
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-6 border-t border-border pt-6">
-            <div className="flex items-center gap-4">
-              <span className="grid size-14 place-items-center rounded-full bg-primary font-display text-lg font-semibold text-primary-foreground">
-                {site.welcome.name
-                  .replace(/^Mwl\.\s*/, "")
-                  .split(" ")
-                  .map((w) => w[0])
-                  .join("")
-                  .slice(0, 2)}
+      {/* Welcome from the head teacher, styled like the director's card on the main page */}
+      <section className="mx-auto max-w-7xl overflow-x-clip px-5 py-20 lg:py-28">
+        <div className="grid items-center gap-16 lg:grid-cols-2">
+          <Reveal className="relative mx-auto w-full max-w-md">
+            <span
+              className="pattern-dots absolute -left-8 -top-8 size-40 text-sun"
+              aria-hidden="true"
+            />
+            <span
+              className="pattern-dots absolute -bottom-10 -right-10 size-48 text-primary/50"
+              aria-hidden="true"
+            />
+            <div className="relative aspect-4/5 overflow-hidden rounded-t-[2rem] rounded-b-[50%] shadow-2xl">
+              <ContentPhoto photo={site.welcome.photo} />
+            </div>
+            <div className="absolute -left-4 bottom-16 rounded-2xl bg-card px-6 py-4 shadow-xl sm:-left-10">
+              <p className="text-xs font-bold uppercase tracking-widest text-primary">
+                {tr(site.welcome.role)}
+              </p>
+              <p className="mt-1 font-display text-lg font-semibold italic">{site.welcome.name}</p>
+            </div>
+            <a
+              href={`tel:${school.phone}`}
+              className="absolute -right-4 top-8 rounded-2xl bg-card px-5 py-4 text-center shadow-xl transition-transform hover:-translate-y-0.5 sm:-right-8"
+            >
+              <Phone className="mx-auto size-6 text-sun" />
+              <span className="mt-2 block text-xs font-bold text-muted-foreground">
+                {tr({ en: "Contact", sw: "Mawasiliano" })}
               </span>
-              <span>
-                <span className="block font-display text-lg font-semibold">
-                  {site.welcome.name}
-                </span>
-                <span className="block text-sm font-semibold text-primary">
-                  {tr(site.welcome.role)}
-                </span>
+              <span className="block text-sm font-bold text-primary">
+                {formatPhone(school.phone)}
+              </span>
+            </a>
+            <div className="absolute -bottom-6 right-6 rounded-2xl bg-primary px-6 py-4 text-primary-foreground shadow-lg">
+              <span className="block font-display text-4xl font-semibold leading-none">
+                <CountUp value={site.stats[2]?.value ?? 0} />+
+              </span>
+              <span className="mt-1 block text-xs font-bold uppercase tracking-widest opacity-85">
+                {tr({ en: "Years of excellence", sw: "Miaka ya ubora" })}
               </span>
             </div>
-            <Button asChild variant="outline" className="rounded-full">
-              <Link to="/$school/about" params={{ school: school.slug }}>
-                {tr({ en: "Read more about us", sw: "Soma zaidi kuhusu sisi" })}
-                <ArrowRight />
-              </Link>
-            </Button>
-          </div>
-        </Reveal>
+          </Reveal>
+          <Reveal delay={120}>
+            <SectionHeading
+              align="left"
+              eyebrow={tr({ en: "Welcome message", sw: "Neno la ukaribisho" })}
+              title={tr({ en: `Welcome to ${school.name}`, sw: `Karibu ${school.name}` })}
+            />
+            <Quote className="mt-8 size-10 fill-sun/40 text-sun/40" aria-hidden="true" />
+            <div className="mt-3 space-y-4 text-lg leading-8 text-muted-foreground">
+              {site.welcome.paragraphs.map((p) => (
+                <p key={p.en}>{tr(p)}</p>
+              ))}
+            </div>
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-6 border-t border-border pt-6">
+              <p className="font-display text-lg italic">
+                {tr(site.welcome.signOff)},{" "}
+                <span className="font-semibold">{site.welcome.name}</span>
+              </p>
+              <Button asChild variant="outline" className="rounded-full">
+                <Link to="/$school/about" params={{ school: school.slug }}>
+                  {tr({ en: "Read more about us", sw: "Soma zaidi kuhusu sisi" })}
+                  <ArrowRight />
+                </Link>
+              </Button>
+            </div>
+          </Reveal>
+        </div>
       </section>
 
       {/* Stats band */}
@@ -232,20 +237,20 @@ function SchoolHome() {
               key={p.title.en}
               delay={i * 120}
               as="article"
-              className="group overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-border transition-shadow hover:shadow-xl"
+              className="group overflow-hidden rounded-[2rem] bg-card p-3 shadow-sm ring-1 ring-border transition-all hover:-translate-y-1 hover:shadow-xl"
             >
-              <div className="relative overflow-hidden">
+              <div className="relative overflow-hidden rounded-t-[1.5rem] rounded-b-[40%]">
                 <img
                   src={p.image}
                   alt=""
                   loading="lazy"
                   className="aspect-16/10 w-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
-                <span className="absolute bottom-0 left-0 rounded-tr-2xl bg-sun px-4 py-2 text-xs font-bold uppercase tracking-wider text-sun-foreground">
+                <span className="absolute left-4 top-4 rounded-full bg-sun px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-sun-foreground shadow">
                   {tr(p.ages)}
                 </span>
               </div>
-              <div className="p-7">
+              <div className="px-4 pb-4 pt-6 text-center">
                 <h3 className="text-2xl font-semibold">{tr(p.title)}</h3>
                 <p className="mt-3 text-muted-foreground">{tr(p.body)}</p>
                 <Link
@@ -272,24 +277,20 @@ function SchoolHome() {
               sw: `Kwa nini familia huchagua ${school.shortName}`,
             })}
           />
-          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-14 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {site.features.map((f, i) => {
               const Icon = ICONS[f.icon];
               return (
-                <Reveal
-                  key={f.title.en}
-                  delay={(i % 3) * 100}
-                  className="group relative overflow-hidden rounded-2xl bg-card p-8 shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg"
-                >
-                  <span
-                    className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-primary transition-transform duration-300 group-hover:scale-x-100"
-                    aria-hidden="true"
-                  />
-                  <span className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                    <Icon className="size-7" />
+                <Reveal key={f.title.en} delay={(i % 3) * 100} className="group text-center">
+                  <span className="mx-auto grid size-20 place-items-center rounded-full bg-sun/25 text-primary transition-all group-hover:-translate-y-1 group-hover:bg-primary group-hover:text-primary-foreground">
+                    <Icon className="size-9" strokeWidth={1.6} />
                   </span>
                   <h3 className="mt-5 text-xl font-semibold">{tr(f.title)}</h3>
-                  <p className="mt-2 text-muted-foreground">{tr(f.body)}</p>
+                  <span
+                    className="mx-auto mt-3 block h-1 w-12 rounded-full bg-primary transition-all group-hover:w-20"
+                    aria-hidden="true"
+                  />
+                  <p className="mx-auto mt-4 max-w-xs text-muted-foreground">{tr(f.body)}</p>
                 </Reveal>
               );
             })}
@@ -419,37 +420,22 @@ function SchoolHome() {
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="mx-auto max-w-7xl px-5 py-20 lg:py-28">
-        <SectionHeading
-          eyebrow={tr({ en: "Testimonials", sw: "Shuhuda" })}
-          title={tr({ en: "What parents say", sw: "Wazazi wanasema nini" })}
-        />
-        <div className="mt-14 grid gap-8 md:grid-cols-3">
-          {site.testimonials.map((t, i) => (
-            <Reveal
-              key={t.name}
-              delay={i * 120}
-              as="figure"
-              className="relative rounded-2xl bg-card p-8 pt-12 shadow-sm ring-1 ring-border"
-            >
-              <span className="absolute -top-6 left-8 grid size-12 place-items-center rounded-full bg-sun text-sun-foreground shadow-md">
-                <Quote className="size-5" />
-              </span>
-              <blockquote className="font-display text-lg leading-relaxed">
-                “{tr(t.quote)}”
-              </blockquote>
-              <figcaption className="mt-6 flex items-center gap-3 border-t border-border pt-5">
-                <span className="grid size-11 place-items-center rounded-full bg-primary/10 font-bold text-primary">
-                  {t.name.split(" ").pop()?.[0]}
-                </span>
-                <span>
-                  <span className="block font-bold">{t.name}</span>
-                  <span className="block text-sm text-muted-foreground">{tr(t.relation)}</span>
-                </span>
-              </figcaption>
-            </Reveal>
-          ))}
+      {/* Testimonials: the rotating slider from the main page */}
+      <section className="border-y border-border bg-card">
+        <div className="mx-auto max-w-7xl px-5 py-20 lg:py-28">
+          <SectionHeading
+            eyebrow={tr({ en: "Testimonials", sw: "Shuhuda" })}
+            title={tr({ en: "What parents say", sw: "Wazazi wanasema nini" })}
+          />
+          <div className="mt-12">
+            <TestimonialSlider
+              items={site.testimonials.map((t) => ({
+                quote: t.quote,
+                name: { en: t.name, sw: t.name },
+                detail: t.relation,
+              }))}
+            />
+          </div>
         </div>
       </section>
 

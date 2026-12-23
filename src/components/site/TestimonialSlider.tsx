@@ -2,20 +2,27 @@ import useEmblaCarousel from "embla-carousel-react";
 import { ChevronLeft, ChevronRight, Quote } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import { GROUP_SITE } from "@/content/group-site";
-import { useLang } from "@/lib/i18n";
-import { getSchool } from "@/lib/schools";
+import { useLang, type Text } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const AUTOPLAY_MS = 6000;
 
+export interface SlideQuote {
+  quote: Text;
+  /** Who said it, e.g. "Mama Neema". */
+  name: Text;
+  /** Small line under the name, e.g. "Parent, Standard III" or "Riverside · Mbeya". */
+  detail?: Text | undefined;
+  /** Colours the detail line in that school's colours. */
+  school?: string;
+}
+
 /** Parents' quotes that rotate on their own, pause on hover or focus, and stay still for reduced motion. */
-export function Testimonials() {
+export function TestimonialSlider({ items }: { items: SlideQuote[] }) {
   const { tr } = useLang();
   const [viewportRef, embla] = useEmblaCarousel({ loop: true });
   const [selected, setSelected] = useState(0);
   const [paused, setPaused] = useState(false);
-  const items = GROUP_SITE.testimonials;
 
   useEffect(() => {
     if (!embla) return;
@@ -63,33 +70,30 @@ export function Testimonials() {
         </button>
         <div ref={viewportRef} className="min-w-0 flex-1 overflow-hidden">
           <div className="flex">
-            {items.map((t, i) => {
-              const school = getSchool(t.school);
-              return (
-                <figure
-                  key={i}
-                  role="group"
-                  aria-roledescription="slide"
-                  aria-label={`${i + 1} / ${items.length}`}
-                  className="min-w-0 shrink-0 grow-0 basis-full px-1 text-center"
-                >
-                  <blockquote className="font-display text-xl leading-relaxed text-balance sm:text-2xl">
-                    “{tr(t.quote)}”
-                  </blockquote>
-                  <figcaption className="mt-6">
-                    <span className="block font-bold">{tr(t.name)}</span>
-                    {school ? (
-                      <span
-                        data-school={school.slug}
-                        className="mt-1 block text-sm font-bold uppercase tracking-widest text-primary"
-                      >
-                        {school.shortName} · {school.town}
-                      </span>
-                    ) : null}
-                  </figcaption>
-                </figure>
-              );
-            })}
+            {items.map((t, i) => (
+              <figure
+                key={i}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${i + 1} / ${items.length}`}
+                className="min-w-0 shrink-0 grow-0 basis-full px-1 text-center"
+              >
+                <blockquote className="font-display text-xl leading-relaxed text-balance sm:text-2xl">
+                  “{tr(t.quote)}”
+                </blockquote>
+                <figcaption className="mt-6">
+                  <span className="block font-bold">{tr(t.name)}</span>
+                  {t.detail ? (
+                    <span
+                      data-school={t.school}
+                      className="mt-1 block text-sm font-bold uppercase tracking-widest text-primary"
+                    >
+                      {tr(t.detail)}
+                    </span>
+                  ) : null}
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </div>
         <button

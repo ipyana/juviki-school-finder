@@ -15,3 +15,9 @@
 - [x] Run the site on your own PC with Docker (Dockerfile, docker-compose.yml, README notes)
 - [x] Staff CMS: edit news, photos, fees and admissions text from the staff area
 - [x] First public publish requested for juviki-school-finder.lovable.app
+- [x] Backend phase 1: own PostgreSQL, Better Auth logins, server-side permission checks, photo storage on the server, Docker Compose with Caddy and nightly backups, Lovable Cloud import script
+- [ ] Put phase 1 on the Contabo VPS: DNS at Cloudflare, .env, super admin accounts, data import — waits on: the user (server access)
+- [ ] Backend phase 2: schools table, invitations, roles screen, activity log (email through promail.maxnate.com SMTP)
+- [ ] Backend phase 3: all page content in the database
+- [ ] Backend phase 4: admin panel at admin.juvikischools.ac.tz
+- [ ] Backend phase 5: online applications at apply.juvikischools.ac.tz

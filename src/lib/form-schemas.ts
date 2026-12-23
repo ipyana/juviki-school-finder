@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** The schools that can receive forms; matches the database check. */
+export const schoolSlugSchema = z.enum(["riverside", "makambako"]);
+
 const optionalEmail = z.union([z.literal(""), z.email().max(255)]);
 
 export const enquirySchema = z.object({

@@ -1,4 +1,4 @@
-# Things the image does not need; .env is deliberately kept so the build can read it.
+# Things the image does not need. Settings come from the environment, never baked in.
 node_modules
 .output
 dist
@@ -12,3 +12,7 @@ dist-ssr
 .gitignore
 *.log
 tsconfig.tsbuildinfo
+.env
+data
+backups
+import

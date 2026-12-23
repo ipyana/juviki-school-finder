@@ -1,11 +1,104 @@
+# The whole JUVIKI Schools system on one machine.
+#   On your PC:     docker compose up --build            -> http://localhost:8080
+#   On the server:  docker compose --profile server up -d --build
+# Settings come from .env (copy .env.example and fill it in).
+
 services:
-  site:
-    build: .
-    container_name: juviki-site
-    ports:
-      - "8080:8080"
-    environment:
-      - PORT=8080
-    env_file:
-      - .env
+  db:
+    image: postgres:17-alpine
     restart: unless-stopped
+    environment:
+      POSTGRES_DB: juviki
+      POSTGRES_USER: juviki
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U juviki -d juviki"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Applies new database migrations, then exits. The site waits for it.
+  migrate:
+    build: { context: ., target: tools }
+    command: ["bun", "run", "db:migrate"]
+    environment:
+      DATABASE_URL: postgres://juviki:${POSTGRES_PASSWORD}@db:5432/juviki
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  site:
+    build: { context: ., target: runtime }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://juviki:${POSTGRES_PASSWORD}@db:5432/juviki
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:8080}
+      TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-http://localhost:8080}
+      UPLOAD_DIR: /app/data/uploads
+    volumes:
+      - uploads:/app/data/uploads
+    # Only reachable from the machine itself; on the server, Caddy is the way in.
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # HTTPS for the main site and every school subdomain (server only).
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["server"]
+    restart: unless-stopped
+    environment:
+      ROOT_DOMAIN: ${ROOT_DOMAIN:-juvikischools.ac.tz}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [site]
+
+  # Nightly database dump into ./backups, kept 30 days (server only).
+  backup:
+    image: prodrigestivill/postgres-backup-local:17
+    profiles: ["server"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: juviki
+      POSTGRES_USER: juviki
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SCHEDULE: "@daily"
+      BACKUP_KEEP_DAYS: 30
+      BACKUP_KEEP_WEEKS: 8
+      BACKUP_KEEP_MONTHS: 6
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Command-line jobs: admin accounts and the Lovable import. Run with
+  #   docker compose run --rm tools bun run admin:create -- --email ... --password ...
+  tools:
+    build: { context: ., target: tools }
+    profiles: ["tools"]
+    environment:
+      DATABASE_URL: postgres://juviki:${POSTGRES_PASSWORD}@db:5432/juviki
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      UPLOAD_DIR: /app/data/uploads
+    volumes:
+      - uploads:/app/data/uploads
+      - ./import:/app/import:ro
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  db-data:
+  uploads:
+  caddy-data:
+  caddy-config:

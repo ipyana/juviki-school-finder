@@ -5,8 +5,8 @@ import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
 import { enquirySchema, failedFields } from "@/lib/form-schemas";
+import { submitEnquiry } from "@/lib/forms.functions";
 import { useLang } from "@/lib/i18n";
 import type { School } from "@/lib/schools";
 
@@ -18,16 +18,8 @@ export function EnquiryForm({ school }: { school: School }) {
   const invalid = tr({ en: "Please check this field.", sw: "Tafadhali angalia sehemu hii." });
 
   const send = useMutation({
-    mutationFn: async (v: z.infer<typeof enquirySchema>) => {
-      const { error } = await supabase.from("enquiries").insert({
-        school: school.slug,
-        parent_name: v.parent_name,
-        phone: v.phone,
-        email: v.email || null,
-        message: v.message,
-      });
-      if (error) throw error;
-    },
+    mutationFn: (v: z.infer<typeof enquirySchema>) =>
+      submitEnquiry({ data: { ...v, school: school.slug } }),
   });
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {

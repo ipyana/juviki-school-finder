@@ -5,8 +5,8 @@ import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
 import { applicationSchema, failedFields } from "@/lib/form-schemas";
+import { submitApplication } from "@/lib/forms.functions";
 import { useLang } from "@/lib/i18n";
 import { CLASS_OPTIONS, type School } from "@/lib/schools";
 
@@ -27,23 +27,8 @@ export function ApplicationForm({ school }: { school: School }) {
   const choose = tr({ en: "Choose…", sw: "Chagua…" });
 
   const send = useMutation({
-    mutationFn: async (v: z.infer<typeof applicationSchema>) => {
-      const { error } = await supabase.from("applications").insert({
-        school: school.slug,
-        child_name: v.child_name,
-        date_of_birth: v.date_of_birth,
-        gender: v.gender,
-        class_applying: v.class_applying,
-        previous_school: v.previous_school || null,
-        parent_name: v.parent_name,
-        relationship: v.relationship,
-        phone: v.phone,
-        email: v.email || null,
-        address: v.address,
-        notes: v.notes || null,
-      });
-      if (error) throw error;
-    },
+    mutationFn: (v: z.infer<typeof applicationSchema>) =>
+      submitApplication({ data: { ...v, school: school.slug } }),
   });
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {

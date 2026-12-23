@@ -16,8 +16,9 @@
     "db:migrate": "bun scripts/migrate.ts",
     "admin:create": "bun scripts/create-admin.ts",
     "import:lovable": "bun scripts/import-lovable.ts",
-    "db:start": "docker compose up -d db",
-    "setup": "docker compose up -d --wait db && bun run db:migrate"
+    "setup": "bun scripts/setup-local-db.ts && bun run db:migrate",
+    "db:reset": "bun scripts/reset-db.ts && bun run db:migrate",
+    "setup:docker": "docker compose up -d --wait db && bun run db:migrate"
   },
   "overrides": {
     "rolldown": "1.2.1",

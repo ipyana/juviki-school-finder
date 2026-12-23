@@ -92,13 +92,17 @@ server regularly (for example with `rclone` to cloud storage). Restore a dump wi
 It can be run again safely; rows already copied are skipped. Staff passwords can't be exported,
 so create each staff account again with `admin:create`.
 
-## Work on your Mac with VS Code
+## Work on your Mac with VS Code (no Docker needed)
+
+On your Mac, PostgreSQL runs as a normal app and the site runs with Bun. Docker is only used on
+the server.
 
 One-time setup:
 
-1. Install [VS Code](https://code.visualstudio.com/), [Docker Desktop for Mac](https://www.docker.com/products/docker-desktop/)
-   (start it once so the whale icon shows in the menu bar) and Bun:
+1. Install [VS Code](https://code.visualstudio.com/), [Postgres.app](https://postgresapp.com/)
+   (open it and press Initialize; it then starts with your Mac) and Bun:
    `curl -fsSL https://bun.sh/install | bash`. Git comes with `xcode-select --install`.
+   With Homebrew instead of Postgres.app: `brew install postgresql@17 && brew services start postgresql@17`.
 2. Get the code and open it:
    ```sh
    git clone https://github.com/ipyana/juviki-school-finder.git
@@ -108,20 +112,16 @@ One-time setup:
    VS Code offers the recommended extensions; accept them.
 3. In VS Code's terminal (Terminal > New Terminal):
    ```sh
-   cp .env.example .env     # then set the two passwords in .env (see below)
+   cp .env.example .env     # then edit .env (see below)
    bun install
-   bun run setup            # starts PostgreSQL in Docker and creates the tables
+   bun run setup            # creates the local database and its tables
    bun run admin:create -- --email you@example.com --name "Your Name" --password 'test-password'
    ```
-   In `.env`, give `POSTGRES_PASSWORD` any value, use the same value in `DATABASE_URL`, and set
-   `BETTER_AUTH_SECRET` to the output of `openssl rand -base64 32`.
+   In `.env`, replace `change-me` in `DATABASE_URL` with any password (setup creates the
+   database user with it), and set `BETTER_AUTH_SECRET` to the output of `openssl rand -base64 32`.
+   `POSTGRES_PASSWORD` is only used by Docker.
 
-Every day:
-
-```sh
-bun run db:start   # if Docker Desktop was restarted
-bun run dev        # the site, reloading as you edit
-```
+Every day: `bun run dev`, then open:
 
 - Main site: http://localhost:8080 · Riverside: http://localhost:8080/riverside ·
   Makambako: http://localhost:8080/makambako · Staff: http://localhost:8080/auth
@@ -129,11 +129,12 @@ bun run dev        # the site, reloading as you edit
   real domain.
 - Forms, staff sign-in, photo uploads and fees all save to the local database, separate from
   the live site. Uploaded photos go in `data/uploads`.
-- To start again with an empty database: `docker compose down -v && bun run setup`.
+- To start again with an empty database: `bun run db:reset`, then `admin:create` again.
 - `bun run test` runs the tests; `bun run build` checks the production build.
 
-To try the exact production setup instead (built site in Docker, no live reloading):
-`docker compose up --build` and open http://localhost:8080.
+If you prefer Docker for the database, use `bun run setup:docker` instead of `bun run setup`,
+with `POSTGRES_PASSWORD` matching the password in `DATABASE_URL`. To try the exact production
+setup (built site in Docker): `docker compose up --build`.
 
 After changing `src/server/db/schema.ts`, run `bun run db:generate` and commit the new file in
 `db/migrations/`; `bun run db:migrate` applies it locally.

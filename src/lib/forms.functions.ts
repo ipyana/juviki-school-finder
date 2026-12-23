@@ -3,7 +3,7 @@ import { applicationSchema, enquirySchema, schoolSlugSchema } from "@/lib/form-s
 
 /** Saves a parent's question for a school office. */
 export const submitEnquiry = createServerFn({ method: "POST" })
-  .inputValidator(enquirySchema.extend({ school: schoolSlugSchema }))
+  .validator(enquirySchema.extend({ school: schoolSlugSchema }))
   .handler(async ({ data }) => {
     const { getDb, schema } = await import("@/server/db/index.server");
     await getDb()
@@ -20,7 +20,7 @@ export const submitEnquiry = createServerFn({ method: "POST" })
 
 /** Saves an online application for a place. */
 export const submitApplication = createServerFn({ method: "POST" })
-  .inputValidator(applicationSchema.extend({ school: schoolSlugSchema }))
+  .validator(applicationSchema.extend({ school: schoolSlugSchema }))
   .handler(async ({ data }) => {
     const { getDb, schema } = await import("@/server/db/index.server");
     await getDb()

@@ -103,7 +103,7 @@ export const listEnquiries = createServerFn({ method: "GET" }).handler(async () 
 const schoolInput = z.object({ school: schoolSlugSchema });
 
 export const getCmsContent = createServerFn({ method: "GET" })
-  .inputValidator(schoolInput)
+  .validator(schoolInput)
   .handler(async ({ data }): Promise<SchoolContent> => {
     await requireContentAccess(data.school);
     const { loadSchoolContent } = await import("@/server/content.server");
@@ -113,7 +113,7 @@ export const getCmsContent = createServerFn({ method: "GET" })
 const text = (max: number) => z.string().trim().max(max);
 
 export const saveAdmissionsText = createServerFn({ method: "POST" })
-  .inputValidator(
+  .validator(
     schoolInput.extend({
       title_en: text(180).min(1),
       title_sw: text(180).min(1),
@@ -140,7 +140,7 @@ export const saveAdmissionsText = createServerFn({ method: "POST" })
   });
 
 export const saveNews = createServerFn({ method: "POST" })
-  .inputValidator(
+  .validator(
     schoolInput.extend({
       id: z.uuid().nullable(),
       title_en: text(180).min(1),
@@ -176,7 +176,7 @@ export const saveNews = createServerFn({ method: "POST" })
 const deleteInput = schoolInput.extend({ id: z.uuid() });
 
 export const deleteNews = createServerFn({ method: "POST" })
-  .inputValidator(deleteInput)
+  .validator(deleteInput)
   .handler(async ({ data }) => {
     const s = await requireContentAccess(data.school);
     const t = s.schema.newsPosts;
@@ -185,7 +185,7 @@ export const deleteNews = createServerFn({ method: "POST" })
   });
 
 export const saveFee = createServerFn({ method: "POST" })
-  .inputValidator(
+  .validator(
     schoolInput.extend({
       id: z.uuid().nullable(),
       label_en: text(120).min(1),
@@ -221,7 +221,7 @@ export const saveFee = createServerFn({ method: "POST" })
   });
 
 export const deleteFee = createServerFn({ method: "POST" })
-  .inputValidator(deleteInput)
+  .validator(deleteInput)
   .handler(async ({ data }) => {
     const s = await requireContentAccess(data.school);
     const t = s.schema.feeItems;
@@ -237,7 +237,7 @@ const photoDetails = {
 };
 
 export const savePhotoDetails = createServerFn({ method: "POST" })
-  .inputValidator(schoolInput.extend({ id: z.uuid(), ...photoDetails }))
+  .validator(schoolInput.extend({ id: z.uuid(), ...photoDetails }))
   .handler(async ({ data }) => {
     const s = await requireContentAccess(data.school);
     const t = s.schema.galleryPhotos;
@@ -261,7 +261,7 @@ const EXTENSIONS: Record<string, string> = {
 
 /** Uploads a new gallery photo. Sent as form data: school, file, captions, order, visibility. */
 export const uploadPhoto = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => {
+  .validator((input: unknown) => {
     if (!(input instanceof FormData)) throw new Error("Expected form data");
     const file = input.get("file");
     if (!(file instanceof File)) throw new Error("No photo was sent");
@@ -300,7 +300,7 @@ export const uploadPhoto = createServerFn({ method: "POST" })
   });
 
 export const deletePhoto = createServerFn({ method: "POST" })
-  .inputValidator(deleteInput)
+  .validator(deleteInput)
   .handler(async ({ data }) => {
     const s = await requireContentAccess(data.school);
     const t = s.schema.galleryPhotos;

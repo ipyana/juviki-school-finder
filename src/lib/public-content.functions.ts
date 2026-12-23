@@ -8,7 +8,7 @@ export type PublicSchoolContent = SchoolContent;
 
 /** A school's published news, fees, photos and admissions text for its public pages. */
 export const getPublicSchoolContent = createServerFn({ method: "GET" })
-  .inputValidator(z.object({ school: schoolSlugSchema }))
+  .validator(z.object({ school: schoolSlugSchema }))
   .handler(async ({ data }): Promise<PublicSchoolContent> => {
     const { loadSchoolContent } = await import("@/server/content.server");
     return loadSchoolContent(data.school);

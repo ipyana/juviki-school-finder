@@ -92,15 +92,48 @@ server regularly (for example with `rclone` to cloud storage). Restore a dump wi
 It can be run again safely; rows already copied are skipped. Staff passwords can't be exported,
 so create each staff account again with `admin:create`.
 
-## Developing without Docker
+## Work on your Mac with VS Code
 
-With PostgreSQL running locally and `DATABASE_URL` set in `.env`:
+One-time setup:
+
+1. Install [VS Code](https://code.visualstudio.com/), [Docker Desktop for Mac](https://www.docker.com/products/docker-desktop/)
+   (start it once so the whale icon shows in the menu bar) and Bun:
+   `curl -fsSL https://bun.sh/install | bash`. Git comes with `xcode-select --install`.
+2. Get the code and open it:
+   ```sh
+   git clone https://github.com/ipyana/juviki-school-finder.git
+   cd juviki-school-finder
+   code .
+   ```
+   VS Code offers the recommended extensions; accept them.
+3. In VS Code's terminal (Terminal > New Terminal):
+   ```sh
+   cp .env.example .env     # then set the two passwords in .env (see below)
+   bun install
+   bun run setup            # starts PostgreSQL in Docker and creates the tables
+   bun run admin:create -- --email you@example.com --name "Your Name" --password 'test-password'
+   ```
+   In `.env`, give `POSTGRES_PASSWORD` any value, use the same value in `DATABASE_URL`, and set
+   `BETTER_AUTH_SECRET` to the output of `openssl rand -base64 32`.
+
+Every day:
 
 ```sh
-bun install
-bun run db:migrate
-bun run dev
+bun run db:start   # if Docker Desktop was restarted
+bun run dev        # the site, reloading as you edit
 ```
 
+- Main site: http://localhost:8080 · Riverside: http://localhost:8080/riverside ·
+  Makambako: http://localhost:8080/makambako · Staff: http://localhost:8080/auth
+- Locally the schools open under /riverside and /makambako; the subdomains only work on the
+  real domain.
+- Forms, staff sign-in, photo uploads and fees all save to the local database, separate from
+  the live site. Uploaded photos go in `data/uploads`.
+- To start again with an empty database: `docker compose down -v && bun run setup`.
+- `bun run test` runs the tests; `bun run build` checks the production build.
+
+To try the exact production setup instead (built site in Docker, no live reloading):
+`docker compose up --build` and open http://localhost:8080.
+
 After changing `src/server/db/schema.ts`, run `bun run db:generate` and commit the new file in
-`db/migrations/`.
+`db/migrations/`; `bun run db:migrate` applies it locally.

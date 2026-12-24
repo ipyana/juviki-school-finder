@@ -1,0 +1,27 @@
+# Deployment override for the Contabo VPS that already runs the shared Traefik proxy
+# on ports 80/443 and another PostgreSQL on 127.0.0.1:5432.
+#
+# Use together with the main compose file:
+#   docker compose -f docker-compose.yml -f deploy/vps/docker-compose.vps.yml \
+#     up -d --build db migrate site backup
+#
+# Caddy is not started: Traefik terminates HTTPS and forwards to juviki_site:8080.
+# Copy deploy/vps/traefik.yml to /etc/traefik/dynamic/juviki.yml on the server.
+
+services:
+  db:
+    # Keep this project's PostgreSQL private; the host already publishes another one on 5432.
+    ports: !reset []
+
+  site:
+    container_name: juviki_site
+    # Reachable from the existing Traefik container through the shared-proxy network.
+    networks:
+      default: {}
+      shared-proxy:
+        aliases:
+          - juviki_site
+
+networks:
+  shared-proxy:
+    external: true

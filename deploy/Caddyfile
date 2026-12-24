@@ -1,0 +1,15 @@
+# Caddy gets and renews HTTPS certificates for every address below by itself.
+# DNS for each name must point at this server first.
+{$ROOT_DOMAIN}, www.{$ROOT_DOMAIN}, riverside.{$ROOT_DOMAIN}, makambako.{$ROOT_DOMAIN}, admin.{$ROOT_DOMAIN}, apply.{$ROOT_DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 10MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	reverse_proxy site:8080
+}

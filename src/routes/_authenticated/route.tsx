@@ -1,14 +1,14 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
-import { supabase } from "@/integrations/supabase/client";
+import { staffSessionQuery } from "@/lib/staff-queries";
 
-// Client-only gate: the session lives in the browser, so the server cannot check it.
+// Only hides the pages: every staff server function checks the person's role again.
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth" });
-    return { userId: data.user.id, userEmail: data.user.email ?? "" };
+  beforeLoad: async ({ context }) => {
+    const session = await context.queryClient.fetchQuery({ ...staffSessionQuery, staleTime: 0 });
+    if (!session) throw redirect({ to: "/auth" });
+    return { session };
   },
   component: () => <Outlet />,
 });

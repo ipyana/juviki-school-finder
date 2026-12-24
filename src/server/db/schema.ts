@@ -1,0 +1,260 @@
+/*
+ * The whole database, as Drizzle tables. Change a table here, then run `bun run db:generate`
+ * to write the migration into db/migrations; the server applies it with `bun run db:migrate`.
+ */
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () =>
+  timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date());
+
+/** Which school a row belongs to. Becomes a link to a `schools` table in phase 2. */
+const schoolColumn = () => text("school").notNull();
+const schoolCheck = (name: string, column: Parameters<typeof sql>[1]) =>
+  check(name, sql`${column} in ('riverside', 'makambako')`);
+
+/* ---------- Logins (Better Auth's own tables) ---------- */
+
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    token: text("token").notNull().unique(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("sessions_user_id_idx").on(t.userId)],
+);
+
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("accounts_user_id_idx").on(t.userId)],
+);
+
+export const verifications = pgTable("verifications", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/* ---------- Roles ---------- */
+
+export const ROLES = ["super_admin", "school_admin", "editor", "admissions_officer"] as const;
+export const roleEnum = pgEnum("role", ROLES);
+
+/**
+ * What each person may do. A super admin row has no school (it covers every school);
+ * every other role is tied to one school.
+ */
+export const memberships = pgTable(
+  "memberships",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    school: text("school"),
+    role: roleEnum("role").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("memberships_user_school_role").on(t.userId, t.school, t.role).nullsNotDistinct(),
+    check(
+      "memberships_school_matches_role",
+      sql`(${t.role} = 'super_admin') = (${t.school} is null)`,
+    ),
+    check(
+      "memberships_school",
+      sql`${t.school} is null or ${t.school} in ('riverside', 'makambako')`,
+    ),
+  ],
+);
+
+/* ---------- What visitors send ---------- */
+
+export const enquiries = pgTable(
+  "enquiries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    school: schoolColumn(),
+    parentName: text("parent_name").notNull(),
+    phone: text("phone").notNull(),
+    email: text("email"),
+    message: text("message").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    schoolCheck("enquiries_school", t.school),
+    check("enquiries_parent_name_len", sql`char_length(${t.parentName}) between 2 and 100`),
+    check("enquiries_phone_len", sql`char_length(${t.phone}) between 7 and 30`),
+    check("enquiries_email_len", sql`${t.email} is null or char_length(${t.email}) <= 255`),
+    check("enquiries_message_len", sql`char_length(${t.message}) between 5 and 2000`),
+    index("enquiries_school_created_idx").on(t.school, t.createdAt),
+  ],
+);
+
+export const applications = pgTable(
+  "applications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    school: schoolColumn(),
+    childName: text("child_name").notNull(),
+    dateOfBirth: date("date_of_birth", { mode: "string" }).notNull(),
+    gender: text("gender").notNull(),
+    classApplying: text("class_applying").notNull(),
+    previousSchool: text("previous_school"),
+    parentName: text("parent_name").notNull(),
+    relationship: text("relationship").notNull(),
+    phone: text("phone").notNull(),
+    email: text("email"),
+    address: text("address").notNull(),
+    notes: text("notes"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    schoolCheck("applications_school", t.school),
+    check("applications_gender", sql`${t.gender} in ('girl', 'boy')`),
+    check("applications_child_name_len", sql`char_length(${t.childName}) between 2 and 100`),
+    check("applications_parent_name_len", sql`char_length(${t.parentName}) between 2 and 100`),
+    check("applications_phone_len", sql`char_length(${t.phone}) between 7 and 30`),
+    check("applications_address_len", sql`char_length(${t.address}) between 2 and 300`),
+    check("applications_notes_len", sql`${t.notes} is null or char_length(${t.notes}) <= 2000`),
+    index("applications_school_created_idx").on(t.school, t.createdAt),
+  ],
+);
+
+/* ---------- Website content staff edit ---------- */
+
+export const schoolContent = pgTable(
+  "school_content",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    school: schoolColumn(),
+    section: text("section").notNull(),
+    titleEn: text("title_en").notNull().default(""),
+    titleSw: text("title_sw").notNull().default(""),
+    bodyEn: text("body_en").notNull().default(""),
+    bodySw: text("body_sw").notNull().default(""),
+    updatedAt: updatedAt(),
+  },
+  (t) => [schoolCheck("school_content_school", t.school), unique().on(t.school, t.section)],
+);
+
+export const newsPosts = pgTable(
+  "news_posts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    school: schoolColumn(),
+    titleEn: text("title_en").notNull(),
+    titleSw: text("title_sw").notNull(),
+    bodyEn: text("body_en").notNull(),
+    bodySw: text("body_sw").notNull(),
+    publishedOn: date("published_on", { mode: "string" })
+      .notNull()
+      .default(sql`current_date`),
+    isPublished: boolean("is_published").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    schoolCheck("news_posts_school", t.school),
+    index("news_posts_school_date_idx").on(t.school, t.publishedOn),
+  ],
+);
+
+export const feeItems = pgTable(
+  "fee_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    school: schoolColumn(),
+    labelEn: text("label_en").notNull(),
+    labelSw: text("label_sw").notNull(),
+    amount: numeric("amount", { precision: 12, scale: 2, mode: "number" }).notNull(),
+    detailsEn: text("details_en").notNull().default(""),
+    detailsSw: text("details_sw").notNull().default(""),
+    sortOrder: integer("sort_order").notNull().default(0),
+    isPublished: boolean("is_published").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    schoolCheck("fee_items_school", t.school),
+    check("fee_items_amount", sql`${t.amount} >= 0`),
+  ],
+);
+
+export const galleryPhotos = pgTable(
+  "gallery_photos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    school: schoolColumn(),
+    /** Path inside the upload folder, e.g. "riverside/<uuid>-sports-day.jpg". */
+    storagePath: text("storage_path").notNull().unique(),
+    contentType: text("content_type").notNull().default("image/jpeg"),
+    captionEn: text("caption_en").notNull().default(""),
+    captionSw: text("caption_sw").notNull().default(""),
+    sortOrder: integer("sort_order").notNull().default(0),
+    isPublished: boolean("is_published").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [schoolCheck("gallery_photos_school", t.school)],
+);
+
+export type Role = (typeof ROLES)[number];
+export type Enquiry = typeof enquiries.$inferSelect;
+export type Application = typeof applications.$inferSelect;
+export type SchoolContentRow = typeof schoolContent.$inferSelect;
+export type NewsPost = typeof newsPosts.$inferSelect;
+export type FeeItem = typeof feeItems.$inferSelect;
+export type GalleryPhoto = typeof galleryPhotos.$inferSelect;

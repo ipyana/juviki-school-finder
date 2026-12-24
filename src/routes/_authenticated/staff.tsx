@@ -20,10 +20,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { supabase } from "@/integrations/supabase/client";
+import { authClient } from "@/lib/auth-client";
 import { useLang } from "@/lib/i18n";
 import { formatPhone, getSchool } from "@/lib/schools";
-import { applicationsQuery, enquiriesQuery, isStaffQuery } from "@/lib/staff-queries";
+import { applicationsQuery, enquiriesQuery } from "@/lib/staff-queries";
+import type { SchoolSlug } from "@/lib/schools";
 
 export const Route = createFileRoute("/_authenticated/staff")({
   head: () => ({
@@ -39,7 +40,6 @@ export const Route = createFileRoute("/_authenticated/staff")({
   }),
   loader: async ({ context }) => {
     await Promise.all([
-      context.queryClient.ensureQueryData(isStaffQuery(context.userId)),
       context.queryClient.ensureQueryData(applicationsQuery),
       context.queryClient.ensureQueryData(enquiriesQuery),
     ]);
@@ -89,18 +89,21 @@ function schoolName(slug: string) {
 }
 
 function Staff() {
-  const { userId, userEmail } = Route.useRouteContext();
+  const { session } = Route.useRouteContext();
+  const userEmail = session.email;
+  const isStaff = session.contentSchools.length > 0 || session.admissionsSchools.length > 0;
+  const canEdit = session.contentSchools.length > 0;
+  const canReadAdmissions = session.admissionsSchools.length > 0;
   const { tr } = useLang();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { data: isStaff } = useSuspenseQuery(isStaffQuery(userId));
   const { data: applications } = useSuspenseQuery(applicationsQuery);
   const { data: enquiries } = useSuspenseQuery(enquiriesQuery);
 
   async function signOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
+    await authClient.signOut();
     navigate({ to: "/auth", replace: true });
   }
 
@@ -133,25 +136,31 @@ function Staff() {
         {!isStaff ? (
           <p role="alert" className="mt-6 rounded-xl border border-destructive/40 bg-card p-5">
             {tr({
-              en: "This account is not allowed to read enquiries and applications. Sign in with the school's staff email.",
-              sw: "Akaunti hii hairuhusiwi kusoma maombi. Ingia kwa barua pepe ya wafanyakazi wa shule.",
+              en: "This account has no role at any school yet. Ask a super admin to give you access.",
+              sw: "Akaunti hii bado haina jukumu katika shule yoyote. Muombe msimamizi mkuu akupe ruhusa.",
             })}
           </p>
         ) : (
-          <Tabs defaultValue="website" className="mt-6">
+          <Tabs defaultValue={canEdit ? "website" : "applications"} className="mt-6">
             <TabsList className="h-auto flex-wrap">
-              <TabsTrigger value="website">
-                {tr({ en: "Website content", sw: "Taarifa za tovuti" })}
-              </TabsTrigger>
-              <TabsTrigger value="applications">
-                {tr({ en: "Applications", sw: "Maombi ya nafasi" })} ({applications.length})
-              </TabsTrigger>
-              <TabsTrigger value="enquiries">
-                {tr({ en: "Enquiries", sw: "Maswali" })} ({enquiries.length})
-              </TabsTrigger>
+              {canEdit ? (
+                <TabsTrigger value="website">
+                  {tr({ en: "Website content", sw: "Taarifa za tovuti" })}
+                </TabsTrigger>
+              ) : null}
+              {canReadAdmissions ? (
+                <>
+                  <TabsTrigger value="applications">
+                    {tr({ en: "Applications", sw: "Maombi ya nafasi" })} ({applications.length})
+                  </TabsTrigger>
+                  <TabsTrigger value="enquiries">
+                    {tr({ en: "Enquiries", sw: "Maswali" })} ({enquiries.length})
+                  </TabsTrigger>
+                </>
+              ) : null}
             </TabsList>
             <TabsContent value="website" className="mt-6">
-              <StaffCms />
+              {canEdit ? <StaffCms schools={session.contentSchools as SchoolSlug[]} /> : null}
             </TabsContent>
             <TabsContent
               value="applications"

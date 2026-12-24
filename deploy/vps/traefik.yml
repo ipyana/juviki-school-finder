@@ -1,0 +1,60 @@
+# Copy to /etc/traefik/dynamic/juviki.yml on the VPS.
+# Each hostname gets its own router/certificate, so a missing DNS record for one
+# name does not block HTTPS for the others. Traefik uses the existing `letsencrypt`
+# certificate resolver (HTTP-01 challenge).
+http:
+  routers:
+    juviki-apex:
+      rule: "Host(`juvikischools.ac.tz`)"
+      entryPoints:
+        - websecure
+      service: juviki
+      tls:
+        certResolver: letsencrypt
+
+    juviki-www:
+      rule: "Host(`www.juvikischools.ac.tz`)"
+      entryPoints:
+        - websecure
+      service: juviki
+      tls:
+        certResolver: letsencrypt
+
+    juviki-riverside:
+      rule: "Host(`riverside.juvikischools.ac.tz`)"
+      entryPoints:
+        - websecure
+      service: juviki
+      tls:
+        certResolver: letsencrypt
+
+    juviki-makambako:
+      rule: "Host(`makambako.juvikischools.ac.tz`)"
+      entryPoints:
+        - websecure
+      service: juviki
+      tls:
+        certResolver: letsencrypt
+
+    juviki-admin:
+      rule: "Host(`admin.juvikischools.ac.tz`)"
+      entryPoints:
+        - websecure
+      service: juviki
+      tls:
+        certResolver: letsencrypt
+
+    juviki-apply:
+      rule: "Host(`apply.juvikischools.ac.tz`)"
+      entryPoints:
+        - websecure
+      service: juviki
+      tls:
+        certResolver: letsencrypt
+
+  services:
+    juviki:
+      loadBalancer:
+        servers:
+          - url: "http://juviki_site:8080"
+        passHostHeader: true

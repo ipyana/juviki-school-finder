@@ -36,4 +36,5 @@ dist-ssr
 /data/
 **/data/uploads/
 backups/
+restore/
 import/

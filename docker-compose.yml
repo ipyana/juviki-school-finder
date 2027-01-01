@@ -107,6 +107,39 @@ services:
     depends_on:
       db: { condition: service_healthy }
 
+  # Nightly encrypted copy of the database and uploaded photos to storage outside the server.
+  # Needs the OFFSITE_ settings in .env; see deploy/offsite-backup/README.md.
+  offsite-backup:
+    build: { context: ./deploy/offsite-backup }
+    profiles: ["offsite"]
+    restart: unless-stopped
+    init: true
+    environment:
+      TZ: EAT-3 # East Africa Time
+      BACKUP_TIME: ${OFFSITE_BACKUP_TIME:-02:00}
+      PGHOST: db
+      PGDATABASE: juviki
+      PGUSER: juviki
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      RESTIC_REPOSITORY: ${OFFSITE_REPOSITORY:-}
+      RESTIC_PASSWORD: ${OFFSITE_PASSWORD:-}
+      AWS_ACCESS_KEY_ID: ${OFFSITE_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${OFFSITE_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${OFFSITE_REGION:-auto}
+    volumes:
+      - uploads:/source/uploads:ro
+      - ./restore:/restore
+      - offsite-cache:/root/.cache/restic
+    # The PostgreSQL image asks for a data volume; this container has no data of its own.
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "offsite", "health"]
+      interval: 5m
+      start_period: 30m
+      retries: 1
+    depends_on:
+      db: { condition: service_healthy }
+
   # Command-line jobs: admin accounts and the Lovable import. Run with
   #   docker compose run --rm tools bun run admin:create -- --email ... --password ...
   tools:
@@ -127,3 +160,4 @@ volumes:
   uploads:
   caddy-data:
   caddy-config:
+  offsite-cache:

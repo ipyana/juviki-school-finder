@@ -21,5 +21,6 @@
 - [ ] Portal: pages and sections with on/off switches (whole site editable)
 - [ ] Portal: staff profiles
 - [ ] Portal: users, roles and invitations (email through promail.maxnate.com)
+- [ ] Backups outside the server: nightly encrypted copy of the database and photos (code ready) — waits on: storage bucket and keys on the VPS
 - [ ] Student records management system (in the portal) — waits on: the director's contract
 - [ ] Backend phase 5: online applications at apply.juvikischools.ac.tz

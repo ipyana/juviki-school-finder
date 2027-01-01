@@ -1,50 +1,105 @@
 /**
- * Sends the portal's emails (invitations, later password resets) through the school's mail
- * server, set in .env: SMTP_HOST, SMTP_PORT (465 = TLS, 587 = STARTTLS), SMTP_USER,
- * SMTP_PASSWORD and MAIL_FROM. Without SMTP_HOST nothing is sent and the portal shows the link
- * so an admin can pass it on by hand.
+ * Sends the portal's emails through the active provider in `email_providers`, which super admins
+ * manage in the portal (Providers › Email). Without an active one nothing is sent, and the portal
+ * shows invitation links so an admin can pass them on by hand.
  */
-import nodemailer, { type Transporter } from "nodemailer";
+import { eq } from "drizzle-orm";
+import nodemailer from "nodemailer";
 
-let transport: Transporter | null | undefined;
+import { getDb } from "./db/client.server";
+import { emailProviders, type EmailProvider } from "./db/schema";
+import { decryptSecret } from "./secrets.server";
 
-function getTransport(): Transporter | null {
-  if (transport !== undefined) return transport;
-  const host = process.env["SMTP_HOST"];
-  if (!host) return (transport = null);
-  const port = Number(process.env["SMTP_PORT"] ?? 465);
-  transport = nodemailer.createTransport({
-    host,
-    port,
-    secure: port === 465,
-    auth: process.env["SMTP_USER"]
-      ? { user: process.env["SMTP_USER"], pass: process.env["SMTP_PASSWORD"] ?? "" }
-      : undefined,
-  });
-  return transport;
-}
-
-export function mailConfigured(): boolean {
-  return getTransport() !== null;
-}
-
-/** Sends one email. Returns false when mail isn't set up or the server refused it. */
-export async function sendMail(message: {
+export interface MailMessage {
   to: string;
   subject: string;
   text: string;
   html: string;
-}) {
-  const t = getTransport();
-  if (!t) return false;
-  try {
-    await t.sendMail({
-      from: process.env["MAIL_FROM"] ?? process.env["SMTP_USER"],
-      ...message,
-    });
-    return true;
-  } catch (error) {
-    console.error("Email could not be sent", error);
-    return false;
+}
+
+/** Why an email was not sent, in terms the portal can explain. */
+export type MailProblem =
+  "no-provider" | "password-unreadable" | "sign-in" | "connection" | "encryption" | "refused";
+
+export type MailResult = { ok: true } | { ok: false; problem: MailProblem; detail: string };
+
+async function activeProvider(): Promise<EmailProvider | undefined> {
+  const [provider] = await getDb()
+    .select()
+    .from(emailProviders)
+    .where(eq(emailProviders.isActive, true))
+    .limit(1);
+  return provider;
+}
+
+export async function mailConfigured(): Promise<boolean> {
+  return (await activeProvider()) !== undefined;
+}
+
+function explain(error: unknown): { problem: MailProblem; detail: string } {
+  const e = error as { code?: string; message?: string };
+  const detail = (e.message ?? String(error)).slice(0, 300);
+  if (e.code === "EAUTH") return { problem: "sign-in", detail };
+  if (e.code === "ETLS" || /certificate|self-signed|ssl|tls/i.test(detail))
+    return { problem: "encryption", detail };
+  if (["ECONNECTION", "ETIMEDOUT", "EDNS", "ESOCKET"].includes(e.code ?? ""))
+    return { problem: "connection", detail };
+  return { problem: "refused", detail };
+}
+
+/** Sends one email through a given provider and remembers on the provider how it went. */
+export async function sendThrough(
+  provider: EmailProvider,
+  message: MailMessage,
+): Promise<MailResult> {
+  const pass = decryptSecret(provider.passwordEncrypted, provider.id);
+  let result: MailResult;
+  if (pass === null) {
+    result = { ok: false, problem: "password-unreadable", detail: "" };
+  } else {
+    try {
+      await nodemailer
+        .createTransport({
+          host: provider.host,
+          port: provider.port,
+          secure: provider.security === "tls",
+          // Never fall back to an unencrypted connection: the password would be readable.
+          requireTLS: provider.security === "starttls",
+          auth: { user: provider.username, pass },
+          connectionTimeout: 10_000,
+          greetingTimeout: 10_000,
+          socketTimeout: 20_000,
+        })
+        .sendMail({
+          ...message,
+          from: { name: provider.fromName, address: provider.fromAddress },
+        });
+      result = { ok: true };
+    } catch (error) {
+      result = { ok: false, ...explain(error) };
+    }
   }
+  if (!result.ok)
+    console.error(`Email via ${provider.name} failed:`, result.problem, result.detail);
+  await getDb()
+    .update(emailProviders)
+    .set(
+      result.ok
+        ? { lastSentAt: new Date(), updatedAt: provider.updatedAt }
+        : {
+            lastFailedAt: new Date(),
+            lastError: result.detail || result.problem,
+            updatedAt: provider.updatedAt,
+          },
+    )
+    .where(eq(emailProviders.id, provider.id))
+    .catch((error: unknown) => console.error("Email status could not be saved", error));
+  return result;
+}
+
+/** Sends one email through the active provider. */
+export async function sendMail(message: MailMessage): Promise<MailResult> {
+  const provider = await activeProvider();
+  if (!provider) return { ok: false, problem: "no-provider", detail: "" };
+  return sendThrough(provider, message);
 }

@@ -1,4 +1,4 @@
-import { Globe, Inbox, LayoutDashboard, Settings, type LucideIcon } from "lucide-react";
+import { Globe, Inbox, LayoutDashboard, Plug, Settings, type LucideIcon } from "lucide-react";
 
 import type { Text } from "@/lib/i18n";
 import type { StaffSession } from "@/lib/portal.functions";
@@ -14,6 +14,8 @@ export type PortalPath =
   | "/website/admissions-text"
   | "/admissions/applications"
   | "/admissions/enquiries"
+  | "/providers/email"
+  | "/providers/email-templates"
   | "/settings/account"
   | "/settings/users"
   | "/settings/activity";
@@ -26,6 +28,8 @@ export interface MenuLink {
 export interface MenuGroup {
   title: Text;
   links: MenuLink[];
+  /** Named in the menu but not built yet, so not links. */
+  later?: Text[];
   /** Hide the whole group from people without the role it needs. */
   visible?: (s: StaffSession) => boolean;
 }
@@ -107,6 +111,32 @@ export const PRODUCTS: Product[] = [
         links: [
           { to: "/admissions/applications", label: { en: "Applications", sw: "Maombi" } },
           { to: "/admissions/enquiries", label: { en: "Enquiries", sw: "Maswali" } },
+        ],
+      },
+    ],
+  },
+  {
+    prefix: "/providers",
+    to: "/providers/email",
+    label: { en: "Providers", sw: "Watoa huduma" },
+    icon: Plug,
+    visible: (s) => s.isSuperAdmin,
+    menu: [
+      {
+        title: { en: "Services", sw: "Huduma" },
+        links: [{ to: "/providers/email", label: { en: "Email", sw: "Barua pepe" } }],
+        later: [
+          { en: "SMS", sw: "SMS" },
+          { en: "Payments", sw: "Malipo" },
+        ],
+      },
+      {
+        title: { en: "Messages", sw: "Ujumbe" },
+        links: [
+          {
+            to: "/providers/email-templates",
+            label: { en: "Email templates", sw: "Violezo vya barua pepe" },
+          },
         ],
       },
     ],

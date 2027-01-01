@@ -3,8 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { ROLE_NAMES } from "@juviki/core/roles";
 
-import { Crest } from "@/components/Crest";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { AuthFrame } from "@/components/AuthFrame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,23 +24,6 @@ export const Route = createFileRoute("/invite/$token")({
   component: InvitePage,
 });
 
-function Frame({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-secondary px-5 py-10 text-foreground">
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Crest className="size-10" />
-            <span className="font-display text-xl font-semibold">JUVIKI Portal</span>
-          </div>
-          <LanguageSwitch />
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-7 shadow-sm">{children}</div>
-      </div>
-    </div>
-  );
-}
-
 function InvitePage() {
   const { tr } = useLang();
   const invitation = Route.useLoaderData();
@@ -57,7 +39,7 @@ function InvitePage() {
 
   if (!invitation) {
     return (
-      <Frame>
+      <AuthFrame>
         <h1 className="text-2xl font-semibold">
           {tr({ en: "This link doesn't work", sw: "Kiungo hiki hakifanyi kazi" })}
         </h1>
@@ -70,7 +52,7 @@ function InvitePage() {
         <Link to="/sign-in" className="mt-5 inline-block font-semibold text-primary underline">
           {tr({ en: "Go to sign in", sw: "Nenda kuingia" })}
         </Link>
-      </Frame>
+      </AuthFrame>
     );
   }
 
@@ -128,7 +110,7 @@ function InvitePage() {
 
   if (done === "existing") {
     return (
-      <Frame>
+      <AuthFrame>
         <h1 className="text-2xl font-semibold">{tr({ en: "You're in", sw: "Umekubaliwa" })}</h1>
         <p className="mt-3 text-muted-foreground">
           {tr({
@@ -139,12 +121,12 @@ function InvitePage() {
         <Button asChild className="mt-5 w-full rounded-full">
           <Link to="/sign-in">{tr({ en: "Sign in", sw: "Ingia" })}</Link>
         </Button>
-      </Frame>
+      </AuthFrame>
     );
   }
 
   return (
-    <Frame>
+    <AuthFrame>
       <h1 className="text-2xl font-semibold">
         {tr({ en: "Join the JUVIKI portal", sw: "Jiunge na mfumo wa JUVIKI" })}
       </h1>
@@ -215,6 +197,6 @@ function InvitePage() {
             : tr({ en: "Create my account", sw: "Fungua akaunti yangu" })}
         </Button>
       </form>
-    </Frame>
+    </AuthFrame>
   );
 }

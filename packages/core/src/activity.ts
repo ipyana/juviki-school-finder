@@ -8,7 +8,7 @@ import type { JsonValue } from "./site-content/fields";
 export const DRAFT_KINDS = ["section", "admissions", "news", "fee", "photo", "staff"] as const;
 export type DraftKind = (typeof DRAFT_KINDS)[number];
 
-export const ACTIVITY_KINDS = [...DRAFT_KINDS, "user"] as const;
+export const ACTIVITY_KINDS = [...DRAFT_KINDS, "user", "email_provider", "email_template"] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
 /** Stored in the database: never rename one. */
@@ -25,7 +25,13 @@ export type ActivityAction =
   | "invite_cancelled"
   | "invite_accepted"
   | "role_added"
-  | "role_removed";
+  | "role_removed"
+  | "provider_added"
+  | "provider_changed"
+  | "provider_activated"
+  | "provider_removed"
+  | "template_changed"
+  | "template_reset";
 
 /** One changed value. `path` leads to it: field keys, and positions (from 0) inside lists. */
 export interface Change {

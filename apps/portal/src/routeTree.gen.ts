@@ -11,14 +11,19 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppAdmissionsRouteImport } from './routes/_app/admissions'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppProvidersRouteImport } from './routes/_app/providers'
 import { Route as AppWebsiteRouteImport } from './routes/_app/website'
 import { Route as InviteTokenRouteImport } from './routes/invite/$token'
 import { Route as MediaSplatRouteImport } from './routes/media/$'
+import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password/$token'
 import { Route as AppAdmissionsApplicationsRouteImport } from './routes/_app/admissions/applications'
 import { Route as AppAdmissionsEnquiriesRouteImport } from './routes/_app/admissions/enquiries'
+import { Route as AppProvidersEmailRouteImport } from './routes/_app/providers/email'
+import { Route as AppProvidersEmailTemplatesRouteImport } from './routes/_app/providers/email-templates'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
 import { Route as AppSettingsActivityRouteImport } from './routes/_app/settings/activity'
 import { Route as AppSettingsUsersRouteImport } from './routes/_app/settings/users'
@@ -40,6 +45,11 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
@@ -53,6 +63,11 @@ const AppAdmissionsRoute = AppAdmissionsRouteImport.update({
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProvidersRoute = AppProvidersRouteImport.update({
+  id: '/providers',
+  path: '/providers',
   getParentRoute: () => AppRoute,
 } as any)
 const AppWebsiteRoute = AppWebsiteRouteImport.update({
@@ -70,6 +85,11 @@ const MediaSplatRoute = MediaSplatRouteImport.update({
   path: '/media/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordTokenRoute = ResetPasswordTokenRouteImport.update({
+  id: '/reset-password/$token',
+  path: '/reset-password/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAdmissionsApplicationsRoute =
   AppAdmissionsApplicationsRouteImport.update({
     id: '/applications',
@@ -81,6 +101,17 @@ const AppAdmissionsEnquiriesRoute = AppAdmissionsEnquiriesRouteImport.update({
   path: '/enquiries',
   getParentRoute: () => AppAdmissionsRoute,
 } as any)
+const AppProvidersEmailRoute = AppProvidersEmailRouteImport.update({
+  id: '/email',
+  path: '/email',
+  getParentRoute: () => AppProvidersRoute,
+} as any)
+const AppProvidersEmailTemplatesRoute =
+  AppProvidersEmailTemplatesRouteImport.update({
+    id: '/email-templates',
+    path: '/email-templates',
+    getParentRoute: () => AppProvidersRoute,
+  } as any)
 const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
   id: '/settings/account',
   path: '/settings/account',
@@ -140,14 +171,19 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/sign-in': typeof SignInRoute
   '/admissions': typeof AppAdmissionsRouteWithChildren
   '/dashboard': typeof AppDashboardRoute
+  '/providers': typeof AppProvidersRouteWithChildren
   '/website': typeof AppWebsiteRouteWithChildren
   '/invite/$token': typeof InviteTokenRoute
   '/media/$': typeof MediaSplatRoute
+  '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/admissions/applications': typeof AppAdmissionsApplicationsRoute
   '/admissions/enquiries': typeof AppAdmissionsEnquiriesRoute
+  '/providers/email': typeof AppProvidersEmailRoute
+  '/providers/email-templates': typeof AppProvidersEmailTemplatesRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/activity': typeof AppSettingsActivityRoute
   '/settings/users': typeof AppSettingsUsersRoute
@@ -162,14 +198,19 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/sign-in': typeof SignInRoute
   '/admissions': typeof AppAdmissionsRouteWithChildren
   '/dashboard': typeof AppDashboardRoute
+  '/providers': typeof AppProvidersRouteWithChildren
   '/website': typeof AppWebsiteRouteWithChildren
   '/invite/$token': typeof InviteTokenRoute
   '/media/$': typeof MediaSplatRoute
+  '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/admissions/applications': typeof AppAdmissionsApplicationsRoute
   '/admissions/enquiries': typeof AppAdmissionsEnquiriesRoute
+  '/providers/email': typeof AppProvidersEmailRoute
+  '/providers/email-templates': typeof AppProvidersEmailTemplatesRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/activity': typeof AppSettingsActivityRoute
   '/settings/users': typeof AppSettingsUsersRoute
@@ -186,14 +227,19 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/sign-in': typeof SignInRoute
   '/_app/admissions': typeof AppAdmissionsRouteWithChildren
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/providers': typeof AppProvidersRouteWithChildren
   '/_app/website': typeof AppWebsiteRouteWithChildren
   '/invite/$token': typeof InviteTokenRoute
   '/media/$': typeof MediaSplatRoute
+  '/reset-password/$token': typeof ResetPasswordTokenRoute
   '/_app/admissions/applications': typeof AppAdmissionsApplicationsRoute
   '/_app/admissions/enquiries': typeof AppAdmissionsEnquiriesRoute
+  '/_app/providers/email': typeof AppProvidersEmailRoute
+  '/_app/providers/email-templates': typeof AppProvidersEmailTemplatesRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/activity': typeof AppSettingsActivityRoute
   '/_app/settings/users': typeof AppSettingsUsersRoute
@@ -210,14 +256,19 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/forgot-password'
     | '/sign-in'
     | '/admissions'
     | '/dashboard'
+    | '/providers'
     | '/website'
     | '/invite/$token'
     | '/media/$'
+    | '/reset-password/$token'
     | '/admissions/applications'
     | '/admissions/enquiries'
+    | '/providers/email'
+    | '/providers/email-templates'
     | '/settings/account'
     | '/settings/activity'
     | '/settings/users'
@@ -232,14 +283,19 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/forgot-password'
     | '/sign-in'
     | '/admissions'
     | '/dashboard'
+    | '/providers'
     | '/website'
     | '/invite/$token'
     | '/media/$'
+    | '/reset-password/$token'
     | '/admissions/applications'
     | '/admissions/enquiries'
+    | '/providers/email'
+    | '/providers/email-templates'
     | '/settings/account'
     | '/settings/activity'
     | '/settings/users'
@@ -255,14 +311,19 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_app'
+    | '/forgot-password'
     | '/sign-in'
     | '/_app/admissions'
     | '/_app/dashboard'
+    | '/_app/providers'
     | '/_app/website'
     | '/invite/$token'
     | '/media/$'
+    | '/reset-password/$token'
     | '/_app/admissions/applications'
     | '/_app/admissions/enquiries'
+    | '/_app/providers/email'
+    | '/_app/providers/email-templates'
     | '/_app/settings/account'
     | '/_app/settings/activity'
     | '/_app/settings/users'
@@ -279,9 +340,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   SignInRoute: typeof SignInRoute
   InviteTokenRoute: typeof InviteTokenRoute
   MediaSplatRoute: typeof MediaSplatRoute
+  ResetPasswordTokenRoute: typeof ResetPasswordTokenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -299,6 +362,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -322,6 +392,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/providers': {
+      id: '/_app/providers'
+      path: '/providers'
+      fullPath: '/providers'
+      preLoaderRoute: typeof AppProvidersRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/website': {
       id: '/_app/website'
       path: '/website'
@@ -343,6 +420,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MediaSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password/$token': {
+      id: '/reset-password/$token'
+      path: '/reset-password/$token'
+      fullPath: '/reset-password/$token'
+      preLoaderRoute: typeof ResetPasswordTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/admissions/applications': {
       id: '/_app/admissions/applications'
       path: '/applications'
@@ -356,6 +440,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admissions/enquiries'
       preLoaderRoute: typeof AppAdmissionsEnquiriesRouteImport
       parentRoute: typeof AppAdmissionsRoute
+    }
+    '/_app/providers/email': {
+      id: '/_app/providers/email'
+      path: '/email'
+      fullPath: '/providers/email'
+      preLoaderRoute: typeof AppProvidersEmailRouteImport
+      parentRoute: typeof AppProvidersRoute
+    }
+    '/_app/providers/email-templates': {
+      id: '/_app/providers/email-templates'
+      path: '/email-templates'
+      fullPath: '/providers/email-templates'
+      preLoaderRoute: typeof AppProvidersEmailTemplatesRouteImport
+      parentRoute: typeof AppProvidersRoute
     }
     '/_app/settings/account': {
       id: '/_app/settings/account'
@@ -451,6 +549,20 @@ const AppAdmissionsRouteWithChildren = AppAdmissionsRoute._addFileChildren(
   AppAdmissionsRouteChildren,
 )
 
+interface AppProvidersRouteChildren {
+  AppProvidersEmailRoute: typeof AppProvidersEmailRoute
+  AppProvidersEmailTemplatesRoute: typeof AppProvidersEmailTemplatesRoute
+}
+
+const AppProvidersRouteChildren: AppProvidersRouteChildren = {
+  AppProvidersEmailRoute: AppProvidersEmailRoute,
+  AppProvidersEmailTemplatesRoute: AppProvidersEmailTemplatesRoute,
+}
+
+const AppProvidersRouteWithChildren = AppProvidersRoute._addFileChildren(
+  AppProvidersRouteChildren,
+)
+
 interface AppWebsiteRouteChildren {
   AppWebsiteAdmissionsTextRoute: typeof AppWebsiteAdmissionsTextRoute
   AppWebsiteFeesRoute: typeof AppWebsiteFeesRoute
@@ -478,6 +590,7 @@ const AppWebsiteRouteWithChildren = AppWebsiteRoute._addFileChildren(
 interface AppRouteChildren {
   AppAdmissionsRoute: typeof AppAdmissionsRouteWithChildren
   AppDashboardRoute: typeof AppDashboardRoute
+  AppProvidersRoute: typeof AppProvidersRouteWithChildren
   AppWebsiteRoute: typeof AppWebsiteRouteWithChildren
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
   AppSettingsActivityRoute: typeof AppSettingsActivityRoute
@@ -487,6 +600,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAdmissionsRoute: AppAdmissionsRouteWithChildren,
   AppDashboardRoute: AppDashboardRoute,
+  AppProvidersRoute: AppProvidersRouteWithChildren,
   AppWebsiteRoute: AppWebsiteRouteWithChildren,
   AppSettingsAccountRoute: AppSettingsAccountRoute,
   AppSettingsActivityRoute: AppSettingsActivityRoute,
@@ -498,9 +612,11 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   SignInRoute: SignInRoute,
   InviteTokenRoute: InviteTokenRoute,
   MediaSplatRoute: MediaSplatRoute,
+  ResetPasswordTokenRoute: ResetPasswordTokenRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

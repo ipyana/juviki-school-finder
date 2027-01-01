@@ -20,7 +20,11 @@
 - [x] Staff portal as its own app at portal.juvikischools.ac.tz: dashboard, website content (news, photos, fees, admissions text), applications, enquiries
 - [ ] Portal: pages and sections with on/off switches (whole site editable)
 - [ ] Portal: staff profiles
-- [ ] Portal: users, roles and invitations (email through promail.maxnate.com)
+- [x] Portal: users, roles and invitations
+- [x] Portal: email providers kept in the database, email templates, password reset by email, new sign-in alerts
+- [ ] Portal: two-step sign-in with one-time codes (the email is ready)
+- [ ] Providers: SMS — waits on: the user choosing a company
+- [ ] Providers: payments, with online applications
 - [ ] Backups outside the server: nightly encrypted copy of the database and photos (code ready) — waits on: storage bucket and keys on the VPS
 - [ ] Student records management system (in the portal) — waits on: the director's contract
 - [ ] Backend phase 5: online applications at apply.juvikischools.ac.tz

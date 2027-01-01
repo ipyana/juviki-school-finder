@@ -13,6 +13,7 @@ export function Field({
   multiline = false,
   required = true,
   type = "text",
+  autoComplete,
   rows = 5,
 }: {
   id: string;
@@ -22,6 +23,7 @@ export function Field({
   multiline?: boolean;
   required?: boolean;
   type?: string;
+  autoComplete?: string;
   rows?: number;
 }) {
   return (
@@ -39,6 +41,7 @@ export function Field({
         <Input
           id={id}
           type={type}
+          autoComplete={autoComplete}
           value={value}
           onChange={(e) => onChange(e.currentTarget.value)}
           required={required}

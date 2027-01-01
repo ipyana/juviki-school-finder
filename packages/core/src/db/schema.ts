@@ -17,6 +17,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -27,6 +28,7 @@ import {
   type Change,
   type DraftKind,
 } from "../activity";
+import type { EmailContent } from "../email-templates";
 import { ROLES } from "../roles";
 import type { JsonValue, Text } from "../site-content/fields";
 
@@ -108,6 +110,24 @@ export const verifications = pgTable("verifications", {
   updatedAt: updatedAt(),
 });
 
+/**
+ * Browsers each person has signed in from, recognised by a cookie. Signing in from one that is not
+ * here sends them an email. Only a hash of the cookie is stored.
+ */
+export const knownDevices = pgTable(
+  "known_devices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.userId, t.tokenHash)],
+);
+
 /* ---------- Roles ---------- */
 
 export { ROLES };
@@ -165,6 +185,49 @@ export const invitations = pgTable(
     check("invitations_school", sql`${t.school} is null or ${t.school} in ('riverside', 'juviki')`),
   ],
 );
+
+/* ---------- Email ---------- */
+
+/**
+ * Mail servers the portal can send through. At most one is active; super admins switch between
+ * them in the portal. The password is encrypted (src/secrets.server.ts) and never sent to a browser.
+ */
+export const emailProviders = pgTable(
+  "email_providers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    host: text("host").notNull(),
+    port: integer("port").notNull(),
+    /** "starttls" upgrades a plain connection (port 587); "tls" is encrypted from the start (465). */
+    security: text("security").$type<"starttls" | "tls">().notNull(),
+    username: text("username").notNull(),
+    passwordEncrypted: text("password_encrypted").notNull(),
+    fromName: text("from_name").notNull(),
+    fromAddress: text("from_address").notNull(),
+    isActive: boolean("is_active").notNull().default(false),
+    /** How the last emails went, so a provider that is down shows up in the portal. */
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+    lastFailedAt: timestamp("last_failed_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("email_providers_security", sql`${t.security} in ('starttls', 'tls')`),
+    check("email_providers_port", sql`${t.port} between 1 and 65535`),
+    uniqueIndex("email_providers_one_active")
+      .on(t.isActive)
+      .where(sql`${t.isActive}`),
+  ],
+);
+
+/** Changed wording of the emails in src/email-templates.ts. No row means the built-in wording. */
+export const emailTemplates = pgTable("email_templates", {
+  key: text("key").primaryKey(),
+  content: jsonb("content").$type<EmailContent>().notNull(),
+  updatedAt: updatedAt(),
+});
 
 /* ---------- What visitors send ---------- */
 
@@ -442,6 +505,7 @@ export type { Role } from "../roles";
 export type ContentDraft = typeof contentDrafts.$inferSelect;
 export type Enquiry = typeof enquiries.$inferSelect;
 export type Application = typeof applications.$inferSelect;
+export type EmailProvider = typeof emailProviders.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;
 export type StaffProfile = typeof staffProfiles.$inferSelect;
 export type SiteAsset = typeof siteAssets.$inferSelect;

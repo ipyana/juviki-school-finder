@@ -34,8 +34,7 @@ export const inviteStaff = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const s = await load();
-    const portalUrl = process.env["PORTAL_URL"] ?? "https://portal.juvikischools.ac.tz";
-    return s.invite(s.actor, data, portalUrl);
+    return s.invite(s.actor, data);
   });
 
 export const revokeInvitation = createServerFn({ method: "POST" })

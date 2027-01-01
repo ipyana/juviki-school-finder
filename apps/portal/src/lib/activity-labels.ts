@@ -20,6 +20,21 @@ export const ACTION_NAMES: Record<ActivityAction, Text> = {
   invite_accepted: { en: "Accepted invitation", sw: "Amekubali mwaliko" },
   role_added: { en: "Added a role", sw: "Ameongeza jukumu" },
   role_removed: { en: "Removed a role", sw: "Ameondoa jukumu" },
+  provider_added: { en: "Added an email provider", sw: "Ameongeza mtoa huduma wa barua pepe" },
+  provider_changed: {
+    en: "Changed an email provider",
+    sw: "Amebadilisha mtoa huduma wa barua pepe",
+  },
+  provider_activated: { en: "Switched email to", sw: "Amehamishia barua pepe kwa" },
+  provider_removed: { en: "Removed an email provider", sw: "Ameondoa mtoa huduma wa barua pepe" },
+  template_changed: {
+    en: "Changed the wording of an email",
+    sw: "Amebadilisha maneno ya barua pepe",
+  },
+  template_reset: {
+    en: "Went back to the built-in wording of an email",
+    sw: "Amerudisha maneno ya awali ya barua pepe",
+  },
 };
 
 export const KIND_NAMES: Record<ActivityKind, Text> = {
@@ -30,6 +45,8 @@ export const KIND_NAMES: Record<ActivityKind, Text> = {
   photo: { en: "Photos", sw: "Picha" },
   staff: { en: "Staff profiles", sw: "Wafanyakazi" },
   user: { en: "Users and roles", sw: "Watumiaji na majukumu" },
+  email_provider: { en: "Email providers", sw: "Watoa huduma wa barua pepe" },
+  email_template: { en: "Email templates", sw: "Violezo vya barua pepe" },
 };
 
 const EN: Text = { en: "English", sw: "Kiingereza" };
@@ -56,6 +73,25 @@ const COLUMNS: Record<string, Text> = {
   storagePath: PHOTO,
 };
 
+export const EMAIL_PARTS: Record<string, Text> = {
+  subject: { en: "Subject", sw: "Mada" },
+  intro: { en: "Opening text", sw: "Maandishi ya mwanzo" },
+  button: { en: "Button", sw: "Kitufe" },
+  outro: { en: "Closing text", sw: "Maandishi ya mwisho" },
+};
+
+export const PROVIDER_FIELDS: Record<string, Text> = {
+  name: { en: "Provider name", sw: "Jina la mtoa huduma" },
+  host: { en: "Mail server (SMTP)", sw: "Seva ya barua pepe (SMTP)" },
+  port: { en: "Port", sw: "Port" },
+  security: { en: "Encryption", sw: "Usimbaji" },
+  username: { en: "Username", sw: "Jina la mtumiaji" },
+  password: { en: "Password", sw: "Nenosiri" },
+  fromName: { en: "Sender name", sw: "Jina la mtumaji" },
+  fromAddress: { en: "Sender address", sw: "Anwani ya mtumaji" },
+  active: { en: "In use", sw: "Inayotumika" },
+};
+
 const join = (parts: Text[]): Text => ({
   en: parts.map((p) => p.en).join(" › "),
   sw: parts.map((p) => p.sw).join(" › "),
@@ -64,6 +100,14 @@ const plain = (s: string): Text => ({ en: s, sw: s });
 
 /** Names a changed value, e.g. "Slides › 2 › Heading › English". */
 export function changeLabel(kind: ActivityKind, key: string, change: Change): Text {
+  if (kind === "email_provider") {
+    const field = String(change.path[0]);
+    return PROVIDER_FIELDS[field] ?? plain(field);
+  }
+  if (kind === "email_template") {
+    const part = String(change.path[0]);
+    return join([EMAIL_PARTS[part] ?? plain(part), change.path[1] === "sw" ? SW : EN]);
+  }
   if (kind !== "section") {
     const column = String(change.path[0]);
     const base = COLUMNS[column];
@@ -97,6 +141,7 @@ export function changeValue(change: Change, value: string | null): Text | null {
   if (value === null) return null;
   const last = change.path.at(-1);
   if (last === "role" && value in ROLE_NAMES) return ROLE_NAMES[value as Role];
+  if (last === "password") return { en: "Changed (not shown)", sw: "Imebadilishwa (haionyeshwi)" };
   if (value === "true") return { en: "Yes", sw: "Ndiyo" };
   if (value === "false") return { en: "No", sw: "Hapana" };
   // An uploaded file's address says nothing to a reader.

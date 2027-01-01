@@ -8,7 +8,7 @@
 - [x] Online application form (saved to Lovable Cloud)
 - [x] English / Swahili switch across the whole site
 - [x] Staff page: support@juvikischools.ac.tz signs in and reads enquiries and applications
-- [x] School subdomains: riverside.juvikischools.ac.tz and makambako.juvikischools.ac.tz open the right school (code)
+- [x] School subdomains: riverside.juvikischools.ac.tz and juviki.juvikischools.ac.tz open the right school (code)
 - [ ] Connect juvikischools.ac.tz and the two subdomains — waits on: working DNS at the reseller
 - [x] Phone numbers for both schools
 - [ ] Real school contact emails, exact addresses, fees and photos — waits on: the user

@@ -28,7 +28,7 @@ const updatedAt = () =>
 /** Which school a row belongs to. Becomes a link to a `schools` table in phase 2. */
 const schoolColumn = () => text("school").notNull();
 const schoolCheck = (name: string, column: Parameters<typeof sql>[1]) =>
-  check(name, sql`${column} in ('riverside', 'makambako')`);
+  check(name, sql`${column} in ('riverside', 'juviki')`);
 
 /* ---------- Logins (Better Auth's own tables) ---------- */
 
@@ -116,10 +116,7 @@ export const memberships = pgTable(
       "memberships_school_matches_role",
       sql`(${t.role} = 'super_admin') = (${t.school} is null)`,
     ),
-    check(
-      "memberships_school",
-      sql`${t.school} is null or ${t.school} in ('riverside', 'makambako')`,
-    ),
+    check("memberships_school", sql`${t.school} is null or ${t.school} in ('riverside', 'juviki')`),
   ],
 );
 

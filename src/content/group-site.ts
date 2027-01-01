@@ -193,7 +193,7 @@ export const GROUP_SITE: GroupSiteContent = {
         sw: "Nidhamu, usafi na matokeo mazuri. Tunajua maendeleo ya mtoto wetu wakati wote kwa sababu shule hutujulisha.",
       },
       name: { en: "Parent, Standard V", sw: "Mzazi, Darasa la Tano" },
-      school: "makambako",
+      school: "juviki",
     },
     {
       quote: {
@@ -209,7 +209,7 @@ export const GROUP_SITE: GroupSiteContent = {
         sw: "Tulihamia Makambako kikazi na tukapata shule inayohisi kama familia. Mwanetu alizoea ndani ya wiki moja.",
       },
       name: { en: "Parent, Standard III", sw: "Mzazi, Darasa la Tatu" },
-      school: "makambako",
+      school: "juviki",
     },
   ],
 };

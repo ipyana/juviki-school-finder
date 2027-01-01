@@ -139,7 +139,7 @@ const PER_SCHOOL: Record<
     teachers: 24,
     whatsapp: "255765408208",
   },
-  makambako: {
+  juviki: {
     email: "info@makambako.juviki.ac.tz",
     address: {
       en: "Along the Njombe Road, Makambako Town",

@@ -33,14 +33,14 @@ npm run dev
 The site, its PostgreSQL database, logins and uploaded photos all run on your own machine.
 Nothing depends on Lovable Cloud.
 
-| Piece | What |
-| --- | --- |
-| App | TanStack Start, served by Node |
+| Piece    | What                                                                               |
+| -------- | ---------------------------------------------------------------------------------- |
+| App      | TanStack Start, served by Node                                                     |
 | Database | PostgreSQL 17; tables in `src/server/db/schema.ts`, migrations in `db/migrations/` |
-| Logins | Better Auth (staff accounts only; no self sign-up) |
-| Photos | Files in the `uploads` volume, served at `/media/...` |
-| HTTPS | Caddy, for the main domain and every school subdomain |
-| Backups | A nightly database dump into `./backups`, kept 30 days |
+| Logins   | Better Auth (staff accounts only; no self sign-up)                                 |
+| Photos   | Files in the `uploads` volume, served at `/media/...`                              |
+| HTTPS    | Caddy, for the main domain and every school subdomain                              |
+| Backups  | A nightly database dump into `./backups`, kept 30 days                             |
 
 ## Run it on your own PC with Docker
 
@@ -65,7 +65,7 @@ Then sign in at http://localhost:8080/auth. Run the same command again to reset 
    - `BETTER_AUTH_URL=https://juvikischools.ac.tz`
    - `TRUSTED_ORIGINS` can stay empty: every juvikischools.ac.tz subdomain is trusted already.
 3. In Cloudflare DNS, add `A` records pointing at the server's IP for `@`, `www`, `riverside`,
-   `makambako`, `admin` and `apply`. Set them to **DNS only** (grey cloud) for the first start so
+   `juviki`, `admin` and `apply`. Set them to **DNS only** (grey cloud) for the first start so
    Caddy can get its certificates. If you turn the orange cloud on afterwards, set Cloudflare's
    SSL mode to **Full (strict)**.
 4. Open ports 80 and 443 on the server's firewall.
@@ -124,8 +124,8 @@ One-time setup:
 Every day: `bun run dev`, then open:
 
 - Main site: http://localhost:8080 · Riverside: http://localhost:8080/riverside ·
-  Makambako: http://localhost:8080/makambako · Staff: http://localhost:8080/auth
-- Locally the schools open under /riverside and /makambako; the subdomains only work on the
+  Juviki: http://localhost:8080/juviki · Staff: http://localhost:8080/auth
+- Locally the schools open under /riverside and /juviki; the subdomains only work on the
   real domain.
 - Forms, staff sign-in, photo uploads and fees all save to the local database, separate from
   the live site. Uploaded photos go in `data/uploads`.

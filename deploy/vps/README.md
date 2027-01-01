@@ -17,7 +17,7 @@ so the default `--profile server` setup (Caddy + published Postgres port) is not
    ```
 
 3. At Cloudflare DNS, add `A` records pointing at the VPS IP for:
-   `@`, `www`, `riverside`, `makambako`, `admin`, `apply` (DNS-only first so Traefik can
+   `@`, `www`, `riverside`, `juviki`, `admin`, `apply` (DNS-only first so Traefik can
    complete the HTTP-01 challenge; if proxied later, use SSL/TLS **Full (strict)**).
 4. Install the Traefik route:
 

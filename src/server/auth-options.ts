@@ -11,7 +11,7 @@ export function trustedOrigins(): string[] {
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
-  const hosts = ["", "www.", "riverside.", "makambako.", "admin.", "apply."];
+  const hosts = ["", "www.", "riverside.", "juviki.", "admin.", "apply."];
   return [...hosts.map((prefix) => `https://${prefix}${ROOT_DOMAIN}`), ...extra];
 }
 

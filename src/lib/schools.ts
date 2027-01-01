@@ -5,7 +5,7 @@ import riversideImg from "@/assets/school-riverside.jpg";
 
 import type { Text } from "./i18n";
 
-export type SchoolSlug = "riverside" | "makambako";
+export type SchoolSlug = "riverside" | "juviki";
 
 export interface School {
   slug: SchoolSlug;
@@ -38,7 +38,7 @@ export const SCHOOLS: School[] = [
     },
   },
   {
-    slug: "makambako",
+    slug: "juviki",
     name: "Juviki Pre and Primary School",
     shortName: "Juviki Makambako",
     town: "Makambako",

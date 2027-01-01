@@ -42,6 +42,8 @@ async function readTable(name: string): Promise<Row[]> {
 const orNull = (v: string | undefined) => (v === undefined || v === "" ? null : v);
 const bool = (v: string | undefined) => v === "true" || v === "t" || v === "TRUE";
 const time = (v: string | undefined) => (v ? new Date(v) : new Date());
+/** Lovable exports use the old school slug "makambako"; it is now "juviki". */
+const schoolSlug = (v: string | undefined) => (v === "makambako" ? "juviki" : v!);
 
 function report(name: string, rows: unknown[], inserted: unknown[]) {
   console.log(
@@ -56,7 +58,7 @@ if (enquiries.length) {
     .values(
       enquiries.map((r) => ({
         id: r["id"]!,
-        school: r["school"]!,
+        school: schoolSlug(r["school"]),
         parentName: r["parent_name"]!,
         phone: r["phone"]!,
         email: orNull(r["email"]),
@@ -76,7 +78,7 @@ if (applications.length) {
     .values(
       applications.map((r) => ({
         id: r["id"]!,
-        school: r["school"]!,
+        school: schoolSlug(r["school"]),
         childName: r["child_name"]!,
         dateOfBirth: r["date_of_birth"]!,
         gender: r["gender"]!,
@@ -103,7 +105,7 @@ if (content.length) {
     .values(
       content.map((r) => ({
         id: r["id"]!,
-        school: r["school"]!,
+        school: schoolSlug(r["school"]),
         section: r["section"]!,
         titleEn: r["title_en"] ?? "",
         titleSw: r["title_sw"] ?? "",
@@ -123,7 +125,7 @@ if (news.length) {
     .values(
       news.map((r) => ({
         id: r["id"]!,
-        school: r["school"]!,
+        school: schoolSlug(r["school"]),
         titleEn: r["title_en"]!,
         titleSw: r["title_sw"]!,
         bodyEn: r["body_en"]!,
@@ -145,7 +147,7 @@ if (fees.length) {
     .values(
       fees.map((r) => ({
         id: r["id"]!,
-        school: r["school"]!,
+        school: schoolSlug(r["school"]),
         labelEn: r["label_en"]!,
         labelSw: r["label_sw"]!,
         amount: Number(r["amount"]),
@@ -172,18 +174,25 @@ const photos = await readTable("gallery_photos");
 let copied = 0;
 let missing = 0;
 for (const r of photos) {
-  const storagePath = r["storage_path"]!;
-  const source = path.join(folder, "school-photos", storagePath);
-  if (!existsSync(source)) {
+  const legacyPath = r["storage_path"]!;
+  const storagePath = legacyPath.startsWith("makambako/")
+    ? `juviki/${legacyPath.slice("makambako/".length)}`
+    : legacyPath;
+  // Accept the file from either the old export folder or the new one.
+  const source = [
+    path.join(folder, "school-photos", legacyPath),
+    path.join(folder, "school-photos", storagePath),
+  ].find((candidate) => existsSync(candidate));
+  if (!source) {
     missing++;
-    console.warn(`  photo file not found, row skipped: school-photos/${storagePath}`);
+    console.warn(`  photo file not found, row skipped: school-photos/${legacyPath}`);
     continue;
   }
   const [inserted] = await db
     .insert(t.galleryPhotos)
     .values({
       id: r["id"]!,
-      school: r["school"]!,
+      school: schoolSlug(r["school"]),
       storagePath,
       contentType: CONTENT_TYPES[path.extname(storagePath).toLowerCase()] ?? "image/jpeg",
       captionEn: r["caption_en"] ?? "",

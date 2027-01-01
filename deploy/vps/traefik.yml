@@ -28,8 +28,8 @@ http:
       tls:
         certResolver: letsencrypt
 
-    juviki-makambako:
-      rule: "Host(`makambako.juvikischools.ac.tz`)"
+    juviki-school:
+      rule: "Host(`juviki.juvikischools.ac.tz`)"
       entryPoints:
         - websecure
       service: juviki

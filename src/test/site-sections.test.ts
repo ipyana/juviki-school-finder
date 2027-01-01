@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { safeWebUrl } from "@juviki/core/site-content/fields";
 import { GROUP_DEFAULTS } from "@juviki/core/site-content/group-defaults";
 import { getSchoolDefaults } from "@juviki/core/site-content/school-defaults";
 import {
@@ -11,6 +12,7 @@ import {
   sectionDef,
   SITE_SECTIONS,
 } from "@juviki/core/site-sections";
+import { SCHOOL_INFO } from "@juviki/core/schools";
 import { getSchoolSiteContent } from "@/content/school-site";
 import { getSchool } from "@/lib/schools";
 
@@ -113,5 +115,31 @@ describe("site sections", () => {
   it("turns built-in picture names into real addresses", () => {
     const site = getSchoolSiteContent(school);
     expect(JSON.stringify(site)).not.toContain("builtin:");
+  });
+
+  it("refuses links that could run code", () => {
+    const def = sectionDef("site.contact")!;
+    const saved = currentSectionContent(def, getSchoolDefaults(SCHOOL_INFO.riverside), {});
+    const withLink = (facebook: string) => ({
+      ...saved,
+      contact: {
+        ...(saved["contact"] as object),
+        social: { ...(saved["contact"] as { social: object }).social, facebook },
+      },
+    });
+    for (const bad of [
+      "javascript:alert(1)",
+      "JavaScript:alert(1)",
+      " javascript:alert(1)",
+      "data:text/html,<script>alert(1)</script>",
+      "vbscript:msgbox(1)",
+      "ftp://example.com",
+    ]) {
+      expect(parseSectionContent(def, withLink(bad)), bad).toBeNull();
+      expect(safeWebUrl(bad), bad).toBe("");
+    }
+    expect(parseSectionContent(def, withLink("https://facebook.com/school"))).not.toBeNull();
+    expect(parseSectionContent(def, withLink(""))).not.toBeNull();
+    expect(safeWebUrl("https://wa.me/255700000000")).toBe("https://wa.me/255700000000");
   });
 });

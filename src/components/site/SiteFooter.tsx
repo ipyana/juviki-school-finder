@@ -1,3 +1,4 @@
+import { safeWebUrl } from "@juviki/core/site-content/fields";
 import { Link } from "@tanstack/react-router";
 import { currentPortalUrl } from "@/lib/site-host";
 import {
@@ -31,10 +32,10 @@ export function SiteFooter({
   const { tr } = useLang();
   const social = contact
     ? [
-        { href: contact.social.facebook, label: "Facebook", Icon: Facebook },
-        { href: contact.social.instagram, label: "Instagram", Icon: Instagram },
-        { href: contact.social.youtube, label: "YouTube", Icon: Youtube },
-        { href: contact.social.whatsapp, label: "WhatsApp", Icon: MessageCircle },
+        { href: safeWebUrl(contact.social.facebook), label: "Facebook", Icon: Facebook },
+        { href: safeWebUrl(contact.social.instagram), label: "Instagram", Icon: Instagram },
+        { href: safeWebUrl(contact.social.youtube), label: "YouTube", Icon: Youtube },
+        { href: safeWebUrl(contact.social.whatsapp), label: "WhatsApp", Icon: MessageCircle },
       ].filter((s) => s.href)
     : [];
 

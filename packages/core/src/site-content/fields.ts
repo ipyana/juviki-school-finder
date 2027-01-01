@@ -82,6 +82,31 @@ const photoSchema = z.union([
   }),
 ]);
 
+/**
+ * True for an ordinary web address (http or https). Anything else, such as "javascript:",
+ * "data:" or "vbscript:", could run code when a visitor clicks the link, so it is refused
+ * when saved and dropped when shown.
+ */
+export function isWebUrl(value: string): boolean {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "https:" || protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+/** The address if it is a web address, otherwise "" (so no link is shown). */
+export function safeWebUrl(value: string | null | undefined): string {
+  return value && isWebUrl(value.trim()) ? value.trim() : "";
+}
+
+const webUrl = z
+  .string()
+  .trim()
+  .max(300)
+  .refine((v) => v === "" || isWebUrl(v), "Use a link that starts with https://");
+
 /** The validator for one field's value. */
 export function fieldSchema(field: Field): z.ZodType<JsonValue> {
   switch (field.kind) {
@@ -92,7 +117,7 @@ export function fieldSchema(field: Field): z.ZodType<JsonValue> {
     }
     case "plain": {
       const base = text(field.max ?? 300, field.optional);
-      if (field.format === "url") return z.union([z.literal(""), z.url().max(300)]);
+      if (field.format === "url") return webUrl;
       if (field.format === "email") return z.union([z.literal(""), z.email().max(200)]);
       if (field.format === "phone")
         return z

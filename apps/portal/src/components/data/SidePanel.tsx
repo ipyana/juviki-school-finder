@@ -1,3 +1,4 @@
+import { Eye } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ export function SidePanel({
   children,
   onSubmit,
   onSaveDraft,
+  onPreview,
   saving = false,
   submitLabel,
   extraActions,
@@ -36,6 +38,8 @@ export function SidePanel({
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
   /** Adds a "Save draft" button, which works on an unfinished form too. */
   onSaveDraft?: (() => void) | undefined;
+  /** Adds a "Preview" button, which shows the form's content on the real page. */
+  onPreview?: (() => void) | undefined;
   saving?: boolean;
   submitLabel?: string | undefined;
   /** Left-aligned footer buttons, e.g. Delete. */
@@ -52,7 +56,14 @@ export function SidePanel({
       </SheetHeader>
       <div className="flex-1 space-y-5 overflow-y-auto p-5">{children}</div>
       <SheetFooter className="flex-row flex-wrap items-center justify-between gap-2 border-t border-border p-4 sm:justify-between">
-        <div className="flex gap-2">{extraActions}</div>
+        <div className="flex flex-wrap gap-2">
+          {extraActions}
+          {onPreview ? (
+            <Button type="button" variant="outline" onClick={onPreview} disabled={saving}>
+              <Eye aria-hidden="true" /> {tr({ en: "Preview", sw: "Hakiki" })}
+            </Button>
+          ) : null}
+        </div>
         <div className="ml-auto flex flex-wrap justify-end gap-2">
           <Button
             type="button"

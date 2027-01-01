@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Eye } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
+import { PreviewDialog } from "@/components/content/PreviewDialog";
 import { DraftNotice } from "@/components/data/drafts";
 import { Field } from "@/components/data/fields";
 import { PageHeader } from "@/components/data/PageHeader";
@@ -10,6 +12,7 @@ import { useLang } from "@/lib/i18n";
 import { saveAdmissionsText } from "@/lib/portal.functions";
 import { useSchoolScope } from "@/lib/school-scope";
 import { discard, savedMessage, useCms, useCmsAction } from "@/lib/use-cms";
+import { useItemPreview } from "@/lib/use-preview";
 
 export const Route = createFileRoute("/_app/website/admissions-text")({
   head: () => ({ meta: [{ title: "Admissions text | JUVIKI Portal" }] }),
@@ -33,6 +36,7 @@ function AdmissionsForm({ onSaved }: { onSaved: () => void }) {
   // The draft this form was opened with; a colleague's newer one must not replace typed text.
   const [draft] = useState(stored);
   const [form, setForm] = useState({ ...EMPTY, ...data.admissions, ...draft?.data });
+  const { preview, showPreview, closePreview } = useItemPreview(school, data);
   const [saving, setSaving] = useState(false);
 
   async function save(asDraft: boolean) {
@@ -113,6 +117,14 @@ function AdmissionsForm({ onSaved }: { onSaved: () => void }) {
           multiline
         />
         <div className="flex flex-wrap justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void showPreview({ kind: "admissions", item: form })}
+            disabled={saving}
+          >
+            <Eye aria-hidden="true" /> {tr({ en: "Preview", sw: "Hakiki" })}
+          </Button>
           <Button type="button" variant="outline" onClick={() => void save(true)} disabled={saving}>
             {tr({ en: "Save draft", sw: "Hifadhi rasimu" })}
           </Button>
@@ -123,6 +135,7 @@ function AdmissionsForm({ onSaved }: { onSaved: () => void }) {
           </Button>
         </div>
       </form>
+      <PreviewDialog preview={preview} onClose={closePreview} />
     </div>
   );
 }

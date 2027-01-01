@@ -5,6 +5,7 @@ import { Plus, Trash2, UserRound, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { PreviewDialog } from "@/components/content/PreviewDialog";
 import { EmptyState } from "@/components/data/EmptyState";
 import { DraftBadge, DraftNotice } from "@/components/data/drafts";
 import { Field, PublishedSwitch } from "@/components/data/fields";
@@ -26,6 +27,7 @@ import { publishLabel, useDrafts, withDrafts, type DraftRow } from "@/lib/drafts
 import { useLang } from "@/lib/i18n";
 import { deleteStaff, saveStaff, type DraftInfo } from "@/lib/portal.functions";
 import { discard, savedMessage, useCms, useCmsAction } from "@/lib/use-cms";
+import { NEW_ITEM_ID, useItemPreview } from "@/lib/use-preview";
 
 export const Route = createFileRoute("/_app/website/staff")({
   head: () => ({ meta: [{ title: "Staff profiles | JUVIKI Portal" }] }),
@@ -81,6 +83,7 @@ function StaffPage() {
   const run = useCmsAction(school);
   const items = withDrafts(data.staff, useDrafts(school, "staff"));
   const [form, setForm] = useState<StaffForm | null>(null);
+  const { preview, showPreview, closePreview } = useItemPreview(school, data);
   const [saving, setSaving] = useState(false);
 
   const blank = (): StaffForm => ({
@@ -109,6 +112,23 @@ function StaffPage() {
       draft,
       live,
     });
+
+  async function previewForm() {
+    if (!form) return;
+    const { draft: _draft, live: _live, file, remove_photo, ...values } = form;
+    await showPreview(
+      {
+        kind: "staff",
+        item: {
+          ...values,
+          id: form.id ?? NEW_ITEM_ID,
+          photo_url: remove_photo ? null : form.photo_url,
+          sort_order: Number(form.sort_order) || 0,
+        },
+      },
+      file,
+    );
+  }
 
   async function save(asDraft: boolean) {
     if (!form) return;
@@ -175,8 +195,8 @@ function StaffPage() {
       <Plus aria-hidden="true" /> {tr({ en: "Add staff member", sw: "Ongeza mfanyakazi" })}
     </Button>
   );
-  const preview = useFilePreview(form?.file ?? null);
-  const shownPhoto = form && !form.remove_photo ? (preview ?? form.photo_url) : null;
+  const filePreview = useFilePreview(form?.file ?? null);
+  const shownPhoto = form && !form.remove_photo ? (filePreview ?? form.photo_url) : null;
 
   return (
     <div>
@@ -258,6 +278,7 @@ function StaffPage() {
           void save(false);
         }}
         onSaveDraft={() => void save(true)}
+        onPreview={() => void previewForm()}
         submitLabel={form ? tr(publishLabel(form.is_published)) : undefined}
         saving={saving}
         extraActions={
@@ -372,6 +393,7 @@ function StaffPage() {
           </>
         ) : null}
       </SidePanel>
+      <PreviewDialog preview={preview} onClose={closePreview} />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Newspaper, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
+import { PreviewDialog } from "@/components/content/PreviewDialog";
 import { EmptyState } from "@/components/data/EmptyState";
 import { DraftBadge, DraftNotice } from "@/components/data/drafts";
 import { Field, PublishedSwitch } from "@/components/data/fields";
@@ -23,6 +24,7 @@ import { publishLabel, useDrafts, withDrafts } from "@/lib/drafts";
 import { useLang } from "@/lib/i18n";
 import { deleteNews, saveNews, type DraftInfo } from "@/lib/portal.functions";
 import { discard, savedMessage, useCms, useCmsAction } from "@/lib/use-cms";
+import { NEW_ITEM_ID, useItemPreview } from "@/lib/use-preview";
 
 export const Route = createFileRoute("/_app/website/news")({
   head: () => ({ meta: [{ title: "News | JUVIKI Portal" }] }),
@@ -61,11 +63,25 @@ function NewsPage() {
   const items = withDrafts(data.news, useDrafts(school, "news"));
   const [query, setQuery] = useState("");
   const [form, setForm] = useState<NewsForm | null>(null);
+  const { preview, showPreview, closePreview } = useItemPreview(school, data);
   const [saving, setSaving] = useState(false);
 
   const rows = items.filter(({ edit: n }) => matches(query, n.title_en, n.title_sw, n.body_en));
   const open = (row: (typeof items)[number]) =>
     setForm({ ...row.edit, draft: row.draft, live: row.live });
+
+  async function previewForm() {
+    if (!form) return;
+    const { draft: _draft, live: _live, ...values } = form;
+    await showPreview({
+      kind: "news",
+      item: {
+        ...values,
+        id: form.id ?? NEW_ITEM_ID,
+        published_on: form.published_on || blank().published_on,
+      },
+    });
+  }
 
   async function save(asDraft: boolean) {
     if (!form) return;
@@ -197,6 +213,7 @@ function NewsPage() {
           void save(false);
         }}
         onSaveDraft={() => void save(true)}
+        onPreview={() => void previewForm()}
         submitLabel={form ? tr(publishLabel(form.is_published)) : undefined}
         saving={saving}
         extraActions={
@@ -263,6 +280,7 @@ function NewsPage() {
           </>
         ) : null}
       </SidePanel>
+      <PreviewDialog preview={preview} onClose={closePreview} />
     </div>
   );
 }

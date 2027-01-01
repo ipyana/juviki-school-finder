@@ -28,8 +28,13 @@ import {
   saveSiteSection,
   type DraftInfo,
 } from "@/lib/portal.functions";
+import { groupPreview, sectionPreview, type Preview } from "@/lib/preview";
+import { cmsContentQuery } from "@/lib/queries";
+import { PREVIEW_FAILED } from "@/lib/use-preview";
 
 import { FieldsEditor, type SiteScopeValue } from "./FieldEditor";
+import { PreviewDialog } from "./PreviewDialog";
+import { SectionVersions } from "./SectionVersions";
 
 export const siteSectionsQuery = (scope: SiteScopeValue) =>
   queryOptions({
@@ -50,6 +55,7 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
     form: Obj;
     draft: DraftInfo | null;
   } | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const kind = scope === "group" ? "group" : "school";
@@ -140,9 +146,9 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
     if (ok) setEditing(null);
   }
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!editing) return;
+  /** The form's content if it is complete and valid; otherwise says what is wrong. */
+  function checkedForm() {
+    if (!editing) return null;
     const parsed = objectSchema(editing.def.fields).safeParse(editing.form);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
@@ -152,9 +158,58 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
       toast.error(
         `${tr({ en: "Something is missing or not valid", sw: "Kuna kinachokosekana au si sahihi" })}${where ? `: ${where}` : ""}`,
       );
+      return null;
+    }
+    return parsed.data;
+  }
+
+  async function showPreview() {
+    const content = checkedForm();
+    if (!editing || !content) return;
+    const { key, page } = editing.def;
+    const note = isSectionOn(sections, key)
+      ? null
+      : {
+          en: "This section is switched off, so visitors won't see it until you switch it on.",
+          sw: "Sehemu hii imezimwa: wageni hawataiona mpaka uiwashe.",
+        };
+    if (scope === "group") {
+      setPreview(groupPreview(sections, key, content, note));
       return;
     }
-    const ok = await publish(editing.def, isSectionOn(sections, editing.def.key), parsed.data, {
+    try {
+      const all = await queryClient.fetchQuery(cmsContentQuery(scope));
+      setPreview(sectionPreview(scope, all, page, { kind: "section", key, content }, note));
+    } catch (error) {
+      console.error(error);
+      toast.error(tr(PREVIEW_FAILED));
+    }
+  }
+
+  /** Puts an earlier version in the form, to check and publish again. */
+  function openVersion(content: JsonValue | null) {
+    if (!editing) return;
+    const question = {
+      en: "Replace what is in the form with this version? The website changes only when you press Publish.",
+      sw: "Uweke toleo hili badala ya yaliyomo kwenye fomu? Tovuti hubadilika tu ukibonyeza Chapisha.",
+    };
+    if (!window.confirm(tr(question))) return;
+    const { def } = editing;
+    const saved = { [def.key]: { enabled: true, content } };
+    setEditing({ ...editing, form: currentSectionContent(def, defaults, saved) });
+    toast.success(
+      tr({
+        en: "The earlier version is in the form. Press Publish to put it back on the website.",
+        sw: "Toleo la awali lipo kwenye fomu. Bonyeza Chapisha kulirudisha kwenye tovuti.",
+      }),
+    );
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const content = checkedForm();
+    if (!editing || !content) return;
+    const ok = await publish(editing.def, isSectionOn(sections, editing.def.key), content, {
       en: "Published. The website shows it now.",
       sw: "Imechapishwa. Tovuti inaonyesha sasa.",
     });
@@ -268,6 +323,7 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
         description={editing ? tr(editing.def.description) : undefined}
         onSubmit={submit}
         onSaveDraft={() => void saveDraft()}
+        onPreview={() => void showPreview()}
         submitLabel={tr({ en: "Publish", sw: "Chapisha" })}
         saving={busyKey !== null}
         extraActions={
@@ -288,6 +344,12 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
                 busy={busyKey !== null}
               />
             ) : null}
+            <SectionVersions
+              key={editing.def.key}
+              scope={scope}
+              sectionKey={editing.def.key}
+              onOpen={openVersion}
+            />
             <FieldsEditor
               fields={editing.def.fields}
               value={editing.form}
@@ -298,6 +360,7 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
           </>
         ) : null}
       </SidePanel>
+      <PreviewDialog preview={preview} onClose={() => setPreview(null)} />
     </>
   );
 }

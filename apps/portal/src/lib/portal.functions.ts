@@ -447,6 +447,16 @@ async function findSection({ scope, key }: z.infer<typeof sectionInput>) {
   return def;
 }
 
+/** The versions of a section that have been published, newest first. */
+export const getSectionVersions = createServerFn({ method: "GET" })
+  .validator(sectionInput)
+  .handler(async ({ data }) => {
+    await requireContentAccess(data.scope);
+    await findSection(data);
+    const { listSectionVersions } = await import("@/server/drafts.server");
+    return listSectionVersions({ school: data.scope, key: data.key });
+  });
+
 const DRAFT_MAX_LENGTH = 300_000;
 
 /** Keeps a section's edited content without publishing it. It may be unfinished. */

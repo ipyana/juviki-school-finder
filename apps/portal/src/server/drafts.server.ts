@@ -12,6 +12,7 @@ import {
   galleryPhotos,
   newsPosts,
   schoolContent,
+  sectionVersions,
   siteSections,
   staffProfiles,
   type ContentDraft,
@@ -22,7 +23,7 @@ import { getSchoolDefaults } from "@juviki/core/site-content/school-defaults";
 import { SCHOOL_INFO, isSchoolSlug } from "@juviki/core/schools";
 import { currentSectionContent, sectionDef, type SectionDef } from "@juviki/core/site-sections";
 import { removeUpload } from "@juviki/core/storage.server";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 import { logActivity, type Actor, type Tx } from "./activity.server";
 
@@ -344,6 +345,47 @@ export async function saveSectionDraft(
   });
 }
 
+const versionsOf = (ref: { school: string; key: string }) =>
+  and(eq(sectionVersions.school, ref.school), eq(sectionVersions.key, ref.key));
+
+/** Keeps the version being published, and the one it replaces if none was kept before. */
+async function keepVersion(
+  tx: Tx,
+  actor: Actor,
+  ref: { school: string; key: string },
+  before: JsonValue | null,
+  content: JsonValue | null,
+) {
+  const [kept] = await tx
+    .select({ id: sectionVersions.id })
+    .from(sectionVersions)
+    .where(versionsOf(ref))
+    .limit(1);
+  if (!kept) await tx.insert(sectionVersions).values({ ...ref, content: before });
+  await tx.insert(sectionVersions).values({
+    ...ref,
+    content,
+    publishedByName: actor.name || actor.email,
+    publishedAt: new Date(),
+  });
+}
+
+/** A section's published versions, newest (the current one) first. */
+export async function listSectionVersions(ref: { school: string; key: string }) {
+  const rows = await getDb()
+    .select()
+    .from(sectionVersions)
+    .where(versionsOf(ref))
+    .orderBy(desc(sectionVersions.id))
+    .limit(50);
+  return rows.map((v) => ({
+    id: v.id,
+    content: v.content ?? null,
+    published_by: v.publishedByName,
+    published_at: v.publishedAt?.toISOString() ?? null,
+  }));
+}
+
 /**
  * Publishes a section's wording and its on/off switch. `content` undefined changes the switch
  * only and leaves any draft alone; null goes back to the built-in content.
@@ -387,6 +429,15 @@ export async function publishSection(
     const shown = (saved: JsonValue | null) =>
       currentSectionContent(def, defaults, { [def.key]: { enabled, content: saved } });
     const changes = listChanges(shown(before?.content ?? null), shown(content));
+    if (changes.length > 0) {
+      await keepVersion(
+        tx,
+        actor,
+        { school: scope, key: def.key },
+        before?.content ?? null,
+        content,
+      );
+    }
     if (changes.length > 0 || draft) {
       const action = content === null ? "reset" : "updated";
       await logActivity(tx, actor, { ...ref, action, label: def.name, changes });

@@ -1,10 +1,10 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
-import { mediaUrl, type SchoolContent } from "./cms-types";
+import { mediaPath, mediaUrl, type SchoolContent } from "./cms-types";
 
-import { getDb } from "./db/client.server";
+import { getDb, type Db } from "./db/client.server";
 import {
-  contentDrafts,
   feeItems,
   galleryPhotos,
   newsPosts,
@@ -16,7 +16,7 @@ import {
 } from "./db/schema";
 import type { JsonValue, Text } from "./site-content/fields";
 import { parsePageContent, type ExtraPage, type PageLink } from "./site-content/pages";
-import type { SiteSections } from "./site-sections";
+import { sectionDef, type SiteSections } from "./site-sections";
 
 /** Section switches and saved content for a school, or "group" for the main site. */
 export async function loadSiteSections(scope: string): Promise<SiteSections> {
@@ -178,9 +178,82 @@ export async function loadSchoolContent(
   };
 }
 
+/** Something that shows a library photo. */
+export interface PhotoUse {
+  storagePath: string;
+  kind: "section" | "page" | "photo" | "staff";
+  /** The section's key, or the item's id. */
+  key: string;
+  school: string;
+  /** What the item is called; a section has its name in SITE_SECTIONS. */
+  label: Text;
+  /** Visitors can see the item, so they may load the photo. */
+  isPublic: boolean;
+}
+
+/** The uploaded photos' addresses inside a jsonb column, one row (`m`) each. */
+export const mediaUrlsSql = (content: AnyPgColumn) =>
+  sql`regexp_matches(${content}::text, '"(/media/[^"]+)"', 'g') as m`;
+
 /**
- * The uploaded photo (gallery, staff or draft) stored at `storagePath`, or null. With `publishedOnly`,
- * photos of hidden items count as missing (the public website); the portal checks roles itself.
+ * Where the website's own rows, hidden items too but not drafts, use a library photo: one photo, or
+ * every photo without `storagePath`.
+ *
+ * A switched-off section still counts as public: other pages can show its pictures (Academics shows
+ * the home page's programme photos).
+ */
+export async function livePhotoUses(
+  db: Pick<Db, "execute">,
+  storagePath?: string,
+): Promise<PhotoUse[]> {
+  const url = storagePath === undefined ? null : mediaUrl(storagePath);
+  const mentions = (content: AnyPgColumn) =>
+    url === null ? sql`true` : sql`strpos(${content}::text, ${`"${url}"`}) > 0`;
+  const is = (column: AnyPgColumn) =>
+    storagePath === undefined ? sql`${column} is not null` : sql`${column} = ${storagePath}`;
+  const g = galleryPhotos;
+  const p = staffProfiles;
+  const rows = await db.execute<{
+    kind: PhotoUse["kind"];
+    key: string;
+    school: string;
+    label: Text;
+    is_public: boolean;
+    path: string | null;
+    url: string | null;
+  }>(sql`
+    select 'photo' as kind, ${g.id}::text as key, ${g.school} as school,
+      jsonb_build_object('en', ${g.captionEn}, 'sw', ${g.captionSw}) as label,
+      ${g.isPublished} as is_public, ${g.storagePath} as path, null as url
+    from ${g} where ${is(g.storagePath)}
+    union all
+    select 'staff', ${p.id}::text, ${p.school},
+      jsonb_build_object('en', ${p.name}, 'sw', ${p.name}), ${p.isPublished}, ${p.photoPath}, null
+    from ${p} where ${is(p.photoPath)}
+    union all
+    select distinct 'section', ${siteSections.key}, ${siteSections.school},
+      '{"en": "", "sw": ""}'::jsonb, true, null, m[1]
+    from ${siteSections} cross join lateral ${mediaUrlsSql(siteSections.content)}
+    where ${mentions(siteSections.content)}
+    union all
+    select distinct 'page', ${sitePages.id}::text, ${sitePages.school},
+      ${sitePages.content} -> 'title', ${sitePages.isPublished}, null, m[1]
+    from ${sitePages} cross join lateral ${mediaUrlsSql(sitePages.content)}
+    where ${mentions(sitePages.content)}
+  `);
+  return rows.flatMap((r) => {
+    const path = r.path ?? mediaPath(r.url ?? "");
+    if (path === null || (storagePath !== undefined && path !== storagePath)) return [];
+    const label =
+      r.kind === "section" ? (sectionDef(r.key)?.name ?? { en: r.key, sw: r.key }) : r.label;
+    const { kind, key, school } = r;
+    return [{ storagePath: path, kind, key, school, label, isPublic: r.is_public }];
+  });
+}
+
+/**
+ * The library photo stored at `storagePath`, or null. With `publishedOnly` (the public website), a
+ * photo that no published content uses counts as missing; the portal checks roles itself.
  */
 export async function findPhoto(
   storagePath: string,
@@ -189,22 +262,6 @@ export async function findPhoto(
   const db = getDb();
   const [photo] = await db
     .select({
-      school: galleryPhotos.school,
-      storagePath: galleryPhotos.storagePath,
-      contentType: galleryPhotos.contentType,
-    })
-    .from(galleryPhotos)
-    .where(
-      and(
-        eq(galleryPhotos.storagePath, storagePath),
-        publishedOnly ? eq(galleryPhotos.isPublished, true) : undefined,
-      ),
-    )
-    .limit(1);
-  if (photo) return photo;
-  // Pictures uploaded for website sections are always public.
-  const [asset] = await db
-    .select({
       school: siteAssets.school,
       storagePath: siteAssets.storagePath,
       contentType: siteAssets.contentType,
@@ -212,39 +269,7 @@ export async function findPhoto(
     .from(siteAssets)
     .where(eq(siteAssets.storagePath, storagePath))
     .limit(1);
-  if (asset) return asset;
-  const [person] = await db
-    .select({
-      school: staffProfiles.school,
-      photoPath: staffProfiles.photoPath,
-      contentType: staffProfiles.photoContentType,
-    })
-    .from(staffProfiles)
-    .where(
-      and(
-        eq(staffProfiles.photoPath, storagePath),
-        publishedOnly ? eq(staffProfiles.isPublished, true) : undefined,
-      ),
-    )
-    .limit(1);
-  if (person?.photoPath) {
-    return {
-      school: person.school,
-      storagePath: person.photoPath,
-      contentType: person.contentType ?? "image/jpeg",
-    };
-  }
-  // Photos that came with a draft are for the portal only, until the draft is published.
-  if (publishedOnly) return null;
-  const [draft] = await db
-    .select({
-      school: contentDrafts.school,
-      contentType: contentDrafts.photoContentType,
-    })
-    .from(contentDrafts)
-    .where(eq(contentDrafts.photoPath, storagePath))
-    .limit(1);
-  return draft
-    ? { school: draft.school, storagePath, contentType: draft.contentType ?? "image/jpeg" }
-    : null;
+  if (!photo) return null;
+  if (publishedOnly && !(await livePhotoUses(db, storagePath)).some((u) => u.isPublic)) return null;
+  return photo;
 }

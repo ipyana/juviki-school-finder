@@ -188,13 +188,19 @@ for (const r of photos) {
     console.warn(`  photo file not found, row skipped: school-photos/${legacyPath}`);
     continue;
   }
+  const contentType = CONTENT_TYPES[path.extname(storagePath).toLowerCase()] ?? "image/jpeg";
+  const name = (r["caption_en"] || r["caption_sw"] || "").slice(0, 120);
+  await db
+    .insert(t.siteAssets)
+    .values({ school: schoolSlug(r["school"]), storagePath, contentType, name })
+    .onConflictDoNothing();
   const [inserted] = await db
     .insert(t.galleryPhotos)
     .values({
       id: r["id"]!,
       school: schoolSlug(r["school"]),
       storagePath,
-      contentType: CONTENT_TYPES[path.extname(storagePath).toLowerCase()] ?? "image/jpeg",
+      contentType,
       captionEn: r["caption_en"] ?? "",
       captionSw: r["caption_sw"] ?? "",
       sortOrder: Number(r["sort_order"] ?? 0) || 0,

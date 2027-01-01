@@ -17,6 +17,9 @@ export const ACTION_NAMES: Record<ActivityAction, Text> = {
   shown: { en: "Switched on", sw: "Amewasha" },
   hidden: { en: "Switched off", sw: "Amezima" },
   reset: { en: "Went back to built-in content", sw: "Amerudisha maudhui ya awali" },
+  photo_added: { en: "Added a photo to the library", sw: "Ameongeza picha kwenye maktaba" },
+  photo_renamed: { en: "Renamed a library photo", sw: "Amebadili jina la picha ya maktaba" },
+  photo_removed: { en: "Removed a photo from the library", sw: "Ameondoa picha kwenye maktaba" },
   invited: { en: "Invited", sw: "Amealika" },
   invite_cancelled: { en: "Cancelled invitation", sw: "Ameghairi mwaliko" },
   invite_accepted: { en: "Accepted invitation", sw: "Amekubali mwaliko" },
@@ -60,9 +63,10 @@ export const KIND_NAMES: Record<ActivityKind, Text> = {
   admissions: { en: "Admissions text", sw: "Maandishi ya udahili" },
   news: { en: "News", sw: "Taarifa" },
   fee: { en: "Fees", sw: "Ada" },
-  photo: { en: "Photos", sw: "Picha" },
+  photo: { en: "Gallery", sw: "Matunzio ya picha" },
   staff: { en: "Staff profiles", sw: "Wafanyakazi" },
   page: { en: "Extra pages", sw: "Kurasa za ziada" },
+  library_photo: { en: "Photo library", sw: "Maktaba ya picha" },
   user: { en: "Users and roles", sw: "Watumiaji na majukumu" },
   email_provider: { en: "Email providers", sw: "Watoa huduma wa barua pepe" },
   email_template: { en: "Email templates", sw: "Violezo vya barua pepe" },
@@ -119,6 +123,7 @@ const plain = (s: string): Text => ({ en: s, sw: s });
 
 /** Names a changed value, e.g. "Slides › 2 › Heading › English". */
 export function changeLabel(kind: ActivityKind, key: string, change: Change): Text {
+  if (kind === "library_photo") return { en: "Name", sw: "Jina" };
   if (kind === "email_provider") {
     const field = String(change.path[0]);
     return PROVIDER_FIELDS[field] ?? plain(field);

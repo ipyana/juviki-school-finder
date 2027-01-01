@@ -37,6 +37,7 @@ export function useCmsAction(school: SchoolSlug | "group") {
       queryClient.invalidateQueries({ queryKey: ["staff", "cms", school] }),
       // An extra page's earlier versions.
       queryClient.invalidateQueries({ queryKey: ["staff", "site", school] }),
+      queryClient.invalidateQueries({ queryKey: ["staff", "library"] }),
       queryClient.invalidateQueries({ queryKey: ["staff", "dashboard"] }),
     ]);
     if (problem) {

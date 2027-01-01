@@ -16,7 +16,13 @@ export const DRAFT_KINDS = [
 ] as const;
 export type DraftKind = (typeof DRAFT_KINDS)[number];
 
-export const ACTIVITY_KINDS = [...DRAFT_KINDS, "user", "email_provider", "email_template"] as const;
+export const ACTIVITY_KINDS = [
+  ...DRAFT_KINDS,
+  "library_photo",
+  "user",
+  "email_provider",
+  "email_template",
+] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
 /** Stored in the database: never rename one. */
@@ -29,6 +35,9 @@ export type ActivityAction =
   | "shown"
   | "hidden"
   | "reset"
+  | "photo_added"
+  | "photo_renamed"
+  | "photo_removed"
   | "invited"
   | "invite_cancelled"
   | "invite_accepted"

@@ -18,9 +18,9 @@ export const PREVIEW_FAILED: Text = {
 export function useItemPreview(school: SchoolSlug, all: SchoolContent) {
   const { tr } = useLang();
   const [preview, setPreview] = useState<Preview | null>(null);
-  async function showPreview(edit: ItemEdit, file: File | null = null) {
+  async function showPreview(edit: ItemEdit) {
     try {
-      setPreview(await itemPreview(school, all, edit, file));
+      setPreview(await itemPreview(school, all, edit));
     } catch (error) {
       console.error(error);
       toast.error(tr(PREVIEW_FAILED));

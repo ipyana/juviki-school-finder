@@ -12,6 +12,8 @@ export type PortalPath =
   | "/website/staff"
   | "/website/news"
   | "/website/photos"
+  | "/website/library"
+  | "/website/main-library"
   | "/website/fees"
   | "/website/admissions-text"
   | "/admissions/applications"
@@ -89,6 +91,10 @@ export const PRODUCTS: Product[] = [
             to: "/website/main-pages",
             label: { en: "JUVIKI extra pages", sw: "Kurasa za ziada za JUVIKI" },
           },
+          {
+            to: "/website/main-library",
+            label: { en: "JUVIKI photo library", sw: "Maktaba ya picha ya JUVIKI" },
+          },
         ],
       },
       {
@@ -96,7 +102,8 @@ export const PRODUCTS: Product[] = [
         links: [
           { to: "/website/news", label: { en: "News", sw: "Taarifa" } },
           { to: "/website/staff", label: { en: "Staff profiles", sw: "Wafanyakazi" } },
-          { to: "/website/photos", label: { en: "Photos", sw: "Picha" } },
+          { to: "/website/photos", label: { en: "Gallery", sw: "Matunzio ya picha" } },
+          { to: "/website/library", label: { en: "Photo library", sw: "Maktaba ya picha" } },
           { to: "/website/fees", label: { en: "Fees", sw: "Ada" } },
           {
             to: "/website/admissions-text",

@@ -4,6 +4,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 
 import type { Text } from "@/lib/i18n";
 import { getDrafts, type DraftInfo } from "@/lib/portal.functions";
+import type { SaveProblemCode } from "@/server/items.server";
 
 /** Under the "cms" key, so saving content refreshes the drafts with it. */
 export const draftsQuery = (scope: SchoolSlug | "group") =>
@@ -63,7 +64,7 @@ export const publishLabel = (shown: boolean): Text =>
     : { en: "Save as hidden", sw: "Hifadhi ikiwa imefichwa" };
 
 /** Messages for the problems a save can report. */
-export const SAVE_PROBLEMS: Record<"draft-changed" | "not-found" | "address-taken", Text> = {
+export const SAVE_PROBLEMS: Record<SaveProblemCode, Text> = {
   "draft-changed": {
     en: "Nothing was saved: someone else changed this draft while you had it open. Copy your text, close this and open it again.",
     sw: "Hakuna kilichohifadhiwa: mtu mwingine amebadilisha rasimu hii ukiwa umeifungua. Nakili maandishi yako, funga kisha ufungue tena.",
@@ -75,5 +76,13 @@ export const SAVE_PROBLEMS: Record<"draft-changed" | "not-found" | "address-take
   "address-taken": {
     en: "Nothing was saved: another page already has this address. Change the page address and try again.",
     sw: "Hakuna kilichohifadhiwa: ukurasa mwingine una anwani hii. Badilisha anwani ya ukurasa ujaribu tena.",
+  },
+  "photo-missing": {
+    en: "Nothing was saved: a photo in this form has been removed from the photo library. Choose another photo and try again.",
+    sw: "Hakuna kilichohifadhiwa: picha moja kwenye fomu hii imeondolewa kwenye maktaba ya picha. Chagua picha nyingine ujaribu tena.",
+  },
+  "photo-in-use": {
+    en: "The photo was not removed: it is being used. Take it off those places first.",
+    sw: "Picha haijaondolewa: inatumika. Iondoe kwanza sehemu hizo.",
   },
 };

@@ -42,7 +42,7 @@ function PreviewFrame({ preview }: { preview: Preview }) {
       const message: PreviewMessage = {
         type: PREVIEW_CONTENT,
         preview: preview.content,
-        photo: preview.photo,
+        photos: preview.photos,
       };
       page.postMessage(message, site);
       setState("shown");

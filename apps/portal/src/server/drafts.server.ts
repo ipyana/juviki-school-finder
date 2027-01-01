@@ -4,7 +4,7 @@
  * line to the activity log. Callers check the person's role first.
  */
 import { listChanges, type DraftKind } from "@juviki/core/activity";
-import { mediaUrl } from "@juviki/core/cms-types";
+import { mediaPath, mediaUrl, mediaUrlsIn } from "@juviki/core/cms-types";
 import { getDb } from "@juviki/core/db.server";
 import {
   contentDrafts,
@@ -23,21 +23,14 @@ import { GROUP_DEFAULTS } from "@juviki/core/site-content/group-defaults";
 import { extraPageLink } from "@juviki/core/site-content/links";
 import { getSchoolDefaults } from "@juviki/core/site-content/school-defaults";
 import { SCHOOL_INFO, isSchoolSlug } from "@juviki/core/schools";
-import { currentSectionContent, sectionDef, type SectionDef } from "@juviki/core/site-sections";
-import { removeUpload } from "@juviki/core/storage.server";
+import { currentSectionContent, type SectionDef } from "@juviki/core/site-sections";
 import { and, desc, eq, ne } from "drizzle-orm";
 
 import { logActivity, type Actor, type Tx } from "./activity.server";
+import { ADMISSIONS_LABEL, itemLabel, SaveProblem } from "./items.server";
+import { usePhotos } from "./photos.server";
 
 type FormValues = { [key: string]: JsonValue };
-
-/** A problem the page can explain: someone else got there first, or the item is gone, say. */
-export class SaveProblem extends Error {
-  constructor(public code: "draft-changed" | "not-found" | "address-taken") {
-    super(code);
-    this.name = "SaveProblem";
-  }
-}
 
 interface DraftRef {
   school: string;
@@ -115,38 +108,6 @@ export async function listDrafts(school: string) {
   }));
 }
 
-async function cleanUp(paths: (string | null | undefined)[]) {
-  for (const path of paths) {
-    if (!path) continue;
-    await removeUpload(path).catch((error: unknown) =>
-      console.warn("Uploaded file cleanup needs attention", error),
-    );
-  }
-}
-
-const ADMISSIONS_LABEL: Text = { en: "Admissions text", sw: "Maandishi ya udahili" };
-
-/** What the log calls an item, from its form values or its live row. */
-function labelFor(kind: DraftKind, key: string, values: { [key: string]: JsonValue }): Text {
-  if (kind === "section") return sectionDef(key)?.name ?? { en: key, sw: key };
-  if (kind === "admissions") return ADMISSIONS_LABEL;
-  if (kind === "page") {
-    // The title is a pair, in the form's values or inside the live row's content.
-    const content = (values["content"] ?? values) as { title?: Partial<Text> };
-    const en = content.title?.en?.trim();
-    const sw = content.title?.sw?.trim();
-    return { en: en || sw || "Untitled", sw: sw || en || "Bila jina" };
-  }
-  const text = (...names: string[]) => {
-    const found = names.map((n) => values[n]).find((v) => typeof v === "string" && v.trim());
-    return typeof found === "string" ? found.trim() : "";
-  };
-  const base = { news: "title", fee: "label", photo: "caption", staff: "name" }[kind];
-  const en = text(`${base}_en`, `${base}En`, base);
-  const sw = text(`${base}_sw`, `${base}Sw`, base);
-  return { en: en || sw || "Untitled", sw: sw || en || "Bila jina" };
-}
-
 /* ---------- Items in lists: news, fees, photos, staff, extra pages ---------- */
 
 export type ItemKind = "news" | "fee" | "photo" | "staff" | "page";
@@ -173,11 +134,6 @@ const PHOTO_COLUMNS = {
 } as const;
 
 type Row = Record<string, JsonValue>;
-
-const photoPathOf = (kind: ItemKind, row: Row | null) => {
-  const columns = PHOTO_COLUMNS[kind];
-  return columns && row ? (row[columns.path] as string | null) : null;
-};
 
 /** Refuses an address another extra page of the same site has. */
 async function requireFreeAddress(tx: Tx, ref: DraftRef, slug: string) {
@@ -211,77 +167,64 @@ export async function saveItem(
     data: FormValues;
     /** The same values as the live table's columns. */
     row: Row;
-    /** A newly uploaded photo, null to remove the photo, undefined to leave it as it is. */
-    photo?: StoredPhoto | null | undefined;
+    /** The address of a gallery photo or of a staff member's photo; null for none. */
+    photoUrl?: string | null;
   },
 ) {
   const { kind, school } = input;
   const table = TABLES[kind];
   const ref = { school, kind, key: input.id ?? crypto.randomUUID() };
-  const label = labelFor(kind, ref.key, input.data);
+  const label = itemLabel(kind, ref.key, input.data);
   const live = and(eq(table.id, ref.key), eq(table.school, school));
 
-  const unused = await getDb()
-    .transaction(async (tx) => {
-      const draft = await openDraft(tx, ref, input.seen);
-      const [found] = input.id ? await tx.select().from(table).where(live).for("update") : [];
-      const before = (found as unknown as Row | undefined) ?? null;
-      if (input.id && !before && !draft) throw new SaveProblem("not-found");
+  await getDb().transaction(async (tx) => {
+    const draft = await openDraft(tx, ref, input.seen);
+    const [found] = input.id ? await tx.select().from(table).where(live).for("update") : [];
+    const before = (found as unknown as Row | undefined) ?? null;
+    if (input.id && !before && !draft) throw new SaveProblem("not-found");
 
-      const draftPhoto = draft?.photoPath
-        ? { path: draft.photoPath, contentType: draft.photoContentType ?? "image/jpeg" }
-        : undefined;
-      const photo = input.photo === undefined ? draftPhoto : input.photo;
-      const oldDraftFile = draftPhoto && draftPhoto.path !== photo?.path ? draftPhoto.path : null;
+    const photoUrl = input.photoUrl ?? null;
+    const photos = await usePhotos(tx, school, mediaUrlsIn([photoUrl, input.data]));
+    const path = photoUrl && mediaPath(photoUrl);
+    const photo = path ? { path, contentType: photos.get(path)! } : null;
 
-      if (input.asDraft) {
-        await writeDraft(tx, actor, ref, draft, {
-          data: input.data,
-          label,
-          photo: photo ?? null,
-        });
-        return [oldDraftFile];
-      }
+    if (input.asDraft) {
+      await writeDraft(tx, actor, ref, draft, { data: input.data, label, photo });
+      return;
+    }
 
-      if (kind === "page") await requireFreeAddress(tx, ref, String(input.row["slug"]));
-      const columns = PHOTO_COLUMNS[kind];
-      const values: Row = { ...input.row };
-      if (columns && photo !== undefined) {
-        values[columns.path] = photo?.path ?? null;
-        values[columns.contentType] = photo?.contentType ?? null;
-      }
-      await removeDraft(tx, draft);
-      if (!before) {
-        await tx.insert(table).values({ ...values, id: ref.key, school } as never);
-        if (kind === "page") await keepPageVersion(tx, actor, ref, values);
-        await logActivity(tx, actor, { ...ref, action: "created", label });
-        return [oldDraftFile];
-      }
-      await tx
-        .update(table)
-        .set(values as never)
-        .where(live);
-      const changes = listChanges(
-        Object.fromEntries(Object.keys(values).map((k) => [k, before[k] ?? null])),
-        values,
-      );
-      if (kind === "page" && changes.some((c) => c.path[0] !== "isPublished")) {
-        await keepPageVersion(tx, actor, ref, values);
-      }
-      if (changes.length > 0 || draft) {
-        await logActivity(tx, actor, { ...ref, action: "updated", label, changes });
-      }
-      // The old photo is no longer used once a new one is published or it is removed.
-      return [oldDraftFile, photo !== undefined ? photoPathOf(kind, before) : null];
-    })
-    .catch(async (error: unknown) => {
-      // Nothing was saved, so a photo uploaded for it has no owner.
-      await cleanUp([input.photo?.path]);
-      throw error;
-    });
-  await cleanUp(unused);
+    if (kind === "page") await requireFreeAddress(tx, ref, String(input.row["slug"]));
+    const columns = PHOTO_COLUMNS[kind];
+    const values: Row = { ...input.row };
+    if (columns) {
+      values[columns.path] = photo?.path ?? null;
+      values[columns.contentType] = photo?.contentType ?? null;
+    }
+    await removeDraft(tx, draft);
+    if (!before) {
+      await tx.insert(table).values({ ...values, id: ref.key, school } as never);
+      if (kind === "page") await keepPageVersion(tx, actor, ref, values);
+      await logActivity(tx, actor, { ...ref, action: "created", label });
+      return;
+    }
+    await tx
+      .update(table)
+      .set(values as never)
+      .where(live);
+    const changes = listChanges(
+      Object.fromEntries(Object.keys(values).map((k) => [k, before[k] ?? null])),
+      values,
+    );
+    if (kind === "page" && changes.some((c) => c.path[0] !== "isPublished")) {
+      await keepPageVersion(tx, actor, ref, values);
+    }
+    if (changes.length > 0 || draft) {
+      await logActivity(tx, actor, { ...ref, action: "updated", label, changes });
+    }
+  });
 }
 
+/** Deletes an item and its draft. Its photo stays in the library. */
 export async function deleteItem(
   actor: Actor,
   input: { kind: ItemKind; school: string; id: string },
@@ -289,8 +232,8 @@ export async function deleteItem(
   const { kind, school } = input;
   const table = TABLES[kind];
   const ref = { school, kind, key: input.id };
-  const unused = await getDb().transaction(async (tx) => {
-    const [draft] = await tx.delete(contentDrafts).where(draftWhere(ref)).returning();
+  await getDb().transaction(async (tx) => {
+    await tx.delete(contentDrafts).where(draftWhere(ref));
     const [found] = await tx
       .delete(table)
       .where(and(eq(table.id, input.id), eq(table.school, school)))
@@ -300,23 +243,19 @@ export async function deleteItem(
     await logActivity(tx, actor, {
       ...ref,
       action: "deleted",
-      label: labelFor(kind, input.id, row),
+      label: itemLabel(kind, input.id, row),
     });
-    return [draft?.photoPath, photoPathOf(kind, row)];
   });
-  await cleanUp(unused);
 }
 
 /** Throws a draft away; what is published stays. */
 export async function discardDraft(actor: Actor, ref: DraftRef, seen: string) {
-  const unused = await getDb().transaction(async (tx) => {
+  await getDb().transaction(async (tx) => {
     const draft = await openDraft(tx, ref, seen);
     await removeDraft(tx, draft);
-    const label = labelFor(ref.kind, ref.key, draft?.data ?? {});
+    const label = itemLabel(ref.kind, ref.key, draft?.data ?? {});
     await logActivity(tx, actor, { ...ref, action: "draft_discarded", label });
-    return draft?.photoPath;
   });
-  await cleanUp([unused]);
 }
 
 /* ---------- One of a kind: the admissions text and the website sections ---------- */
@@ -375,6 +314,7 @@ export async function saveSectionDraft(
   const ref = { school: input.scope, kind: "section" as const, key: input.def.key };
   await getDb().transaction(async (tx) => {
     const draft = await openDraft(tx, ref, input.seen);
+    await usePhotos(tx, input.scope, mediaUrlsIn(input.content));
     await writeDraft(tx, actor, ref, draft, { data: input.content, label: input.def.name });
   });
 }
@@ -448,6 +388,7 @@ export async function publishSection(
   const t = siteSections;
   await getDb().transaction(async (tx) => {
     const draft = content === undefined ? null : await openDraft(tx, ref, input.seen);
+    await usePhotos(tx, scope, mediaUrlsIn(content));
     const [before] = await tx
       .select({ enabled: t.enabled, content: t.content })
       .from(t)

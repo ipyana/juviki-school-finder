@@ -1,9 +1,9 @@
-import { PHOTO_MIME_TYPES, photoValidationError } from "@juviki/core/cms-validation";
 import { createFileRoute } from "@tanstack/react-router";
-import { ImageIcon, Trash2, Upload } from "lucide-react";
+import { ImageIcon, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { PhotoField } from "@/components/content/PhotoPicker";
 import { PreviewDialog } from "@/components/content/PreviewDialog";
 import { EmptyState } from "@/components/data/EmptyState";
 import { DraftBadge, DraftNotice } from "@/components/data/drafts";
@@ -12,23 +12,22 @@ import { PageHeader } from "@/components/data/PageHeader";
 import { SidePanel } from "@/components/data/SidePanel";
 import { StatusBadge } from "@/components/data/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { publishLabel, useDrafts, withDrafts } from "@/lib/drafts";
 import { useLang } from "@/lib/i18n";
-import { deletePhoto, savePhotoDetails, uploadPhoto, type DraftInfo } from "@/lib/portal.functions";
+import { thumbnail } from "@/lib/library";
+import { deletePhoto, savePhoto, type DraftInfo } from "@/lib/portal.functions";
 import { discard, savedMessage, useCms, useCmsAction } from "@/lib/use-cms";
 import { NEW_ITEM_ID, useItemPreview } from "@/lib/use-preview";
 
 export const Route = createFileRoute("/_app/website/photos")({
-  head: () => ({ meta: [{ title: "Photos | JUVIKI Portal" }] }),
+  head: () => ({ meta: [{ title: "Gallery | JUVIKI Portal" }] }),
   component: PhotosPage,
 });
 
 type PhotoForm = {
   id: string | null;
-  url: string | null;
-  file: File | null;
+  /** The library photo shown, or "" until one is chosen. */
+  url: string;
   caption_en: string;
   caption_sw: string;
   sort_order: string;
@@ -49,8 +48,7 @@ function PhotosPage() {
 
   const blank = (): PhotoForm => ({
     id: null,
-    url: null,
-    file: null,
+    url: "",
     caption_en: "",
     caption_sw: "",
     sort_order: String((data.photos.at(-1)?.sort_order ?? 0) + 10),
@@ -61,25 +59,22 @@ function PhotosPage() {
 
   async function previewForm() {
     if (!form) return;
-    if (!form.file && !form.url) {
+    if (!form.url) {
       toast.error(tr({ en: "Choose a photo first.", sw: "Chagua picha kwanza." }));
       return;
     }
-    await showPreview(
-      {
-        kind: "photo",
-        item: {
-          id: form.id ?? NEW_ITEM_ID,
-          storage_path: "",
-          url: form.url ?? "",
-          caption_en: form.caption_en,
-          caption_sw: form.caption_sw,
-          sort_order: Number(form.sort_order) || 0,
-          is_published: form.is_published,
-        },
+    await showPreview({
+      kind: "photo",
+      item: {
+        id: form.id ?? NEW_ITEM_ID,
+        storage_path: "",
+        url: form.url,
+        caption_en: form.caption_en,
+        caption_sw: form.caption_sw,
+        sort_order: Number(form.sort_order) || 0,
+        is_published: form.is_published,
       },
-      form.file,
-    );
+    });
   }
 
   async function save(asDraft: boolean) {
@@ -90,53 +85,24 @@ function PhotosPage() {
       sort_order: Number(form.sort_order) || 0,
       is_published: form.is_published,
     };
-    let action: Parameters<typeof run>[0];
-    if (form.id) {
-      const id = form.id;
-      action = () =>
-        savePhotoDetails({
+    if (!form.url) {
+      toast.error(tr({ en: "Choose a photo first.", sw: "Chagua picha kwanza." }));
+      return;
+    }
+    const url = form.url;
+    setSaving(true);
+    const ok = await run(
+      () =>
+        savePhoto({
           data: {
             ...details,
-            id,
+            id: form.id,
+            url,
             school,
             as_draft: asDraft,
             draft_revision: form.draft?.revision ?? null,
           },
-        });
-    } else {
-      const file = form.file;
-      if (!file) {
-        toast.error(tr({ en: "Choose a photo to upload.", sw: "Chagua picha ya kupakia." }));
-        return;
-      }
-      const invalid = photoValidationError(file);
-      if (invalid) {
-        toast.error(
-          invalid === "type"
-            ? tr({
-                en: "Choose a JPEG, PNG or WebP image.",
-                sw: "Chagua picha ya JPEG, PNG au WebP.",
-              })
-            : tr({
-                en: "The photo must be 5 MB or smaller.",
-                sw: "Picha lazima iwe MB 5 au chini.",
-              }),
-        );
-        return;
-      }
-      const body = new FormData();
-      body.set("school", school);
-      body.set("file", file);
-      body.set("caption_en", details.caption_en);
-      body.set("caption_sw", details.caption_sw);
-      body.set("sort_order", String(details.sort_order));
-      body.set("is_published", String(details.is_published));
-      body.set("as_draft", String(asDraft));
-      action = () => uploadPhoto({ data: body });
-    }
-    setSaving(true);
-    const ok = await run(
-      action,
+        }),
       savedMessage(
         asDraft,
         form.live
@@ -158,12 +124,20 @@ function PhotosPage() {
   }
 
   async function remove(id: string) {
-    if (!window.confirm(tr({ en: "Delete this photo?", sw: "Ufute picha hii?" }))) return;
+    if (
+      !window.confirm(
+        tr({
+          en: "Take this photo out of the gallery? It stays in the photo library.",
+          sw: "Uondoe picha hii kwenye matunzio? Itabaki kwenye maktaba ya picha.",
+        }),
+      )
+    )
+      return;
     setSaving(true);
     const ok = await run(
       () => deletePhoto({ data: { id, school } }),
-      { en: "Photo deleted.", sw: "Picha imefutwa." },
-      { en: "The photo could not be deleted.", sw: "Picha imeshindikana kufutwa." },
+      { en: "Photo taken out of the gallery.", sw: "Picha imeondolewa kwenye matunzio." },
+      { en: "The photo could not be taken out.", sw: "Picha imeshindikana kuondolewa." },
     );
     setSaving(false);
     if (ok) setForm(null);
@@ -171,17 +145,17 @@ function PhotosPage() {
 
   const addButton = (
     <Button onClick={() => setForm(blank())}>
-      <Upload aria-hidden="true" /> {tr({ en: "Upload photo", sw: "Pakia picha" })}
+      <Plus aria-hidden="true" /> {tr({ en: "Add photo", sw: "Ongeza picha" })}
     </Button>
   );
 
   return (
     <div>
       <PageHeader
-        title={tr({ en: "Photos", sw: "Picha" })}
+        title={tr({ en: "Gallery", sw: "Matunzio ya picha" })}
         description={tr({
-          en: "The gallery on the school's website. JPEG, PNG or WebP, up to 5 MB each.",
-          sw: "Picha kwenye tovuti ya shule. JPEG, PNG au WebP, hadi MB 5 kila moja.",
+          en: "The photo gallery on the school's home page.",
+          sw: "Matunzio ya picha kwenye ukurasa wa mwanzo wa shule.",
         })}
         actions={addButton}
       />
@@ -190,8 +164,8 @@ function PhotosPage() {
           icon={ImageIcon}
           title={tr({ en: "No photos yet", sw: "Hakuna picha bado" })}
           body={tr({
-            en: "Until you upload photos, the website shows its built-in pictures.",
-            sw: "Mpaka upakie picha, tovuti inaonyesha picha za awali.",
+            en: "Until you add photos, the website shows its built-in pictures.",
+            sw: "Mpaka uongeze picha, tovuti inaonyesha picha za awali.",
           })}
           action={addButton}
         />
@@ -205,7 +179,6 @@ function PhotosPage() {
                   setForm({
                     ...edit,
                     url: draft?.photo_url ?? edit.url,
-                    file: null,
                     sort_order: String(edit.sort_order),
                     draft,
                     live,
@@ -214,7 +187,7 @@ function PhotosPage() {
                 className="group block w-full overflow-hidden rounded-xl border border-border bg-card text-left hover:border-primary/50"
               >
                 <img
-                  src={live ? p.url : (draft?.photo_url ?? "")}
+                  src={thumbnail(live ? p.url : (draft?.photo_url ?? ""))}
                   alt={p.caption_en}
                   loading="lazy"
                   className="aspect-[4/3] w-full object-cover"
@@ -241,7 +214,7 @@ function PhotosPage() {
         title={
           form?.id
             ? tr({ en: "Photo details", sw: "Maelezo ya picha" })
-            : tr({ en: "Upload photo", sw: "Pakia picha" })
+            : tr({ en: "Add photo", sw: "Ongeza picha" })
         }
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
@@ -259,7 +232,7 @@ function PhotosPage() {
               onClick={() => remove(form.id!)}
               disabled={saving}
             >
-              <Trash2 aria-hidden="true" /> {tr({ en: "Delete", sw: "Futa" })}
+              <Trash2 aria-hidden="true" /> {tr({ en: "Take out", sw: "Ondoa" })}
             </Button>
           ) : null
         }
@@ -274,20 +247,14 @@ function PhotosPage() {
                 busy={saving}
               />
             ) : null}
-            {form.url ? (
-              <img src={form.url} alt="" className="w-full rounded-lg border border-border" />
-            ) : (
-              <div className="space-y-1.5">
-                <Label htmlFor="photo-file">{tr({ en: "Photo", sw: "Picha" })}</Label>
-                <Input
-                  id="photo-file"
-                  type="file"
-                  accept={PHOTO_MIME_TYPES.join(",")}
-                  required
-                  onChange={(e) => setForm({ ...form, file: e.currentTarget.files?.[0] ?? null })}
-                />
-              </div>
-            )}
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium">{tr({ en: "Photo", sw: "Picha" })}</p>
+              <PhotoField
+                scope={school}
+                src={form.url}
+                onChange={(url) => setForm({ ...form, url })}
+              />
+            </div>
             <Field
               id="photo-caption-en"
               label={tr({

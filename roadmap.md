@@ -22,6 +22,7 @@
 - [ ] Portal: staff profiles
 - [x] Portal: users, roles and invitations
 - [x] Portal: email providers kept in the database, email templates, password reset by email, new sign-in alerts
+- [x] Portal: one photo library per site, so a photo uploaded once can be chosen anywhere
 - [x] Portal: extra pages, menus, footer links and page titles for the school sites and the main site
 - [ ] Portal: two-step sign-in with one-time codes (the email is ready)
 - [ ] Providers: SMS — waits on: the user choosing a company

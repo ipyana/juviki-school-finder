@@ -29,6 +29,8 @@ import { Route as AppSettingsActivityRouteImport } from './routes/_app/settings/
 import { Route as AppSettingsUsersRouteImport } from './routes/_app/settings/users'
 import { Route as AppWebsiteAdmissionsTextRouteImport } from './routes/_app/website/admissions-text'
 import { Route as AppWebsiteFeesRouteImport } from './routes/_app/website/fees'
+import { Route as AppWebsiteLibraryRouteImport } from './routes/_app/website/library'
+import { Route as AppWebsiteMainLibraryRouteImport } from './routes/_app/website/main-library'
 import { Route as AppWebsiteMainPagesRouteImport } from './routes/_app/website/main-pages'
 import { Route as AppWebsiteMainSiteRouteImport } from './routes/_app/website/main-site'
 import { Route as AppWebsiteNewsRouteImport } from './routes/_app/website/news'
@@ -140,6 +142,16 @@ const AppWebsiteFeesRoute = AppWebsiteFeesRouteImport.update({
   path: '/fees',
   getParentRoute: () => AppWebsiteRoute,
 } as any)
+const AppWebsiteLibraryRoute = AppWebsiteLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => AppWebsiteRoute,
+} as any)
+const AppWebsiteMainLibraryRoute = AppWebsiteMainLibraryRouteImport.update({
+  id: '/main-library',
+  path: '/main-library',
+  getParentRoute: () => AppWebsiteRoute,
+} as any)
 const AppWebsiteMainPagesRoute = AppWebsiteMainPagesRouteImport.update({
   id: '/main-pages',
   path: '/main-pages',
@@ -201,6 +213,8 @@ export interface FileRoutesByFullPath {
   '/settings/users': typeof AppSettingsUsersRoute
   '/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
   '/website/fees': typeof AppWebsiteFeesRoute
+  '/website/library': typeof AppWebsiteLibraryRoute
+  '/website/main-library': typeof AppWebsiteMainLibraryRoute
   '/website/main-pages': typeof AppWebsiteMainPagesRoute
   '/website/main-site': typeof AppWebsiteMainSiteRoute
   '/website/news': typeof AppWebsiteNewsRoute
@@ -230,6 +244,8 @@ export interface FileRoutesByTo {
   '/settings/users': typeof AppSettingsUsersRoute
   '/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
   '/website/fees': typeof AppWebsiteFeesRoute
+  '/website/library': typeof AppWebsiteLibraryRoute
+  '/website/main-library': typeof AppWebsiteMainLibraryRoute
   '/website/main-pages': typeof AppWebsiteMainPagesRoute
   '/website/main-site': typeof AppWebsiteMainSiteRoute
   '/website/news': typeof AppWebsiteNewsRoute
@@ -261,6 +277,8 @@ export interface FileRoutesById {
   '/_app/settings/users': typeof AppSettingsUsersRoute
   '/_app/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
   '/_app/website/fees': typeof AppWebsiteFeesRoute
+  '/_app/website/library': typeof AppWebsiteLibraryRoute
+  '/_app/website/main-library': typeof AppWebsiteMainLibraryRoute
   '/_app/website/main-pages': typeof AppWebsiteMainPagesRoute
   '/_app/website/main-site': typeof AppWebsiteMainSiteRoute
   '/_app/website/news': typeof AppWebsiteNewsRoute
@@ -292,6 +310,8 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/website/admissions-text'
     | '/website/fees'
+    | '/website/library'
+    | '/website/main-library'
     | '/website/main-pages'
     | '/website/main-site'
     | '/website/news'
@@ -321,6 +341,8 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/website/admissions-text'
     | '/website/fees'
+    | '/website/library'
+    | '/website/main-library'
     | '/website/main-pages'
     | '/website/main-site'
     | '/website/news'
@@ -351,6 +373,8 @@ export interface FileRouteTypes {
     | '/_app/settings/users'
     | '/_app/website/admissions-text'
     | '/_app/website/fees'
+    | '/_app/website/library'
+    | '/_app/website/main-library'
     | '/_app/website/main-pages'
     | '/_app/website/main-site'
     | '/_app/website/news'
@@ -514,6 +538,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWebsiteFeesRouteImport
       parentRoute: typeof AppWebsiteRoute
     }
+    '/_app/website/library': {
+      id: '/_app/website/library'
+      path: '/library'
+      fullPath: '/website/library'
+      preLoaderRoute: typeof AppWebsiteLibraryRouteImport
+      parentRoute: typeof AppWebsiteRoute
+    }
+    '/_app/website/main-library': {
+      id: '/_app/website/main-library'
+      path: '/main-library'
+      fullPath: '/website/main-library'
+      preLoaderRoute: typeof AppWebsiteMainLibraryRouteImport
+      parentRoute: typeof AppWebsiteRoute
+    }
     '/_app/website/main-pages': {
       id: '/_app/website/main-pages'
       path: '/main-pages'
@@ -604,6 +642,8 @@ const AppProvidersRouteWithChildren = AppProvidersRoute._addFileChildren(
 interface AppWebsiteRouteChildren {
   AppWebsiteAdmissionsTextRoute: typeof AppWebsiteAdmissionsTextRoute
   AppWebsiteFeesRoute: typeof AppWebsiteFeesRoute
+  AppWebsiteLibraryRoute: typeof AppWebsiteLibraryRoute
+  AppWebsiteMainLibraryRoute: typeof AppWebsiteMainLibraryRoute
   AppWebsiteMainPagesRoute: typeof AppWebsiteMainPagesRoute
   AppWebsiteMainSiteRoute: typeof AppWebsiteMainSiteRoute
   AppWebsiteNewsRoute: typeof AppWebsiteNewsRoute
@@ -616,6 +656,8 @@ interface AppWebsiteRouteChildren {
 const AppWebsiteRouteChildren: AppWebsiteRouteChildren = {
   AppWebsiteAdmissionsTextRoute: AppWebsiteAdmissionsTextRoute,
   AppWebsiteFeesRoute: AppWebsiteFeesRoute,
+  AppWebsiteLibraryRoute: AppWebsiteLibraryRoute,
+  AppWebsiteMainLibraryRoute: AppWebsiteMainLibraryRoute,
   AppWebsiteMainPagesRoute: AppWebsiteMainPagesRoute,
   AppWebsiteMainSiteRoute: AppWebsiteMainSiteRoute,
   AppWebsiteNewsRoute: AppWebsiteNewsRoute,

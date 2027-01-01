@@ -42,7 +42,7 @@ Two apps share one PostgreSQL database, all on your own server:
 | --- | --- |
 | Database | PostgreSQL 17; tables in `packages/core/src/db/schema.ts`, migrations in `packages/core/migrations/` |
 | Logins | Better Auth, in the portal only (staff accounts; no self sign-up) |
-| Photos | Files in the `uploads` volume: the portal uploads them, the website serves published ones at `/media/...` |
+| Photos | Files in the `uploads` volume: the portal uploads them into each site's photo library, the website serves the ones published content uses at `/media/...` |
 | HTTPS | Traefik on the VPS (see `deploy/vps/`), or Caddy elsewhere |
 | Backups | A nightly database dump into `./backups`, kept 30 days; and, once set up, an encrypted nightly copy of the database and photos outside the server (`deploy/offsite-backup/`) |
 

@@ -20,8 +20,6 @@ import type { SiteSections } from "./site-sections";
 export const PREVIEW_READY = "juviki-preview-ready";
 /** Portal to website: show this instead of the published content. */
 export const PREVIEW_CONTENT = "juviki-preview-content";
-/** Stands for the photo that travels with the message, which visitors can't load yet. */
-export const PREVIEW_PHOTO = "preview:photo";
 
 export type PreviewContent = (
   { site: "group"; content: GroupContent } | { site: SchoolSlug; content: SchoolContent }
@@ -33,7 +31,8 @@ export type PreviewContent = (
 export interface PreviewMessage {
   type: typeof PREVIEW_CONTENT;
   preview: PreviewContent;
-  photo: Blob | null;
+  /** Photos in the content that visitors can't load yet, by their address. */
+  photos: Record<string, Blob>;
 }
 
 export type PreviewEdit =

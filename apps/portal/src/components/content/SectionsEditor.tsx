@@ -75,6 +75,7 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
       const { problem } = await action();
       await queryClient.invalidateQueries({ queryKey: ["staff", "site", scope] });
       await queryClient.invalidateQueries({ queryKey: ["staff", "cms"] });
+      await queryClient.invalidateQueries({ queryKey: ["staff", "library"] });
       if (problem) {
         toast.error(tr(SAVE_PROBLEMS[problem]), { duration: 12_000 });
         return false;
@@ -168,11 +169,11 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
     try {
       if (scope === "group") {
         const pages = await queryClient.fetchQuery(sitePagesQuery("group"));
-        setPreview(groupPreview({ sections, pages }, key, content, note));
+        setPreview(await groupPreview({ sections, pages }, key, content, note));
         return;
       }
       const all = await queryClient.fetchQuery(cmsContentQuery(scope));
-      setPreview(sectionPreview(scope, all, page, { kind: "section", key, content }, note));
+      setPreview(await sectionPreview(scope, all, page, { kind: "section", key, content }, note));
     } catch (error) {
       console.error(error);
       toast.error(tr(PREVIEW_FAILED));

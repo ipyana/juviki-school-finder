@@ -1,7 +1,7 @@
 /*
  * Draws a form for any website section from its field list (see
  * @juviki/core/site-content/fields). Text comes in English and Swahili pairs; lists can be
- * added to, reordered and trimmed; pictures are uploaded on the spot.
+ * added to, reordered and trimmed; pictures come from the photo library.
  */
 import {
   emptyObject,
@@ -21,7 +21,6 @@ import {
   FlaskConical,
   Globe,
   HeartHandshake,
-  ImageIcon,
   Music,
   Palette,
   Plus,
@@ -29,22 +28,21 @@ import {
   Sprout,
   Trash2,
   Trophy,
-  Upload,
   Users,
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
-import { useRef, useState } from "react";
-import { toast } from "sonner";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useLang } from "@/lib/i18n";
-import { uploadSiteAsset } from "@/lib/portal.functions";
 import { sitePagesQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+
+import { PhotoField } from "./PhotoPicker";
 
 export type SiteScopeValue = "riverside" | "juviki" | "group";
 
@@ -266,8 +264,7 @@ function FieldEditor({
         <div className="space-y-1.5">
           <p className="text-sm font-medium">{label}</p>
           {help}
-          <ImagePicker
-            id={id}
+          <PhotoField
             scope={scope}
             src={asString(value)}
             onChange={onChange}
@@ -282,13 +279,12 @@ function FieldEditor({
       return (
         <div className="space-y-2">
           <p className="text-sm font-medium">{label}</p>
-          <ImagePicker
-            id={id}
+          <PhotoField
             scope={scope}
             src={src}
             emptyLabel={tr({
-              en: "A drawing shows until you upload a photo.",
-              sw: "Mchoro unaonekana mpaka upakie picha.",
+              en: "A drawing shows until you choose a photo.",
+              sw: "Mchoro unaonekana mpaka uchague picha.",
             })}
             onChange={(url) => onChange({ kind: "photo", src: url, alt })}
             onRemove={
@@ -473,101 +469,6 @@ function ParagraphsEditor({
             />
           </div>
         ))}
-      </div>
-    </div>
-  );
-}
-
-function ImagePicker({
-  id,
-  scope,
-  src,
-  onChange,
-  onRemove,
-  emptyLabel,
-}: {
-  id: string;
-  scope: SiteScopeValue;
-  src: string;
-  onChange: (url: string) => void;
-  onRemove?: (() => void) | undefined;
-  emptyLabel?: string;
-}) {
-  const { tr } = useLang();
-  const input = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function upload(file: File) {
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error(
-        tr({ en: "The picture must be 5 MB or smaller.", sw: "Picha lazima iwe MB 5 au chini." }),
-      );
-      return;
-    }
-    setBusy(true);
-    const body = new FormData();
-    body.set("scope", scope);
-    body.set("file", file);
-    try {
-      const { url } = await uploadSiteAsset({ data: body });
-      onChange(url);
-    } catch (error) {
-      console.error(error);
-      toast.error(
-        tr({ en: "Upload a JPEG, PNG or WebP picture.", sw: "Pakia picha ya JPEG, PNG au WebP." }),
-      );
-    }
-    setBusy(false);
-  }
-
-  return (
-    <div className="flex items-center gap-3">
-      <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-secondary">
-        {src.startsWith("/media/") ? (
-          <img src={src} alt="" className="size-full object-cover" />
-        ) : src.startsWith("builtin:") ? (
-          <span className="px-1 text-center text-[10px] leading-tight text-muted-foreground">
-            {tr({ en: "Built-in photo", sw: "Picha ya awali" })}
-          </span>
-        ) : (
-          <ImageIcon className="size-6 text-muted-foreground" aria-hidden="true" />
-        )}
-      </div>
-      <div className="space-y-1.5">
-        {!src && emptyLabel ? <p className="text-xs text-muted-foreground">{emptyLabel}</p> : null}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => input.current?.click()}
-          >
-            <Upload aria-hidden="true" />
-            {busy
-              ? tr({ en: "Uploading…", sw: "Inapakia…" })
-              : src
-                ? tr({ en: "Replace", sw: "Badilisha" })
-                : tr({ en: "Upload", sw: "Pakia" })}
-          </Button>
-          {onRemove && src ? (
-            <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
-              {tr({ en: "Remove", sw: "Ondoa" })}
-            </Button>
-          ) : null}
-        </div>
-        <input
-          ref={input}
-          id={id}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className="sr-only"
-          onChange={(e) => {
-            const file = e.currentTarget.files?.[0];
-            e.currentTarget.value = "";
-            if (file) void upload(file);
-          }}
-        />
       </div>
     </div>
   );

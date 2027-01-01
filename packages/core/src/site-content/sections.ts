@@ -457,7 +457,7 @@ export const SITE_SECTIONS: SectionDef[] = [
     "home.gallery",
     "home",
     t("Photo gallery", "Picha"),
-    t("The photos come from Website › Photos.", "Picha hutoka Tovuti › Picha."),
+    t("The photos come from Website › Gallery.", "Picha hutoka Tovuti › Matunzio ya picha."),
     [headingGroup("galleryHeading")],
   ),
   s(

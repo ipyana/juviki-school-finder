@@ -85,3 +85,27 @@ export interface GroupContent {
 export function mediaUrl(storagePath: string): string {
   return `/media/${storagePath.split("/").map(encodeURIComponent).join("/")}`;
 }
+
+/** The library photo an address made by `mediaUrl` points at, or null for anything else. */
+export function mediaPath(url: string): string | null {
+  if (!url.startsWith("/media/")) return null;
+  try {
+    return url.slice("/media/".length).split("/").map(decodeURIComponent).join("/");
+  } catch {
+    return null;
+  }
+}
+
+/** The addresses of every uploaded photo in some content, however deep. */
+export function mediaUrlsIn(value: unknown): string[] {
+  const found = new Set<string>();
+  const look = (v: unknown) => {
+    if (typeof v === "string") {
+      if (v.startsWith("/media/")) found.add(v);
+    } else if (v && typeof v === "object") {
+      Object.values(v).forEach(look);
+    }
+  };
+  look(value);
+  return [...found];
+}

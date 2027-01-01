@@ -5,6 +5,7 @@ import type { SchoolSlug } from "@juviki/core/schools";
 import {
   getCmsContent,
   getDashboard,
+  getLibrary,
   getSitePages,
   getStaffSession,
   listApplications,
@@ -39,6 +40,13 @@ export const sitePagesQuery = (scope: SchoolSlug | "group") =>
   queryOptions({
     queryKey: ["staff", "cms", scope, "pages"],
     queryFn: () => getSitePages({ data: { scope } }),
+  });
+
+/** One site's photo library. Every save refreshes it, since it lists where photos are used. */
+export const libraryQuery = (scope: SchoolSlug | "group") =>
+  queryOptions({
+    queryKey: ["staff", "library", scope],
+    queryFn: () => getLibrary({ data: { scope } }),
   });
 
 export const dashboardQuery = queryOptions({

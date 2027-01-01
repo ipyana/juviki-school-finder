@@ -1,10 +1,9 @@
-import { PHOTO_MIME_TYPES, photoValidationError } from "@juviki/core/cms-validation";
 import type { StaffItem } from "@juviki/core/cms-types";
 import { createFileRoute } from "@tanstack/react-router";
 import { Plus, Trash2, UserRound, Users } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
-import { toast } from "sonner";
+import { useState, type FormEvent } from "react";
 
+import { PhotoField } from "@/components/content/PhotoPicker";
 import { PreviewDialog } from "@/components/content/PreviewDialog";
 import { EmptyState } from "@/components/data/EmptyState";
 import { DraftBadge, DraftNotice } from "@/components/data/drafts";
@@ -13,8 +12,6 @@ import { PageHeader } from "@/components/data/PageHeader";
 import { SidePanel } from "@/components/data/SidePanel";
 import { StatusBadge } from "@/components/data/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -25,6 +22,7 @@ import {
 } from "@/components/ui/table";
 import { publishLabel, useDrafts, withDrafts, type DraftRow } from "@/lib/drafts";
 import { useLang } from "@/lib/i18n";
+import { thumbnail } from "@/lib/library";
 import { deleteStaff, saveStaff, type DraftInfo } from "@/lib/portal.functions";
 import { discard, savedMessage, useCms, useCmsAction } from "@/lib/use-cms";
 import { NEW_ITEM_ID, useItemPreview } from "@/lib/use-preview";
@@ -46,29 +44,20 @@ type StaffForm = {
   draft: DraftInfo | null;
   /** On the website (or hidden) already, not just a draft. */
   live: boolean;
+  /** A library photo, or null for none. */
   photo_url: string | null;
-  file: File | null;
-  remove_photo: boolean;
 };
 
-function Avatar({
-  url,
-  name,
-  size = "size-9",
-}: {
-  url: string | null;
-  name: string;
-  size?: string;
-}) {
+function Avatar({ url, name }: { url: string | null; name: string }) {
   return url ? (
     <img
-      src={url}
+      src={thumbnail(url)}
       alt=""
-      className={`${size} shrink-0 rounded-full border border-border object-cover`}
+      className="size-9 shrink-0 rounded-full border border-border object-cover"
     />
   ) : (
     <span
-      className={`${size} flex shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground`}
+      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground"
       aria-hidden="true"
       title={name}
     >
@@ -98,71 +87,53 @@ function StaffPage() {
     draft: null,
     live: false,
     photo_url: null,
-    file: null,
-    remove_photo: false,
   });
 
   const open = ({ edit: p, draft, live }: DraftRow<StaffItem>) =>
     setForm({
       ...p,
-      photo_url: draft?.photo_url ?? p.photo_url ?? null,
+      // A draft without a photo either took it away or, if older, left it as it was.
+      photo_url:
+        draft?.data["remove_photo"] === true ? null : (draft?.photo_url ?? p.photo_url ?? null),
       sort_order: String(p.sort_order),
-      file: null,
-      remove_photo: draft?.data["remove_photo"] === true,
       draft,
       live,
     });
 
   async function previewForm() {
     if (!form) return;
-    const { draft: _draft, live: _live, file, remove_photo, ...values } = form;
-    await showPreview(
-      {
-        kind: "staff",
-        item: {
-          ...values,
-          id: form.id ?? NEW_ITEM_ID,
-          photo_url: remove_photo ? null : form.photo_url,
-          sort_order: Number(form.sort_order) || 0,
-        },
+    const { draft: _draft, live: _live, ...values } = form;
+    await showPreview({
+      kind: "staff",
+      item: {
+        ...values,
+        id: form.id ?? NEW_ITEM_ID,
+        sort_order: Number(form.sort_order) || 0,
       },
-      file,
-    );
+    });
   }
 
   async function save(asDraft: boolean) {
     if (!form) return;
-    if (form.file) {
-      const invalid = photoValidationError(form.file);
-      if (invalid) {
-        toast.error(
-          invalid === "type"
-            ? tr({
-                en: "Choose a JPEG, PNG or WebP image.",
-                sw: "Chagua picha ya JPEG, PNG au WebP.",
-              })
-            : tr({
-                en: "The photo must be 5 MB or smaller.",
-                sw: "Picha lazima iwe MB 5 au chini.",
-              }),
-        );
-        return;
-      }
-    }
-    const body = new FormData();
-    body.set("school", school);
-    body.set("id", form.id ?? "");
-    for (const k of ["name", "role_en", "role_sw", "bio_en", "bio_sw", "sort_order"] as const) {
-      body.set(k, form[k]);
-    }
-    body.set("is_published", String(form.is_published));
-    body.set("as_draft", String(asDraft));
-    body.set("draft_revision", form.draft?.revision ?? "");
-    body.set("remove_photo", String(form.remove_photo));
-    if (form.file) body.set("file", form.file);
     setSaving(true);
     const ok = await run(
-      () => saveStaff({ data: body }),
+      () =>
+        saveStaff({
+          data: {
+            school,
+            id: form.id,
+            as_draft: asDraft,
+            draft_revision: form.draft?.revision ?? null,
+            name: form.name,
+            role_en: form.role_en,
+            role_sw: form.role_sw,
+            bio_en: form.bio_en,
+            bio_sw: form.bio_sw,
+            sort_order: Math.trunc(Number(form.sort_order)) || 0,
+            is_published: form.is_published,
+            photo_url: form.photo_url,
+          },
+        }),
       savedMessage(asDraft, { en: "Staff profile saved.", sw: "Wasifu umehifadhiwa." }),
       { en: "The profile could not be saved.", sw: "Wasifu umeshindikana kuhifadhiwa." },
     );
@@ -195,8 +166,6 @@ function StaffPage() {
       <Plus aria-hidden="true" /> {tr({ en: "Add staff member", sw: "Ongeza mfanyakazi" })}
     </Button>
   );
-  const filePreview = useFilePreview(form?.file ?? null);
-  const shownPhoto = form && !form.remove_photo ? (filePreview ?? form.photo_url) : null;
 
   return (
     <div>
@@ -304,35 +273,17 @@ function StaffPage() {
                 busy={saving}
               />
             ) : null}
-            <div className="flex items-center gap-4">
-              <Avatar url={shownPhoto} name={form.name} size="size-20" />
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <Label htmlFor="staff-photo">
-                  {tr({ en: "Photo (optional)", sw: "Picha (si lazima)" })}
-                </Label>
-                <Input
-                  id="staff-photo"
-                  type="file"
-                  accept={PHOTO_MIME_TYPES.join(",")}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      file: e.currentTarget.files?.[0] ?? null,
-                      remove_photo: false,
-                    })
-                  }
-                />
-                {form.photo_url && !form.file ? (
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={form.remove_photo}
-                      onChange={(e) => setForm({ ...form, remove_photo: e.currentTarget.checked })}
-                    />
-                    {tr({ en: "Remove photo", sw: "Ondoa picha" })}
-                  </label>
-                ) : null}
-              </div>
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium">
+                {tr({ en: "Photo (optional)", sw: "Picha (si lazima)" })}
+              </p>
+              <PhotoField
+                scope={school}
+                src={form.photo_url ?? ""}
+                onChange={(photo_url) => setForm({ ...form, photo_url })}
+                onRemove={() => setForm({ ...form, photo_url: null })}
+                round
+              />
             </div>
             <Field
               id="staff-name"
@@ -396,19 +347,4 @@ function StaffPage() {
       <PreviewDialog preview={preview} onClose={closePreview} />
     </div>
   );
-}
-
-/** A temporary address for showing a chosen file before it is uploaded. */
-function useFilePreview(file: File | null) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!file) {
-      setUrl(null);
-      return;
-    }
-    const next = URL.createObjectURL(file);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [file]);
-  return url;
 }

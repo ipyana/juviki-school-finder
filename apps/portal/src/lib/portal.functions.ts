@@ -11,7 +11,7 @@ import type { JsonValue } from "@juviki/core/site-content/fields";
 import { extraPageId } from "@juviki/core/site-content/links";
 import type { ExtraPage } from "@juviki/core/site-content/pages";
 import type { SiteSections } from "@juviki/core/site-sections";
-import { PHOTO_MAX_BYTES, photoValidationError, sniffImageType } from "@juviki/core/cms-validation";
+import { PHOTO_MAX_BYTES, sniffImageType } from "@juviki/core/cms-validation";
 import { SCHOOL_SLUGS } from "@juviki/core/schools";
 
 const ALL_SCHOOLS = [...SCHOOL_SLUGS];
@@ -64,12 +64,15 @@ async function requireContentAccess(school: string) {
  * someone else changed the draft first, or the item is gone.
  */
 async function saving(run: (drafts: typeof import("@/server/drafts.server")) => Promise<void>) {
-  const drafts = await import("@/server/drafts.server");
+  const [drafts, { SaveProblem }] = await Promise.all([
+    import("@/server/drafts.server"),
+    import("@/server/items.server"),
+  ]);
   try {
     await run(drafts);
     return { ok: true as const, problem: null };
   } catch (error) {
-    if (error instanceof drafts.SaveProblem) return { ok: false as const, problem: error.code };
+    if (error instanceof SaveProblem) return { ok: false as const, problem: error.code };
     throw error;
   }
 }
@@ -276,6 +279,9 @@ export const deleteFee = createServerFn({ method: "POST" })
     return saving((d) => d.deleteItem(user, { kind: "fee", ...data }));
   });
 
+/** The address of a photo in the library. */
+const photoUrl = z.string().startsWith("/media/").max(300);
+
 const photoFields = z.object({
   caption_en: text(200),
   caption_sw: text(200),
@@ -283,15 +289,16 @@ const photoFields = z.object({
   is_published: z.boolean(),
 });
 
-const photoRow = (data: z.infer<typeof photoFields>) => ({
-  captionEn: data.caption_en,
-  captionSw: data.caption_sw,
-  sortOrder: data.sort_order,
-  isPublished: data.is_published,
-});
-
-export const savePhotoDetails = createServerFn({ method: "POST" })
-  .validator(schoolInput.extend({ id: z.uuid(), ...savingAs, ...photoFields.shape }))
+/** Creates or changes a gallery photo; `url` is the library photo it shows. */
+export const savePhoto = createServerFn({ method: "POST" })
+  .validator(
+    schoolInput.extend({
+      id: z.uuid().nullable(),
+      url: photoUrl,
+      ...savingAs,
+      ...photoFields.shape,
+    }),
+  )
   .handler(async ({ data }) => {
     const { user } = await requireContentAccess(data.school);
     return saving((d) =>
@@ -302,55 +309,13 @@ export const savePhotoDetails = createServerFn({ method: "POST" })
         seen: data.draft_revision,
         asDraft: data.as_draft,
         data: photoFields.parse(data),
-        row: photoRow(data),
-      }),
-    );
-  });
-
-const EXTENSIONS: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-
-/** Uploads a new gallery photo. Form data: school, file, captions, order, visibility, as_draft. */
-export const uploadPhoto = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
-    if (!(input instanceof FormData)) throw new Error("Expected form data");
-    const file = input.get("file");
-    if (!(file instanceof File)) throw new Error("No photo was sent");
-    if (file.size > PHOTO_MAX_BYTES || photoValidationError(file)) {
-      throw new Error("Photo must be JPEG, PNG or WebP and at most 5 MB");
-    }
-    const fields = schoolInput.extend({ as_draft: z.boolean(), ...photoFields.shape }).parse({
-      school: input.get("school"),
-      caption_en: input.get("caption_en") ?? "",
-      caption_sw: input.get("caption_sw") ?? "",
-      sort_order: Number(input.get("sort_order") ?? 0) || 0,
-      is_published: input.get("is_published") === "true",
-      as_draft: input.get("as_draft") === "true",
-    });
-    return { ...fields, file };
-  })
-  .handler(async ({ data }) => {
-    const { user } = await requireContentAccess(data.school);
-    const { saveUpload } = await import("@juviki/core/storage.server");
-    const bytes = new Uint8Array(await data.file.arrayBuffer());
-    // Trust the file's contents, not the type the browser reported.
-    const contentType = sniffImageType(bytes);
-    if (!contentType) throw new Error("Photo must be JPEG, PNG or WebP and at most 5 MB");
-    const path = `${data.school}/${crypto.randomUUID()}.${EXTENSIONS[contentType]}`;
-    await saveUpload(path, bytes);
-    return saving((d) =>
-      d.saveItem(user, {
-        kind: "photo",
-        school: data.school,
-        id: null,
-        seen: null,
-        asDraft: data.as_draft,
-        data: photoFields.parse(data),
-        row: photoRow(data),
-        photo: { path, contentType },
+        row: {
+          captionEn: data.caption_en,
+          captionSw: data.caption_sw,
+          sortOrder: data.sort_order,
+          isPublished: data.is_published,
+        },
+        photoUrl: data.url,
       }),
     );
   });
@@ -583,33 +548,78 @@ export const deleteSitePage = createServerFn({ method: "POST" })
     return saving((d) => d.deleteItem(user, { kind: "page", school: data.scope, id: data.id }));
   });
 
-/** Uploads a picture for a website section and returns its address. Form data: scope, file. */
-export const uploadSiteAsset = createServerFn({ method: "POST" })
+/* ---------- The photo library ---------- */
+
+/** Every photo uploaded to one site, newest first, with where each is used. */
+export const getLibrary = createServerFn({ method: "GET" })
+  .validator(scopeInput)
+  .handler(async ({ data }) => {
+    await requireContentAccess(data.scope);
+    const { listLibrary } = await import("@/server/photos.server");
+    return listLibrary(data.scope);
+  });
+
+export type LibraryPhoto = Awaited<ReturnType<typeof getLibrary>>[number];
+
+const EXTENSIONS = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
+
+const PHOTO_NAME_MAX = 120;
+
+/** Uploads a photo to a site's library and returns its address. Form data: scope, file. */
+export const uploadLibraryPhoto = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     if (!(input instanceof FormData)) throw new Error("Expected form data");
     const file = input.get("file");
-    if (!(file instanceof File)) throw new Error("No picture was sent");
-    if (file.size > PHOTO_MAX_BYTES) throw new Error("Pictures must be at most 5 MB");
+    if (!(file instanceof File)) throw new Error("No photo was sent");
+    if (file.size > PHOTO_MAX_BYTES) throw new Error("Photos must be at most 5 MB");
     return { scope: siteScopeSchema.parse(input.get("scope")), file };
   })
   .handler(async ({ data }) => {
-    const s = await requireContentAccess(data.scope);
+    const { user } = await requireContentAccess(data.scope);
     const bytes = new Uint8Array(await data.file.arrayBuffer());
+    // Trust the file's contents, not the type the browser reported.
     const contentType = sniffImageType(bytes);
-    if (!contentType) throw new Error("Pictures must be JPEG, PNG or WebP");
-    const { saveUpload, removeUpload } = await import("@juviki/core/storage.server");
-    const { mediaUrl } = await import("@juviki/core/cms-types");
-    const storagePath = `${data.scope}/site/${crypto.randomUUID()}.${EXTENSIONS[contentType]}`;
-    await saveUpload(storagePath, bytes);
-    try {
-      await s.db
-        .insert(s.schema.siteAssets)
-        .values({ school: data.scope, storagePath, contentType, uploadedBy: s.user.id });
-    } catch (error) {
-      await removeUpload(storagePath);
-      throw error;
-    }
-    return { url: mediaUrl(storagePath) };
+    if (!contentType) throw new Error("Photos must be JPEG, PNG or WebP");
+    const { addPhoto } = await import("@/server/photos.server");
+    const url = await addPhoto(user, {
+      school: data.scope,
+      name: data.file.name
+        .replace(/\.[a-z0-9]+$/i, "")
+        .trim()
+        .slice(0, PHOTO_NAME_MAX),
+      bytes,
+      contentType,
+      extension: EXTENSIONS[contentType],
+    });
+    return { url };
+  });
+
+const libraryPhotoInput = scopeInput.extend({ id: z.uuid() });
+
+export const renameLibraryPhoto = createServerFn({ method: "POST" })
+  .validator(libraryPhotoInput.extend({ name: text(PHOTO_NAME_MAX) }))
+  .handler(async ({ data }) => {
+    const { user } = await requireContentAccess(data.scope);
+    const { renamePhoto } = await import("@/server/photos.server");
+    return saving(() => renamePhoto(user, { school: data.scope, id: data.id, name: data.name }));
+  });
+
+/** Takes a photo out of the library; refused while the website or a draft uses it. */
+export const removeLibraryPhoto = createServerFn({ method: "POST" })
+  .validator(libraryPhotoInput)
+  .handler(async ({ data }) => {
+    const { user } = await requireContentAccess(data.scope);
+    const { removePhoto } = await import("@/server/photos.server");
+    return saving(() => removePhoto(user, { school: data.scope, id: data.id }));
+  });
+
+/** Those of some photos visitors can't load yet; a preview carries them to the page itself. */
+export const getHiddenPhotos = createServerFn({ method: "POST" })
+  .validator(scopeInput.extend({ urls: z.array(photoUrl).max(200) }))
+  .handler(async ({ data }) => {
+    await requireContentAccess(data.scope);
+    const { hiddenPhotos } = await import("@/server/photos.server");
+    return hiddenPhotos(data.urls);
   });
 
 /* ---------- Staff profiles ---------- */
@@ -622,56 +632,22 @@ const staffFields = z.object({
   bio_sw: text(1500),
   sort_order: z.number().int(),
   is_published: z.boolean(),
-  remove_photo: z.boolean(),
 });
 
 const staffInput = schoolInput
-  .extend({ id: z.uuid().nullable(), ...savingAs, ...staffFields.shape })
+  .extend({
+    id: z.uuid().nullable(),
+    photo_url: photoUrl.nullable(),
+    ...savingAs,
+    ...staffFields.shape,
+  })
   .refine(needs("name", "role_en", "role_sw"), "Something is missing");
 
-/**
- * Creates or updates a staff profile. Sent as form data so a photo can come with it: `file`
- * replaces the photo, `remove_photo` takes it away.
- */
+/** Creates or updates a staff profile; `photo_url` is a library photo, or null for none. */
 export const saveStaff = createServerFn({ method: "POST" })
-  .validator((input: unknown) => {
-    if (!(input instanceof FormData)) throw new Error("Expected form data");
-    const file = input.get("file");
-    const photo = file instanceof File && file.size > 0 ? file : null;
-    if (photo && (photo.size > PHOTO_MAX_BYTES || photoValidationError(photo))) {
-      throw new Error("Photo must be JPEG, PNG or WebP and at most 5 MB");
-    }
-    const str = (k: string) => String(input.get(k) ?? "");
-    const fields = staffInput.parse({
-      school: str("school"),
-      id: str("id") || null,
-      as_draft: str("as_draft") === "true",
-      draft_revision: str("draft_revision") || null,
-      name: str("name"),
-      role_en: str("role_en"),
-      role_sw: str("role_sw"),
-      bio_en: str("bio_en"),
-      bio_sw: str("bio_sw"),
-      sort_order: Number(str("sort_order")) || 0,
-      is_published: str("is_published") === "true",
-      remove_photo: !photo && str("remove_photo") === "true",
-    });
-    return { ...fields, photo };
-  })
+  .validator(staffInput)
   .handler(async ({ data }) => {
     const { user } = await requireContentAccess(data.school);
-    let photo: { path: string; contentType: string } | null | undefined;
-    if (data.photo) {
-      const { saveUpload } = await import("@juviki/core/storage.server");
-      const bytes = new Uint8Array(await data.photo.arrayBuffer());
-      const contentType = sniffImageType(bytes);
-      if (!contentType) throw new Error("Photo must be JPEG, PNG or WebP and at most 5 MB");
-      const path = `${data.school}/staff/${crypto.randomUUID()}.${EXTENSIONS[contentType]}`;
-      await saveUpload(path, bytes);
-      photo = { path, contentType };
-    } else if (data.remove_photo) {
-      photo = null;
-    }
     return saving((d) =>
       d.saveItem(user, {
         kind: "staff",
@@ -679,7 +655,8 @@ export const saveStaff = createServerFn({ method: "POST" })
         id: data.id,
         seen: data.draft_revision,
         asDraft: data.as_draft,
-        data: staffFields.parse(data),
+        // A draft without a photo means "no photo", not "the photo is unchanged".
+        data: { ...staffFields.parse(data), remove_photo: data.photo_url === null },
         row: {
           name: data.name,
           roleEn: data.role_en,
@@ -689,7 +666,7 @@ export const saveStaff = createServerFn({ method: "POST" })
           sortOrder: data.sort_order,
           isPublished: data.is_published,
         },
-        photo,
+        photoUrl: data.photo_url,
       }),
     );
   });

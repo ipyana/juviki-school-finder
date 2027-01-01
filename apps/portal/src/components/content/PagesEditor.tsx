@@ -218,7 +218,7 @@ export function PagesEditor({ scope, description }: { scope: SiteScopeValue; des
         scope === "group"
           ? { site: scope, content: { sections, pages } }
           : { site: scope, content: await queryClient.fetchQuery(cmsContentQuery(scope)) };
-      setPreview(pagePreview(all, page, note));
+      setPreview(await pagePreview(all, page, note));
     } catch (error) {
       console.error(error);
       toast.error(tr(PREVIEW_FAILED));

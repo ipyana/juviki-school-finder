@@ -337,8 +337,10 @@ export const siteSections = pgTable(
 );
 
 /**
- * Pictures uploaded for website sections (hero slides, programmes, logos, director's photo…).
- * Always public: they are only used on the public sites.
+ * The photo library: every photo uploaded in the portal, for any use, once. Sections, extra pages,
+ * versions and drafts hold its address ("/media/..."); the gallery, staff profiles and drafts of
+ * them point at `storagePath`. Visitors can load only the photos published content uses
+ * (`livePhotoUses` in content.server.ts).
  */
 export const siteAssets = pgTable(
   "site_assets",
@@ -348,6 +350,10 @@ export const siteAssets = pgTable(
     school: text("school").notNull(),
     storagePath: text("storage_path").notNull().unique(),
     contentType: text("content_type").notNull(),
+    /** What staff call it, to find it again; starts as the file's name. */
+    name: text("name").notNull().default(""),
+    /** Taken out of the library, but kept because an earlier version of something shows it. */
+    removedAt: timestamp("removed_at", { withTimezone: true }),
     uploadedBy: text("uploaded_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
@@ -400,8 +406,10 @@ export const galleryPhotos = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     school: schoolColumn(),
-    /** Path inside the upload folder, e.g. "riverside/<uuid>-sports-day.jpg". */
-    storagePath: text("storage_path").notNull().unique(),
+    /** A photo in the library, e.g. "riverside/<uuid>-sports-day.jpg". */
+    storagePath: text("storage_path")
+      .notNull()
+      .references(() => siteAssets.storagePath),
     contentType: text("content_type").notNull().default("image/jpeg"),
     captionEn: text("caption_en").notNull().default(""),
     captionSw: text("caption_sw").notNull().default(""),
@@ -423,8 +431,8 @@ export const staffProfiles = pgTable(
     roleSw: text("role_sw").notNull(),
     bioEn: text("bio_en").notNull().default(""),
     bioSw: text("bio_sw").notNull().default(""),
-    /** Path inside the upload folder, e.g. "riverside/staff/<uuid>.jpg"; null for no photo. */
-    photoPath: text("photo_path").unique(),
+    /** A photo in the library; null for no photo. */
+    photoPath: text("photo_path").references(() => siteAssets.storagePath),
     photoContentType: text("photo_content_type"),
     sortOrder: integer("sort_order").notNull().default(0),
     isPublished: boolean("is_published").notNull().default(true),
@@ -475,8 +483,8 @@ export const contentDrafts = pgTable(
     key: text("key").notNull(),
     /** The editing form's values; may be incomplete. */
     data: jsonb("data").$type<{ [key: string]: JsonValue }>().notNull(),
-    /** A photo uploaded with the draft; not on the website yet. */
-    photoPath: text("photo_path").unique(),
+    /** The photo chosen for a gallery photo or staff profile. */
+    photoPath: text("photo_path").references(() => siteAssets.storagePath),
     photoContentType: text("photo_content_type"),
     /** Changes on every save, so nobody overwrites a draft they haven't seen. */
     revision: uuid("revision").notNull().defaultRandom(),

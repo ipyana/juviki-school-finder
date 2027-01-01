@@ -1,13 +1,9 @@
-import {
-  PREVIEW_CONTENT,
-  PREVIEW_PHOTO,
-  PREVIEW_READY,
-  type PreviewMessage,
-} from "@juviki/core/preview";
+import { PREVIEW_CONTENT, PREVIEW_READY, type PreviewMessage } from "@juviki/core/preview";
 import { PREVIEW_SLUG } from "@juviki/core/site-content/pages";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+import { resolveImages, setPreviewPhotos } from "@/content/images";
 import {
   publicGroupContentQuery,
   publicPageQuery,
@@ -42,21 +38,25 @@ export function PreviewBridge() {
   useEffect(() => {
     if (window.parent === window) return;
     const portal = new URL(currentPortalUrl()).origin;
-    let photoUrl: string | null = null;
+    let photoUrls: Record<string, string> = {};
+    const forgetPhotos = () => Object.values(photoUrls).forEach((url) => URL.revokeObjectURL(url));
 
     const show = (event: MessageEvent<PreviewMessage>) => {
       if (event.origin !== portal || event.source !== window.parent) return;
       if (event.data?.type !== PREVIEW_CONTENT) return;
-      const { preview, photo } = event.data;
-      if (photoUrl) URL.revokeObjectURL(photoUrl);
-      photoUrl = photo ? URL.createObjectURL(photo) : null;
+      const { preview, photos } = event.data;
+      forgetPhotos();
+      photoUrls = Object.fromEntries(
+        Object.entries(photos).map(([url, photo]) => [url, URL.createObjectURL(photo)]),
+      );
+      setPreviewPhotos(photoUrls);
 
       // Keep the draft on screen: never replace it with the published content while previewing.
       const keep = { staleTime: Infinity, gcTime: Infinity };
       if (preview.page) {
         const { queryKey } = publicPageQuery(preview.site, PREVIEW_SLUG);
         queryClient.setQueryDefaults(queryKey, keep);
-        queryClient.setQueryData(queryKey, preview.page);
+        queryClient.setQueryData(queryKey, resolveImages(preview.page));
       }
       if (preview.site === "group") {
         const { queryKey } = publicGroupContentQuery;
@@ -69,12 +69,8 @@ export function PreviewBridge() {
       queryClient.setQueryDefaults(queryKey, keep);
       queryClient.setQueryData(queryKey, {
         ...content,
-        photos: content.photos.map((p) =>
-          p.url === PREVIEW_PHOTO ? { ...p, url: photoUrl ?? "" } : p,
-        ),
-        staff: content.staff.map((p) =>
-          p.photo_url === PREVIEW_PHOTO ? { ...p, photo_url: photoUrl } : p,
-        ),
+        photos: resolveImages(content.photos),
+        staff: resolveImages(content.staff),
       });
     };
 
@@ -85,7 +81,7 @@ export function PreviewBridge() {
     return () => {
       stopWaiting();
       window.removeEventListener("message", show);
-      if (photoUrl) URL.revokeObjectURL(photoUrl);
+      forgetPhotos();
     };
   }, [queryClient]);
 

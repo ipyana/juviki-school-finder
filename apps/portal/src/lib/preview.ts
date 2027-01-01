@@ -1,6 +1,5 @@
-import type { GroupContent, SchoolContent } from "@juviki/core/cms-types";
+import { mediaUrlsIn, type GroupContent, type SchoolContent } from "@juviki/core/cms-types";
 import {
-  PREVIEW_PHOTO,
   previewPages,
   previewSchoolContent,
   previewSections,
@@ -12,12 +11,14 @@ import { PREVIEW_SLUG, type ExtraPage } from "@juviki/core/site-content/pages";
 import type { SitePage, SiteSections } from "@juviki/core/site-sections";
 
 import type { Text } from "@/lib/i18n";
+import { getHiddenPhotos } from "@/lib/portal.functions";
 
 /** Everything the preview window needs: which page to open and what to show on it. */
 export interface Preview {
   url: string;
   content: PreviewContent;
-  photo: Blob | null;
+  /** The photos in it that the website doesn't serve yet, by their address. */
+  photos: Record<string, Blob>;
   /** Something about this preview that differs from what publishing would do. */
   note: Text | null;
 }
@@ -57,12 +58,12 @@ const ITEM_PAGES = {
   admissions: "/admissions",
 } as const;
 
-export function groupPreview(
+export async function groupPreview(
   all: GroupContent,
   key: string,
   content: SiteSections[string]["content"],
   note: Text | null,
-): Preview {
+): Promise<Preview> {
   return {
     url: pageUrl("group"),
     content: {
@@ -72,32 +73,32 @@ export function groupPreview(
         pages: previewPages(all.pages, null),
       },
     },
-    photo: null,
+    photos: await loadHiddenPhotos("group", content),
     note,
   };
 }
 
-export function sectionPreview(
+export async function sectionPreview(
   school: SchoolSlug,
   all: SchoolContent,
   page: SitePage,
   edit: Extract<PreviewEdit, { kind: "section" }>,
   note: Text | null,
-): Preview {
+): Promise<Preview> {
   return {
     url: pageUrl(school, SECTION_PAGES[page]),
     content: { site: school, content: previewSchoolContent(all, edit) },
-    photo: null,
+    photos: await loadHiddenPhotos(school, edit.content),
     note,
   };
 }
 
 /** An extra page being edited, on an address of its own: the page may not be published yet. */
-export function pagePreview(
+export async function pagePreview(
   all: { site: "group"; content: GroupContent } | { site: SchoolSlug; content: SchoolContent },
   page: ExtraPage,
   note: Text | null,
-): Preview {
+): Promise<Preview> {
   return {
     url: extraPageUrl(all.site, PREVIEW_SLUG),
     content:
@@ -112,17 +113,26 @@ export function pagePreview(
             content: previewSchoolContent(all.content, { kind: "page", item: page }),
             page,
           },
-    photo: null,
+    photos: await loadHiddenPhotos(all.site, page),
     note,
   };
 }
 
-/** The photo itself, since the website can't load one that isn't published. */
-async function loadPhoto(file: File | null, url: string | null): Promise<Blob | null> {
-  if (file) return file;
-  if (!url) return null;
-  const response = await fetch(url);
-  return response.ok ? response.blob() : null;
+/** Fetches the photos in some content that only the portal serves, because nothing published uses them. */
+async function loadHiddenPhotos(
+  scope: SchoolSlug | "group",
+  content: unknown,
+): Promise<Record<string, Blob>> {
+  const urls = mediaUrlsIn(content);
+  if (urls.length === 0) return {};
+  const hidden = await getHiddenPhotos({ data: { scope, urls } });
+  const loaded = await Promise.all(
+    hidden.map(async (url) => {
+      const response = await fetch(url);
+      return response.ok ? [[url, await response.blob()] as const] : [];
+    }),
+  );
+  return Object.fromEntries(loaded.flat());
 }
 
 /** Previews a news item, fee, photo, staff profile or the admissions text being edited. */
@@ -130,22 +140,12 @@ export async function itemPreview(
   school: SchoolSlug,
   all: SchoolContent,
   edit: ItemEdit,
-  file: File | null = null,
 ): Promise<Preview> {
-  let photo: Blob | null = null;
-  let shown = edit;
-  if (edit.kind === "photo") {
-    photo = await loadPhoto(file, edit.item.url);
-    shown = { ...edit, item: { ...edit.item, url: PREVIEW_PHOTO } };
-  } else if (edit.kind === "staff") {
-    photo = await loadPhoto(file, edit.item.photo_url);
-    shown = { ...edit, item: { ...edit.item, photo_url: photo ? PREVIEW_PHOTO : null } };
-  }
-  const content = previewSchoolContent(all, shown);
+  const content = previewSchoolContent(all, edit);
   return {
     url: pageUrl(school, ITEM_PAGES[edit.kind]),
     content: { site: school, content },
-    photo,
+    photos: await loadHiddenPhotos(school, edit.item),
     note: itemNote(edit, content),
   };
 }

@@ -5,19 +5,19 @@ so the default `--profile server` setup (Caddy + published Postgres port) is not
 
 ## One-time setup
 
-1. Clone the deployment branch into `/opt/juviki-school-finder`.
+1. Clone the repository (branch `main`) into `/opt/juviki-school-finder`.
 2. Create `/opt/juviki-school-finder/.env` (owner-only permissions) with:
 
    ```env
    POSTGRES_PASSWORD=<openssl rand -hex 32>
    BETTER_AUTH_SECRET=<openssl rand -base64 32>
-   BETTER_AUTH_URL=https://juvikischools.ac.tz
+   PORTAL_URL=https://portal.juvikischools.ac.tz
    TRUSTED_ORIGINS=
    ROOT_DOMAIN=juvikischools.ac.tz
    ```
 
 3. At Cloudflare DNS, add `A` records pointing at the VPS IP for:
-   `@`, `www`, `riverside`, `juviki`, `admin`, `apply` (DNS-only first so Traefik can
+   `@`, `www`, `riverside`, `juviki`, `portal`, `admin`, `apply` (DNS-only first so Traefik can
    complete the HTTP-01 challenge; if proxied later, use SSL/TLS **Full (strict)**).
 4. Install the Traefik route:
 
@@ -30,7 +30,7 @@ so the default `--profile server` setup (Caddy + published Postgres port) is not
    ```sh
    mkdir -p backups
    docker compose -f docker-compose.yml -f deploy/vps/docker-compose.vps.yml \
-     up -d --build db migrate site backup
+     up -d --build db migrate site portal backup
    ```
 
 6. Create the super admin account:
@@ -43,15 +43,41 @@ so the default `--profile server` setup (Caddy + published Postgres port) is not
 ## Updating
 
 ```sh
+cd /opt/juviki-school-finder
 git pull
 docker compose -f docker-compose.yml -f deploy/vps/docker-compose.vps.yml \
-  up -d --build db migrate site backup
+  up -d --build db migrate site portal backup
 ```
 
-Migrations run automatically before the site restarts.
+Migrations run automatically before the website and portal restart. `.env` is not in git, so
+`git pull` never touches it.
+
+## Moving the server from the old branch to `main` (once)
+
+The server was first set up from `claude/project-thread-5j09l6`. Switch it to `main` like this.
+Always check out `origin/main` fresh: an old local `main` may still track `.env` from the
+Lovable days, and switching to it would overwrite or delete the server's `.env`.
+
+```sh
+cd /opt/juviki-school-finder
+cp .env ~/juviki.env.backup            # safety copy, outside the repo
+git fetch origin
+git checkout -B main origin/main       # fresh main from GitHub, never a stale local one
+git branch --set-upstream-to=origin/main main
+diff -q .env ~/juviki.env.backup || cp ~/juviki.env.backup .env
+```
+
+Then add the portal settings:
+
+1. In `.env`, replace `BETTER_AUTH_URL=...` with `PORTAL_URL=https://portal.juvikischools.ac.tz`.
+2. Copy the new Traefik routes: `cp deploy/vps/traefik.yml /etc/traefik/dynamic/juviki.yml`
+3. Start everything, portal included (command under Updating).
+4. Open https://portal.juvikischools.ac.tz and sign in with your existing staff account.
+   The old staff page on the website now forwards there.
 
 ## Local smoke test on the VPS
 
 ```sh
 curl -sS -o /dev/null -w '%{http_code}\n' -H 'Host: juvikischools.ac.tz' http://127.0.0.1:8080/
+docker exec juviki_portal node -e "fetch('http://localhost:8080/sign-in').then((r) => console.log(r.status))"
 ```

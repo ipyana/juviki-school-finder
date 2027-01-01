@@ -5,7 +5,9 @@ import riversideImg from "@/assets/school-riverside.jpg";
 
 import type { Text } from "./i18n";
 
-export type SchoolSlug = "riverside" | "juviki";
+import type { SchoolSlug } from "@juviki/core/schools";
+
+export type { SchoolSlug };
 
 export interface School {
   slug: SchoolSlug;

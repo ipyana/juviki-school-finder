@@ -1,5 +1,5 @@
 # The whole JUVIKI Schools system on one machine.
-#   On your PC:     docker compose up --build            -> http://localhost:8080
+#   On your PC:     docker compose up --build   -> website http://localhost:8080, portal http://localhost:8081
 #   On the server:  docker compose --profile server up -d --build
 # Settings come from .env (copy .env.example and fill it in).
 
@@ -32,20 +32,36 @@ services:
       db: { condition: service_healthy }
     restart: "no"
 
+  # The public website: pages and forms, no sign-in.
   site:
     build: { context: ., target: runtime }
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://juviki:${POSTGRES_PASSWORD}@db:5432/juviki
+      UPLOAD_DIR: /app/data/uploads
+    volumes:
+      # The website only reads photos; the portal uploads them.
+      - uploads:/app/data/uploads:ro
+    # Only reachable from the machine itself; on the server, the proxy is the way in.
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # The staff portal: website management now, school records later.
+  portal:
+    build: { context: ., target: portal }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://juviki:${POSTGRES_PASSWORD}@db:5432/juviki
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
-      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:8080}
-      TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-http://localhost:8080}
+      PORTAL_URL: ${PORTAL_URL:-http://localhost:8081}
+      TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
       UPLOAD_DIR: /app/data/uploads
     volumes:
       - uploads:/app/data/uploads
-    # Only reachable from the machine itself; on the server, Caddy is the way in.
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8080"
     depends_on:
       migrate: { condition: service_completed_successfully }
 
@@ -64,7 +80,7 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
-    depends_on: [site]
+    depends_on: [site, portal]
 
   # Nightly database dump into ./backups, kept 30 days (server only).
   backup:

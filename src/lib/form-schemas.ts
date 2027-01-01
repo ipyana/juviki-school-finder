@@ -1,7 +1,8 @@
+import { SCHOOL_SLUGS } from "@juviki/core/schools";
 import { z } from "zod";
 
 /** The schools that can receive forms; matches the database check. */
-export const schoolSlugSchema = z.enum(["riverside", "juviki"]);
+export const schoolSlugSchema = z.enum(SCHOOL_SLUGS);
 
 const optionalEmail = z.union([z.literal(""), z.email().max(255)]);
 

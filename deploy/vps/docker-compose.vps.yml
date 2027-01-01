@@ -3,9 +3,10 @@
 #
 # Use together with the main compose file:
 #   docker compose -f docker-compose.yml -f deploy/vps/docker-compose.vps.yml \
-#     up -d --build db migrate site backup
+#     up -d --build db migrate site portal backup
 #
-# Caddy is not started: Traefik terminates HTTPS and forwards to juviki_site:8080.
+# Caddy is not started: Traefik terminates HTTPS and forwards to juviki_site:8080
+# (website) and juviki_portal:8080 (portal).
 # Copy deploy/vps/traefik.yml to /etc/traefik/dynamic/juviki.yml on the server.
 
 services:
@@ -21,6 +22,18 @@ services:
       shared-proxy:
         aliases:
           - juviki_site
+
+  portal:
+    container_name: juviki_portal
+    # Only Traefik reaches the portal, so no port is published on the host.
+    ports: !reset []
+    environment:
+      PORTAL_URL: https://portal.juvikischools.ac.tz
+    networks:
+      default: {}
+      shared-proxy:
+        aliases:
+          - juviki_portal
 
 networks:
   shared-proxy:

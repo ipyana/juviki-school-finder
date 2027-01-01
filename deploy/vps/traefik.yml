@@ -52,7 +52,21 @@ http:
       tls:
         certResolver: letsencrypt
 
+    juviki-portal:
+      rule: "Host(`portal.juvikischools.ac.tz`)"
+      entryPoints:
+        - websecure
+      service: juviki-portal
+      tls:
+        certResolver: letsencrypt
+
   services:
+    juviki-portal:
+      loadBalancer:
+        servers:
+          - url: "http://juviki_portal:8080"
+        passHostHeader: true
+
     juviki:
       loadBalancer:
         servers:

@@ -5,7 +5,7 @@ import { applicationSchema, enquirySchema, schoolSlugSchema } from "@/lib/form-s
 export const submitEnquiry = createServerFn({ method: "POST" })
   .validator(enquirySchema.extend({ school: schoolSlugSchema }))
   .handler(async ({ data }) => {
-    const { getDb, schema } = await import("@/server/db/index.server");
+    const { getDb, schema } = await import("@juviki/core/db.server");
     await getDb()
       .insert(schema.enquiries)
       .values({
@@ -22,7 +22,7 @@ export const submitEnquiry = createServerFn({ method: "POST" })
 export const submitApplication = createServerFn({ method: "POST" })
   .validator(applicationSchema.extend({ school: schoolSlugSchema }))
   .handler(async ({ data }) => {
-    const { getDb, schema } = await import("@/server/db/index.server");
+    const { getDb, schema } = await import("@juviki/core/db.server");
     await getDb()
       .insert(schema.applications)
       .values({

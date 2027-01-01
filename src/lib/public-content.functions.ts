@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import type { SchoolContent } from "@/lib/cms-types";
+import type { SchoolContent } from "@juviki/core/cms-types";
 import { schoolSlugSchema } from "@/lib/form-schemas";
 
 export type PublicSchoolContent = SchoolContent;
@@ -10,6 +10,6 @@ export type PublicSchoolContent = SchoolContent;
 export const getPublicSchoolContent = createServerFn({ method: "GET" })
   .validator(z.object({ school: schoolSlugSchema }))
   .handler(async ({ data }): Promise<PublicSchoolContent> => {
-    const { loadSchoolContent } = await import("@/server/content.server");
+    const { loadSchoolContent } = await import("@juviki/core/content.server");
     return loadSchoolContent(data.school);
   });

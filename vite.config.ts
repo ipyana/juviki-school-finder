@@ -15,4 +15,6 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // Always build for a plain Node server (the VPS and `bun run build` alike).
+  nitro: { preset: "node-server" },
 });

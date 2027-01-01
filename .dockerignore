@@ -15,4 +15,5 @@ tsconfig.tsbuildinfo
 .env
 data
 backups
+restore
 import

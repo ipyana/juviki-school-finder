@@ -52,6 +52,14 @@ docker compose -f docker-compose.yml -f deploy/vps/docker-compose.vps.yml \
 Migrations run automatically before the website and portal restart. `.env` is not in git, so
 `git pull` never touches it.
 
+Once backups outside the server are set up, add `offsite-backup` to the end of that command.
+
+## Backups outside the server
+
+`backup` only writes database dumps to `./backups` on this same server. To also save the database
+and the uploaded photos somewhere else every night, follow
+[deploy/offsite-backup/README.md](../offsite-backup/README.md), which also covers restoring.
+
 ## Moving the server from the old branch to `main` (once)
 
 The server was first set up from `claude/project-thread-5j09l6`. Switch it to `main` like this.

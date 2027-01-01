@@ -44,7 +44,7 @@ Two apps share one PostgreSQL database, all on your own server:
 | Logins | Better Auth, in the portal only (staff accounts; no self sign-up) |
 | Photos | Files in the `uploads` volume: the portal uploads them, the website serves published ones at `/media/...` |
 | HTTPS | Traefik on the VPS (see `deploy/vps/`), or Caddy elsewhere |
-| Backups | A nightly database dump into `./backups`, kept 30 days |
+| Backups | A nightly database dump into `./backups`, kept 30 days; and, once set up, an encrypted nightly copy of the database and photos outside the server (`deploy/offsite-backup/`) |
 
 ## Run it on your own PC with Docker
 
@@ -87,8 +87,9 @@ invite and manage staff of their own school; only super admins can make super ad
 To update after new code is merged: `git pull && docker compose --profile server up -d --build`.
 New database migrations run automatically before the site starts.
 
-**Backups:** dumps land in `./backups`. Copy that folder, and the `uploads` volume, off the
-server regularly (for example with `rclone` to cloud storage). Restore a dump with
+**Backups:** dumps land in `./backups`, on the same server and without photos. Set up the encrypted
+nightly copy outside the server with [deploy/offsite-backup/README.md](deploy/offsite-backup/README.md).
+Restore a local dump with
 `gunzip -c backups/daily/<file>.sql.gz | docker compose exec -T db psql -U juviki juviki`.
 
 ## Copy the data out of Lovable Cloud

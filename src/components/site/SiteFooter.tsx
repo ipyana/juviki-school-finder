@@ -13,21 +13,26 @@ import {
 } from "lucide-react";
 
 import type { SchoolSiteContent } from "@/content/school-site";
-import { useLang } from "@/lib/i18n";
+import { useLang, type Text } from "@/lib/i18n";
 import { formatPhone, SCHOOLS, type School } from "@/lib/schools";
+import type { ShownLink } from "@/lib/site-links";
 
 import { Logo } from "./Logo";
-import { SCHOOL_NAV } from "./SchoolHeader";
+import { SiteLink } from "./SiteLink";
 
 /** Site footer; pass `school` on a school's own site to show its links and contact details. */
 export function SiteFooter({
   school,
   contact = null,
   logo = "",
+  links = [],
+  linksHeading,
 }: {
   school?: School;
   contact?: SchoolSiteContent["contact"] | null;
   logo?: string;
+  links?: ShownLink[];
+  linksHeading?: Text;
 }) {
   const { tr } = useLang();
   const social = contact
@@ -85,20 +90,16 @@ export function SiteFooter({
 
         {school ? (
           <div>
-            <FooterHeading>{tr({ en: "Quick links", sw: "Viungo vya haraka" })}</FooterHeading>
+            {linksHeading ? <FooterHeading>{tr(linksHeading)}</FooterHeading> : null}
             <ul className="mt-5 space-y-2.5 text-sm">
-              {[
-                ...SCHOOL_NAV,
-                { to: "/$school/apply", label: { en: "Apply online", sw: "Omba nafasi" } },
-              ].map((item) => (
-                <li key={item.to}>
-                  <Link
-                    to={item.to}
-                    params={{ school: school.slug }}
+              {links.map((item, i) => (
+                <li key={i}>
+                  <SiteLink
+                    target={item.target}
                     className="opacity-75 transition-opacity hover:text-sun hover:opacity-100"
                   >
                     {tr(item.label)}
-                  </Link>
+                  </SiteLink>
                 </li>
               ))}
             </ul>

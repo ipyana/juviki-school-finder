@@ -74,7 +74,30 @@ export interface Testimonial {
   quote: Text;
 }
 
-export interface SchoolSiteContent {
+/** An entry in a menu. `link` is a code from links.ts, or "" when it only opens its children. */
+export interface MenuLink {
+  label: Text;
+  link: string;
+}
+export type MenuItem = MenuLink & { children: MenuLink[] };
+
+/** A page's title in the browser tab and its description; an empty `sw` means the English. */
+export interface PageTitle {
+  title: Text;
+  description: Text;
+}
+
+/** The editable menus, the same on the school sites and the main site. */
+export interface SiteMenus {
+  menu: MenuItem[];
+  menuButton: MenuLink;
+  footerLinksHeading: Text;
+  footerLinks: MenuLink[];
+}
+
+export type SchoolPageKey = "home" | "about" | "academics" | "admissions" | "apply" | "contact";
+
+export interface SchoolSiteContent extends SiteMenus {
   contact: {
     email: string;
     address: Text;
@@ -124,6 +147,9 @@ export interface SchoolSiteContent {
   curriculum: Heading & { stages: { title: Text; classes: Text; items: { text: Text }[] }[] };
   routine: Heading & { day: { time: string; text: Text }[] };
   beyond: Heading & { items: { icon: IconKey; text: Text }[] };
+  applyIntro: Heading & { lead: Text };
+  contactIntro: Heading & { lead: Text };
+  pageTitles: Record<SchoolPageKey, PageTitle>;
 }
 
 export interface Heading {
@@ -131,6 +157,24 @@ export interface Heading {
   title: Text;
   lead?: Text;
 }
+
+const SCHOOL_MENU: MenuLink[] = [
+  { label: { en: "Home", sw: "Nyumbani" }, link: "site:home" },
+  { label: { en: "About us", sw: "Kuhusu sisi" }, link: "site:about" },
+  { label: { en: "Academics", sw: "Taaluma" }, link: "site:academics" },
+  { label: { en: "Admissions", sw: "Udahili" }, link: "site:admissions" },
+  { label: { en: "Contact", sw: "Mawasiliano" }, link: "site:contact" },
+];
+const APPLY_LINK: MenuLink = {
+  label: { en: "Apply online", sw: "Omba nafasi" },
+  link: "site:apply",
+};
+
+/** A built-in title: in English only, as the browser tab has always shown it. */
+export const pageTitle = (title: string, description: string): PageTitle => ({
+  title: { en: title, sw: "" },
+  description: { en: description, sw: "" },
+});
 
 const PER_SCHOOL: Record<
   SchoolSlug,
@@ -692,6 +736,49 @@ export function getSchoolDefaults(school: SchoolInfo): SchoolSiteContent {
           },
         },
       ],
+    },
+    applyIntro: {
+      eyebrow: { en: "Online application", sw: "Maombi mtandaoni" },
+      title: { en: `Apply to ${school.name}`, sw: `Omba nafasi ${school.name}` },
+      lead: {
+        en: "It takes a few minutes. Once we receive your application, the school office will call you.",
+        sw: "Inachukua dakika chache. Tukipokea maombi yako, ofisi ya shule itakupigia.",
+      },
+    },
+    contactIntro: {
+      eyebrow: { en: "Contact", sw: "Mawasiliano" },
+      title: { en: "We would love to hear from you", sw: "Tungependa kusikia kutoka kwako" },
+      lead: {
+        en: "Call the school office, or send your question and we will call you back.",
+        sw: "Piga simu ofisi ya shule, au tuma swali lako nasi tutakupigia.",
+      },
+    },
+    menu: SCHOOL_MENU.map((item) => ({ ...item, children: [] })),
+    menuButton: APPLY_LINK,
+    footerLinksHeading: { en: "Quick links", sw: "Viungo vya haraka" },
+    footerLinks: [...SCHOOL_MENU, APPLY_LINK],
+    pageTitles: {
+      home: pageTitle(`${school.name}, ${school.town}`, school.intro.en),
+      about: pageTitle(
+        `About us | ${school.name}, ${school.town}`,
+        "Our story, mission, vision and the values we teach every day.",
+      ),
+      academics: pageTitle(
+        `Academics | ${school.name}, ${school.town}`,
+        "What children learn in pre-primary and in Standard I to VII, and life beyond the classroom.",
+      ),
+      admissions: pageTitle(
+        `Admissions | ${school.name}, ${school.town}`,
+        "How to enrol your child: the steps, what to prepare, and the online application.",
+      ),
+      apply: pageTitle(
+        `Apply online | ${school.name}, ${school.town}`,
+        "Apply for a place for your child with our online application form.",
+      ),
+      contact: pageTitle(
+        `Contact | ${school.name}, ${school.town}`,
+        "Send the school office a question and find where we are.",
+      ),
     },
   };
 }

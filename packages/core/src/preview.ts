@@ -6,12 +6,14 @@
 import type {
   AdmissionsText,
   FeeEntry,
+  GroupContent,
   NewsItem,
   PhotoItem,
   SchoolContent,
   StaffItem,
 } from "./cms-types";
 import type { SchoolSlug } from "./schools";
+import type { ExtraPage, PageLink } from "./site-content/pages";
 import type { SiteSections } from "./site-sections";
 
 /** Website to portal: the page is open and can take the content. */
@@ -21,8 +23,12 @@ export const PREVIEW_CONTENT = "juviki-preview-content";
 /** Stands for the photo that travels with the message, which visitors can't load yet. */
 export const PREVIEW_PHOTO = "preview:photo";
 
-export type PreviewContent =
-  { site: "group"; sections: SiteSections } | { site: SchoolSlug; content: SchoolContent };
+export type PreviewContent = (
+  { site: "group"; content: GroupContent } | { site: SchoolSlug; content: SchoolContent }
+) & {
+  /** The extra page being edited, shown at the site's PREVIEW_SLUG address. */
+  page?: ExtraPage;
+};
 
 export interface PreviewMessage {
   type: typeof PREVIEW_CONTENT;
@@ -36,7 +42,8 @@ export type PreviewEdit =
   | { kind: "news"; item: NewsItem }
   | { kind: "fee"; item: FeeEntry }
   | { kind: "photo"; item: PhotoItem }
-  | { kind: "staff"; item: StaffItem };
+  | { kind: "staff"; item: StaffItem }
+  | { kind: "page"; item: ExtraPage };
 
 /** The edited section switched on with its new content, among the saved ones. */
 export function previewSections(
@@ -62,6 +69,17 @@ function place<T extends { id: string; is_published: boolean }>(
   return addTo === "start" ? [shown, ...others] : [...others, shown];
 }
 
+const pageLink = ({ id, slug, title, is_published }: ExtraPage): PageLink => ({
+  id,
+  slug,
+  title,
+  is_published,
+});
+
+/** The extra pages visitors would see in menus, with the one being edited among them. */
+export const previewPages = (all: PageLink[], edited: ExtraPage | null): PageLink[] =>
+  place(all, edited && pageLink(edited), "end");
+
 /**
  * What visitors would see if `edit` were published: the school's published content with that one
  * change, in the order `loadSchoolContent` gives it. `all` includes hidden items.
@@ -77,6 +95,7 @@ export function previewSchoolContent(all: SchoolContent, edit: PreviewEdit): Sch
     fees: place(all.fees, edit.kind === "fee" ? edit.item : null, "end").sort(byOrder),
     photos: place(all.photos, edit.kind === "photo" ? edit.item : null, "start").sort(byOrder),
     staff: place(all.staff, edit.kind === "staff" ? edit.item : null, "end").sort(byOrder),
+    pages: previewPages(all.pages, edit.kind === "page" ? edit.item : null),
     sections:
       edit.kind === "section"
         ? previewSections(all.sections, edit.key, edit.content)

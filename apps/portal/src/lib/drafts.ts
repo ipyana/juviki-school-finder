@@ -63,7 +63,7 @@ export const publishLabel = (shown: boolean): Text =>
     : { en: "Save as hidden", sw: "Hifadhi ikiwa imefichwa" };
 
 /** Messages for the problems a save can report. */
-export const SAVE_PROBLEMS: Record<"draft-changed" | "not-found", Text> = {
+export const SAVE_PROBLEMS: Record<"draft-changed" | "not-found" | "address-taken", Text> = {
   "draft-changed": {
     en: "Nothing was saved: someone else changed this draft while you had it open. Copy your text, close this and open it again.",
     sw: "Hakuna kilichohifadhiwa: mtu mwingine amebadilisha rasimu hii ukiwa umeifungua. Nakili maandishi yako, funga kisha ufungue tena.",
@@ -71,5 +71,9 @@ export const SAVE_PROBLEMS: Record<"draft-changed" | "not-found", Text> = {
   "not-found": {
     en: "Nothing was saved: this item has been deleted.",
     sw: "Hakuna kilichohifadhiwa: kipengele hiki kimefutwa.",
+  },
+  "address-taken": {
+    en: "Nothing was saved: another page already has this address. Change the page address and try again.",
+    sw: "Hakuna kilichohifadhiwa: ukurasa mwingine una anwani hii. Badilisha anwani ya ukurasa ujaribu tena.",
   },
 };

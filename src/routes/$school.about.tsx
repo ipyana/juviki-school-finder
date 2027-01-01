@@ -11,16 +11,12 @@ import { SectionHeading } from "@/components/site/SectionHeading";
 import type { IconKey } from "@/content/school-site";
 import { useLang, type Text } from "@/lib/i18n";
 import { schoolHead } from "@/lib/schools";
-import { useSiteContent } from "@/lib/site-content";
+import { schoolPageLoader, useSiteContent } from "@/lib/site-content";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/$school/about")({
-  head: ({ params }) =>
-    schoolHead(
-      params.school,
-      "About us",
-      "Our story, mission, vision and the values we teach every day.",
-    ),
+  loader: schoolPageLoader("about"),
+  head: ({ loaderData }) => schoolHead(loaderData),
   component: About,
 });
 

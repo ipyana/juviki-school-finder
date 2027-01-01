@@ -13,25 +13,27 @@ import {
   newsPosts,
   schoolContent,
   sectionVersions,
+  sitePages,
   siteSections,
   staffProfiles,
   type ContentDraft,
 } from "@juviki/core/schema";
 import type { JsonValue, Text } from "@juviki/core/site-content/fields";
 import { GROUP_DEFAULTS } from "@juviki/core/site-content/group-defaults";
+import { extraPageLink } from "@juviki/core/site-content/links";
 import { getSchoolDefaults } from "@juviki/core/site-content/school-defaults";
 import { SCHOOL_INFO, isSchoolSlug } from "@juviki/core/schools";
 import { currentSectionContent, sectionDef, type SectionDef } from "@juviki/core/site-sections";
 import { removeUpload } from "@juviki/core/storage.server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 
 import { logActivity, type Actor, type Tx } from "./activity.server";
 
 type FormValues = { [key: string]: JsonValue };
 
-/** A problem the page can explain: someone else got there first, or the item is gone. */
+/** A problem the page can explain: someone else got there first, or the item is gone, say. */
 export class SaveProblem extends Error {
-  constructor(public code: "draft-changed" | "not-found") {
+  constructor(public code: "draft-changed" | "not-found" | "address-taken") {
     super(code);
     this.name = "SaveProblem";
   }
@@ -128,6 +130,13 @@ const ADMISSIONS_LABEL: Text = { en: "Admissions text", sw: "Maandishi ya udahil
 function labelFor(kind: DraftKind, key: string, values: { [key: string]: JsonValue }): Text {
   if (kind === "section") return sectionDef(key)?.name ?? { en: key, sw: key };
   if (kind === "admissions") return ADMISSIONS_LABEL;
+  if (kind === "page") {
+    // The title is a pair, in the form's values or inside the live row's content.
+    const content = (values["content"] ?? values) as { title?: Partial<Text> };
+    const en = content.title?.en?.trim();
+    const sw = content.title?.sw?.trim();
+    return { en: en || sw || "Untitled", sw: sw || en || "Bila jina" };
+  }
   const text = (...names: string[]) => {
     const found = names.map((n) => values[n]).find((v) => typeof v === "string" && v.trim());
     return typeof found === "string" ? found.trim() : "";
@@ -138,12 +147,12 @@ function labelFor(kind: DraftKind, key: string, values: { [key: string]: JsonVal
   return { en: en || sw || "Untitled", sw: sw || en || "Bila jina" };
 }
 
-/* ---------- Items in lists: news, fees, photos, staff ---------- */
+/* ---------- Items in lists: news, fees, photos, staff, extra pages ---------- */
 
-export type ItemKind = "news" | "fee" | "photo" | "staff";
+export type ItemKind = "news" | "fee" | "photo" | "staff" | "page";
 
 /*
- * The four tables share `id` and `school`, which is all the shared code below touches; treating
+ * The tables share `id` and `school`, which is all the shared code below touches; treating
  * them as one table type keeps Drizzle's types out of the way. Values are checked by each
  * server function's validator before they get here.
  */
@@ -152,11 +161,13 @@ const TABLES = {
   fee: feeItems,
   photo: galleryPhotos,
   staff: staffProfiles,
+  page: sitePages,
 } as unknown as Record<ItemKind, typeof newsPosts>;
 
 const PHOTO_COLUMNS = {
   news: null,
   fee: null,
+  page: null,
   photo: { path: "storagePath", contentType: "contentType" },
   staff: { path: "photoPath", contentType: "photoContentType" },
 } as const;
@@ -167,6 +178,24 @@ const photoPathOf = (kind: ItemKind, row: Row | null) => {
   const columns = PHOTO_COLUMNS[kind];
   return columns && row ? (row[columns.path] as string | null) : null;
 };
+
+/** Refuses an address another extra page of the same site has. */
+async function requireFreeAddress(tx: Tx, ref: DraftRef, slug: string) {
+  const [other] = await tx
+    .select({ id: sitePages.id })
+    .from(sitePages)
+    .where(
+      and(eq(sitePages.school, ref.school), eq(sitePages.slug, slug), ne(sitePages.id, ref.key)),
+    );
+  if (other) throw new SaveProblem("address-taken");
+}
+
+/** Keeps an extra page's published version, as its editing form holds it. */
+async function keepPageVersion(tx: Tx, actor: Actor, ref: DraftRef, row: Row) {
+  const version = { school: ref.school, key: extraPageLink(ref.key) };
+  const content = { ...(row["content"] as FormValues), slug: row["slug"] ?? "" };
+  await addVersion(tx, actor, version, content);
+}
 
 export async function saveItem(
   actor: Actor,
@@ -214,6 +243,7 @@ export async function saveItem(
         return [oldDraftFile];
       }
 
+      if (kind === "page") await requireFreeAddress(tx, ref, String(input.row["slug"]));
       const columns = PHOTO_COLUMNS[kind];
       const values: Row = { ...input.row };
       if (columns && photo !== undefined) {
@@ -223,6 +253,7 @@ export async function saveItem(
       await removeDraft(tx, draft);
       if (!before) {
         await tx.insert(table).values({ ...values, id: ref.key, school } as never);
+        if (kind === "page") await keepPageVersion(tx, actor, ref, values);
         await logActivity(tx, actor, { ...ref, action: "created", label });
         return [oldDraftFile];
       }
@@ -234,6 +265,9 @@ export async function saveItem(
         Object.fromEntries(Object.keys(values).map((k) => [k, before[k] ?? null])),
         values,
       );
+      if (kind === "page" && changes.some((c) => c.path[0] !== "isPublished")) {
+        await keepPageVersion(tx, actor, ref, values);
+      }
       if (changes.length > 0 || draft) {
         await logActivity(tx, actor, { ...ref, action: "updated", label, changes });
       }
@@ -362,6 +396,15 @@ async function keepVersion(
     .where(versionsOf(ref))
     .limit(1);
   if (!kept) await tx.insert(sectionVersions).values({ ...ref, content: before });
+  await addVersion(tx, actor, ref, content);
+}
+
+async function addVersion(
+  tx: Tx,
+  actor: Actor,
+  ref: { school: string; key: string },
+  content: JsonValue | null,
+) {
   await tx.insert(sectionVersions).values({
     ...ref,
     content,
@@ -370,7 +413,7 @@ async function keepVersion(
   });
 }
 
-/** A section's published versions, newest (the current one) first. */
+/** The published versions of a section or extra page, newest (the current one) first. */
 export async function listSectionVersions(ref: { school: string; key: string }) {
   const rows = await getDb()
     .select()

@@ -14,6 +14,7 @@ import { publicSchoolContentQuery } from "@/lib/public-content";
 import { getSchool } from "@/lib/schools";
 import { sharePreviewMeta } from "@/lib/share-preview";
 import { useSiteContent } from "@/lib/site-content";
+import { shownLinks } from "@/lib/site-links";
 import { currentHost, MAIN_SITE_URL } from "@/lib/site-host";
 
 // Each school's whole site lives under /$school so it can later be served from its own subdomain.
@@ -46,23 +47,24 @@ export const Route = createFileRoute("/$school")({
 });
 
 function SchoolLayout() {
-  const { school, site } = useSiteContent();
+  const { school, site, cms } = useSiteContent();
   const { mainSiteUrl } = Route.useRouteContext();
   return (
     <div
       data-school={school.slug}
       className="flex min-h-screen flex-col bg-background text-foreground"
     >
-      <SchoolHeader
-        school={school}
-        mainSiteUrl={mainSiteUrl}
-        contact={site.contact}
-        logo={site.branding.logo}
-      />
+      <SchoolHeader school={school} mainSiteUrl={mainSiteUrl} site={site} pages={cms.pages} />
       <main className="flex-1">
         <Outlet />
       </main>
-      <SiteFooter school={school} contact={site.contact} logo={site.branding.logo} />
+      <SiteFooter
+        school={school}
+        contact={site.contact}
+        logo={site.branding.logo}
+        links={shownLinks(site.footerLinks, { site: school.slug, pages: cms.pages })}
+        linksHeading={site.footerLinksHeading}
+      />
     </div>
   );
 }

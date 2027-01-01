@@ -31,6 +31,7 @@ import {
 import type { EmailContent } from "../email-templates";
 import { ROLES } from "../roles";
 import type { JsonValue, Text } from "../site-content/fields";
+import type { PageContent } from "../site-content/pages";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () =>
@@ -433,6 +434,29 @@ export const staffProfiles = pgTable(
   (t) => [schoolCheck("staff_profiles_school", t.school), index().on(t.school, t.sortOrder)],
 );
 
+/**
+ * Extra pages staff add to a website, at /<school>/<slug> or, on the main site, /pages/<slug>.
+ * Menus link to a page by its id, so its address can change.
+ */
+export const sitePages = pgTable(
+  "site_pages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** A school slug, or "group" for the main site. */
+    school: schoolColumn(),
+    slug: text("slug").notNull(),
+    content: jsonb("content").$type<PageContent>().notNull(),
+    isPublished: boolean("is_published").notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    siteScopeCheck("site_pages_school", t.school),
+    check("site_pages_slug", sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
+    unique().on(t.school, t.slug),
+  ],
+);
+
 /* ---------- Drafts and the activity log ---------- */
 
 /**
@@ -471,7 +495,8 @@ export const contentDrafts = pgTable(
 /**
  * Every wording of a website section that has been published, so staff can go back to one. The
  * newest row is what the website shows. Kept since this table was added; the first publish of a
- * section also keeps what was there before it, without a name or date.
+ * section also keeps what was there before it, without a name or date. Extra pages keep theirs
+ * here too, under "page:<id>".
  */
 export const sectionVersions = pgTable(
   "section_versions",

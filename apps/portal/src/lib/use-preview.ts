@@ -1,11 +1,10 @@
 import type { SchoolContent } from "@juviki/core/cms-types";
-import type { PreviewEdit } from "@juviki/core/preview";
 import type { SchoolSlug } from "@juviki/core/schools";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { useLang, type Text } from "@/lib/i18n";
-import { itemPreview, type Preview } from "@/lib/preview";
+import { itemPreview, type ItemEdit, type Preview } from "@/lib/preview";
 
 /** Stands in for the id of an item that hasn't been saved yet. */
 export const NEW_ITEM_ID = "preview-new";
@@ -19,10 +18,7 @@ export const PREVIEW_FAILED: Text = {
 export function useItemPreview(school: SchoolSlug, all: SchoolContent) {
   const { tr } = useLang();
   const [preview, setPreview] = useState<Preview | null>(null);
-  async function showPreview(
-    edit: Exclude<PreviewEdit, { kind: "section" }>,
-    file: File | null = null,
-  ) {
+  async function showPreview(edit: ItemEdit, file: File | null = null) {
     try {
       setPreview(await itemPreview(school, all, edit, file));
     } catch (error) {

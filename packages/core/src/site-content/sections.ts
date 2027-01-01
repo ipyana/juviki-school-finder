@@ -7,18 +7,28 @@
  */
 import { SCHOOL_NAMES, SCHOOL_SLUGS } from "../schools";
 import { fillMissing, objectSchema, type Field, type JsonValue, type Text } from "./fields";
+import type { SiteScope } from "./links";
 
-/** "school": each school's own site. "group": the main JUVIKI Schools site. */
-export type SiteScope = "school" | "group";
+export type { SiteScope };
 
-export const SITE_PAGES = ["home", "about", "academics", "contact", "branding"] as const;
+export const SITE_PAGES = [
+  "home",
+  "about",
+  "academics",
+  "apply",
+  "contact",
+  "menus",
+  "branding",
+] as const;
 export type SitePage = (typeof SITE_PAGES)[number];
 
 export const PAGE_NAMES: Record<SitePage, Text> = {
   home: { en: "Home page", sw: "Ukurasa wa mwanzo" },
   about: { en: "About us", sw: "Kuhusu sisi" },
   academics: { en: "Academics", sw: "Taaluma" },
+  apply: { en: "Apply online", sw: "Omba nafasi" },
   contact: { en: "Contact and footer", sw: "Mawasiliano na chini ya ukurasa" },
+  menus: { en: "Menus and page titles", sw: "Menyu na vichwa vya kurasa" },
   branding: { en: "Logo and pictures", sw: "Nembo na picha" },
 };
 
@@ -32,6 +42,8 @@ export interface SectionDef {
   canHide: boolean;
   /** Content keys this section edits; empty for on/off only. */
   fields: Field[];
+  /** False when nothing on the page itself would look different, so there is nothing to preview. */
+  canPreview: boolean;
 }
 
 const t = (en: string, sw: string): Text => ({ en, sw });
@@ -182,6 +194,107 @@ const logo: Field = {
   ],
 };
 
+/** A menu entry; with `children`, an entry that opens a small menu of its own. */
+const menuLink = (scope: SiteScope, children = false): Field[] => [
+  { key: "label", label: t("Words in the menu", "Maneno kwenye menyu"), kind: "text", max: 40 },
+  {
+    key: "link",
+    label: t("Goes to", "Inaelekea"),
+    kind: "link",
+    scope,
+    ...(children
+      ? {
+          optional: true,
+          help: t(
+            "Can be left empty when there are links under it.",
+            "Inaweza kuachwa wazi kama kuna viungo chini yake.",
+          ),
+        }
+      : {}),
+  },
+  ...(children
+    ? [
+        {
+          key: "children",
+          label: t("Links under it", "Viungo chini yake"),
+          kind: "list",
+          itemTitle: "label",
+          max: 10,
+          item: menuLink(scope),
+        } as Field,
+      ]
+    : []),
+];
+
+const menuHelp = t(
+  "A link to an extra page disappears by itself while that page is hidden.",
+  "Kiungo cha ukurasa wa ziada hujiondoa chenyewe ukurasa huo ukiwa umefichwa.",
+);
+
+const mainMenu = (scope: SiteScope): Field[] => [
+  {
+    key: "menu",
+    label: t("Menu", "Menyu"),
+    help: menuHelp,
+    kind: "list",
+    itemTitle: "label",
+    min: 1,
+    max: 7,
+    item: menuLink(scope, true),
+  },
+  {
+    key: "menuButton",
+    label: t("Yellow button", "Kitufe cha njano"),
+    kind: "group",
+    fields: menuLink(scope),
+  },
+];
+
+const footerLinks = (scope: SiteScope): Field[] => [
+  { key: "footerLinksHeading", label: t("Heading", "Kichwa"), kind: "text", max: 40 },
+  {
+    key: "footerLinks",
+    label: t("Links", "Viungo"),
+    kind: "list",
+    itemTitle: "label",
+    max: 12,
+    item: menuLink(scope),
+  },
+];
+
+/** The tab title and description of each built-in page. */
+const pageTitles = (pages: [key: string, name: Text][]): Field[] => [
+  {
+    key: "pageTitles",
+    label: t("Page titles", "Vichwa vya kurasa"),
+    help: t(
+      "Leave the Swahili empty to use the English. Shared links and Google always use the English.",
+      "Acha Kiswahili wazi kutumia Kiingereza. Viungo vinavyoshirikiwa na Google hutumia Kiingereza daima.",
+    ),
+    kind: "group",
+    fields: pages.map(([key, name]) => ({
+      key,
+      label: name,
+      kind: "group" as const,
+      fields: [
+        { key: "title", label: t("Title", "Kichwa"), kind: "text", max: 120, optional: "sw" },
+        {
+          key: "description",
+          label: t("Description", "Maelezo"),
+          kind: "longtext",
+          max: 300,
+          optional: "sw",
+        },
+      ] as Field[],
+    })),
+  },
+];
+
+const titlesDescription = t(
+  "What the browser tab, Google and shared links call each page.",
+  "Jina la kila ukurasa kwenye kivinjari, Google na viungo vinavyoshirikiwa.",
+);
+
 /* ---------- Sections ---------- */
 
 const s = (
@@ -192,7 +305,8 @@ const s = (
   description: Text,
   fields: Field[] = [],
   canHide = true,
-): SectionDef => ({ key, scope, page, name, description, fields, canHide });
+  canPreview = true,
+): SectionDef => ({ key, scope, page, name, description, fields, canHide, canPreview });
 
 export const SITE_SECTIONS: SectionDef[] = [
   // Each school's site: home page
@@ -563,7 +677,26 @@ export const SITE_SECTIONS: SectionDef[] = [
       },
     ],
   ),
-  // Contact, logo
+  // Headings of the application and contact pages
+  s(
+    "school",
+    "apply.intro",
+    "apply",
+    t("Page heading", "Kichwa cha ukurasa"),
+    t("The heading at the top of the page.", "Kichwa juu ya ukurasa."),
+    [introGroup("applyIntro")],
+    false,
+  ),
+  s(
+    "school",
+    "contact.intro",
+    "contact",
+    t("Page heading", "Kichwa cha ukurasa"),
+    t("The heading at the top of the Contact page.", "Kichwa juu ya ukurasa wa Mawasiliano."),
+    [introGroup("contactIntro")],
+    false,
+  ),
+  // Contact, menus, logo
   s(
     "school",
     "site.contact",
@@ -591,6 +724,44 @@ export const SITE_SECTIONS: SectionDef[] = [
         ],
       },
     ],
+    false,
+  ),
+  s(
+    "school",
+    "site.menu",
+    "menus",
+    t("Main menu", "Menyu kuu"),
+    t(
+      "The links and the button at the top of every page.",
+      "Viungo na kitufe juu ya kila ukurasa.",
+    ),
+    mainMenu("school"),
+    false,
+  ),
+  s(
+    "school",
+    "site.footer_links",
+    "menus",
+    t("Footer links", "Viungo vya chini"),
+    t("The list of links at the bottom of every page.", "Orodha ya viungo chini ya kila ukurasa."),
+    footerLinks("school"),
+    false,
+  ),
+  s(
+    "school",
+    "site.titles",
+    "menus",
+    t("Page titles", "Vichwa vya kurasa"),
+    titlesDescription,
+    pageTitles([
+      ["home", t("Home page", "Ukurasa wa mwanzo")],
+      ["about", t("About us", "Kuhusu sisi")],
+      ["academics", t("Academics", "Taaluma")],
+      ["admissions", t("Admissions", "Udahili")],
+      ["apply", t("Apply online", "Omba nafasi")],
+      ["contact", t("Contact", "Mawasiliano")],
+    ]),
+    false,
     false,
   ),
   s(
@@ -787,6 +958,34 @@ export const SITE_SECTIONS: SectionDef[] = [
       headingGroup("contactHeading", true),
       { key: "hours", label: t("Opening hours", "Saa za kazi"), kind: "text" },
     ],
+  ),
+  s(
+    "group",
+    "group.menu",
+    "menus",
+    t("Main menu", "Menyu kuu"),
+    t("The links and the button at the top of the page.", "Viungo na kitufe juu ya ukurasa."),
+    mainMenu("group"),
+    false,
+  ),
+  s(
+    "group",
+    "group.footer_links",
+    "menus",
+    t("Footer links", "Viungo vya chini"),
+    t("The list of links at the bottom of the page.", "Orodha ya viungo chini ya ukurasa."),
+    footerLinks("group"),
+    false,
+  ),
+  s(
+    "group",
+    "group.titles",
+    "menus",
+    t("Page title", "Kichwa cha ukurasa"),
+    titlesDescription,
+    pageTitles([["home", t("Main page", "Ukurasa mkuu")]]),
+    false,
+    false,
   ),
   s(
     "group",

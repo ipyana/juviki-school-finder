@@ -1,3 +1,4 @@
+import type { PageLink } from "./site-content/pages";
 import type { SiteSections } from "./site-sections";
 
 /** Website content rows as the pages and the staff area use them. */
@@ -59,6 +60,8 @@ export interface SchoolContent {
   fees: FeeEntry[];
   photos: PhotoItem[];
   staff: StaffItem[];
+  /** Extra pages, by title and address only. */
+  pages: PageLink[];
   /** On/off switches and saved wording, by section key. */
   sections: SiteSections;
 }
@@ -69,8 +72,15 @@ export const EMPTY_CONTENT: SchoolContent = {
   fees: [],
   photos: [],
   staff: [],
+  pages: [],
   sections: {},
 };
+
+/** What the main JUVIKI Schools site's pages need. */
+export interface GroupContent {
+  sections: SiteSections;
+  pages: PageLink[];
+}
 
 export function mediaUrl(storagePath: string): string {
   return `/media/${storagePath.split("/").map(encodeURIComponent).join("/")}`;

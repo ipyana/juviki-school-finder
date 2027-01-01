@@ -1,4 +1,4 @@
-import { fillMissing, objectSchema, type JsonValue } from "@juviki/core/site-content/fields";
+import { fillMissing, type JsonValue } from "@juviki/core/site-content/fields";
 import { GROUP_DEFAULTS } from "@juviki/core/site-content/group-defaults";
 import { getSchoolDefaults } from "@juviki/core/site-content/school-defaults";
 import {
@@ -20,6 +20,7 @@ import { SidePanel } from "@/components/data/SidePanel";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { DRAFT_SAVED, SAVE_PROBLEMS, useDrafts } from "@/lib/drafts";
+import { checkForm } from "@/lib/form-check";
 import { useLang, type Text } from "@/lib/i18n";
 import {
   discardDraft,
@@ -29,7 +30,7 @@ import {
   type DraftInfo,
 } from "@/lib/portal.functions";
 import { groupPreview, sectionPreview, type Preview } from "@/lib/preview";
-import { cmsContentQuery } from "@/lib/queries";
+import { cmsContentQuery, sitePagesQuery } from "@/lib/queries";
 import { PREVIEW_FAILED } from "@/lib/use-preview";
 
 import { FieldsEditor, type SiteScopeValue } from "./FieldEditor";
@@ -149,18 +150,9 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
   /** The form's content if it is complete and valid; otherwise says what is wrong. */
   function checkedForm() {
     if (!editing) return null;
-    const parsed = objectSchema(editing.def.fields).safeParse(editing.form);
-    if (!parsed.success) {
-      const issue = parsed.error.issues[0];
-      const where = issue?.path
-        .map((p) => (typeof p === "number" ? `#${p + 1}` : String(p)))
-        .join(" › ");
-      toast.error(
-        `${tr({ en: "Something is missing or not valid", sw: "Kuna kinachokosekana au si sahihi" })}${where ? `: ${where}` : ""}`,
-      );
-      return null;
-    }
-    return parsed.data;
+    const { content, problem } = checkForm(editing.def.fields, editing.form);
+    if (problem) toast.error(tr(problem));
+    return content;
   }
 
   async function showPreview() {
@@ -173,11 +165,12 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
           en: "This section is switched off, so visitors won't see it until you switch it on.",
           sw: "Sehemu hii imezimwa: wageni hawataiona mpaka uiwashe.",
         };
-    if (scope === "group") {
-      setPreview(groupPreview(sections, key, content, note));
-      return;
-    }
     try {
+      if (scope === "group") {
+        const pages = await queryClient.fetchQuery(sitePagesQuery("group"));
+        setPreview(groupPreview({ sections, pages }, key, content, note));
+        return;
+      }
       const all = await queryClient.fetchQuery(cmsContentQuery(scope));
       setPreview(sectionPreview(scope, all, page, { kind: "section", key, content }, note));
     } catch (error) {
@@ -323,7 +316,7 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
         description={editing ? tr(editing.def.description) : undefined}
         onSubmit={submit}
         onSaveDraft={() => void saveDraft()}
-        onPreview={() => void showPreview()}
+        onPreview={editing?.def.canPreview ? () => void showPreview() : undefined}
         submitLabel={tr({ en: "Publish", sw: "Chapisha" })}
         saving={busyKey !== null}
         extraActions={

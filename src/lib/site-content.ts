@@ -1,11 +1,12 @@
 import { isSectionOn } from "@juviki/core/site-sections";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import type { SchoolPageKey } from "@juviki/core/site-content/school-defaults";
+import { useSuspenseQuery, type QueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { getSchoolSiteContent } from "@/content/school-site";
 import { getGroupSiteContent } from "@/content/group-site";
-import { publicGroupSectionsQuery, publicSchoolContentQuery } from "@/lib/public-content";
-import { useSchool } from "@/lib/schools";
+import { publicGroupContentQuery, publicSchoolContentQuery } from "@/lib/public-content";
+import { getSchool, useSchool } from "@/lib/schools";
 
 /**
  * The current school's site content with the portal's saved wording applied, plus `on(key)` to
@@ -20,7 +21,25 @@ export function useSiteContent() {
 
 /** The main JUVIKI Schools page's content with saved changes applied; preloaded by its route. */
 export function useGroupContent() {
-  const { data: sections } = useSuspenseQuery(publicGroupSectionsQuery);
+  const { data } = useSuspenseQuery(publicGroupContentQuery);
+  const { sections, pages } = data;
   const site = useMemo(() => getGroupSiteContent(sections), [sections]);
-  return { site, on: (key: string) => isSectionOn(sections, key) };
+  return { site, pages, on: (key: string) => isSectionOn(sections, key) };
 }
+
+/** Loads a school page's tab title and description, for its route's `loader`. */
+export const schoolPageLoader =
+  (page: SchoolPageKey) =>
+  async ({
+    context,
+    params,
+  }: {
+    context: { queryClient: QueryClient };
+    params: { school: string };
+  }) => {
+    const school = getSchool(params.school);
+    if (!school) return null;
+    const cms = await context.queryClient.ensureQueryData(publicSchoolContentQuery(school.slug));
+    const { title, description } = getSchoolSiteContent(school, cms.sections).pageTitles[page];
+    return { tabTitle: title, description };
+  };

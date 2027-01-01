@@ -21,7 +21,7 @@ type Saved = { problem: keyof typeof SAVE_PROBLEMS | null };
  * Runs a save or delete, shows a toast, and refreshes the content lists. Returns true when it
  * worked, so the caller can close its panel.
  */
-export function useCmsAction(school: SchoolSlug) {
+export function useCmsAction(school: SchoolSlug | "group") {
   const queryClient = useQueryClient();
   const { tr } = useLang();
   return async (action: () => Promise<Saved>, done: Text, failed: Text): Promise<boolean> => {
@@ -35,6 +35,8 @@ export function useCmsAction(school: SchoolSlug) {
     }
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["staff", "cms", school] }),
+      // An extra page's earlier versions.
+      queryClient.invalidateQueries({ queryKey: ["staff", "site", school] }),
       queryClient.invalidateQueries({ queryKey: ["staff", "dashboard"] }),
     ]);
     if (problem) {
@@ -49,7 +51,7 @@ export function useCmsAction(school: SchoolSlug) {
 export type CmsRun = ReturnType<typeof useCmsAction>;
 
 /** Throws a draft away; true when it worked. */
-export function discard(run: CmsRun, scope: SchoolSlug, draft: DraftInfo) {
+export function discard(run: CmsRun, scope: SchoolSlug | "group", draft: DraftInfo) {
   return run(
     () =>
       discardDraft({

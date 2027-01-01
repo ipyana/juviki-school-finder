@@ -5,6 +5,8 @@
  */
 import { z } from "zod";
 
+import { isSiteLink, type SiteScope } from "./links";
+
 export type Text = { en: string; sw: string };
 
 export type JsonValue =
@@ -33,10 +35,20 @@ interface Base {
 }
 
 export type Field =
-  /** Text in English and Swahili, one line or several. */
-  | (Base & { kind: "text" | "longtext"; optional?: boolean; max?: number })
+  /**
+   * Text in English and Swahili, one line or several. `optional: "sw"` needs only the English;
+   * whoever shows it must fall back to that.
+   */
+  | (Base & { kind: "text" | "longtext"; optional?: boolean | "sw"; max?: number })
   /** One value for both languages: a name, phone number or link. */
-  | (Base & { kind: "plain"; optional?: boolean; max?: number; format?: "url" | "email" | "phone" })
+  | (Base & {
+      kind: "plain";
+      optional?: boolean;
+      max?: number;
+      format?: "url" | "email" | "phone" | "slug";
+    })
+  /** Where a menu entry or button goes; see links.ts. */
+  | (Base & { kind: "link"; scope: SiteScope; optional?: boolean })
   | (Base & { kind: "number"; min?: number; max?: number })
   | (Base & { kind: "date" })
   /** Several paragraphs in both languages, edited as one text with blank lines between. */
@@ -113,7 +125,10 @@ export function fieldSchema(field: Field): z.ZodType<JsonValue> {
     case "text":
     case "longtext": {
       const max = field.max ?? (field.kind === "text" ? 200 : 4000);
-      return z.object({ en: text(max, field.optional), sw: text(max, field.optional) });
+      return z.object({
+        en: text(max, field.optional === true),
+        sw: text(max, Boolean(field.optional)),
+      });
     }
     case "plain": {
       const base = text(field.max ?? 300, field.optional);
@@ -125,8 +140,23 @@ export function fieldSchema(field: Field): z.ZodType<JsonValue> {
           .trim()
           .max(30)
           .regex(/^\+?[0-9 ]*$/, "Digits only");
+      if (field.format === "slug")
+        return z
+          .string()
+          .trim()
+          .max(60)
+          .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Small letters, numbers and - only");
       return base;
     }
+    case "link":
+      return z
+        .string()
+        .trim()
+        .max(300)
+        .refine(
+          (v) => (v === "" ? Boolean(field.optional) : isSiteLink(field.scope, v)),
+          "Choose a page or use a link that starts with https://",
+        );
     case "number":
       return z
         .number()
@@ -171,6 +201,7 @@ export function emptyValue(field: Field): JsonValue {
     case "longtext":
       return { en: "", sw: "" };
     case "plain":
+    case "link":
     case "image":
       return "";
     case "number":

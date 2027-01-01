@@ -12,12 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SchoolRouteImport } from './routes/$school'
 import { Route as SchoolIndexRouteImport } from './routes/$school.index'
+import { Route as SchoolPageRouteImport } from './routes/$school.$page'
 import { Route as SchoolAboutRouteImport } from './routes/$school.about'
 import { Route as SchoolAcademicsRouteImport } from './routes/$school.academics'
 import { Route as SchoolAdmissionsRouteImport } from './routes/$school.admissions'
 import { Route as SchoolApplyRouteImport } from './routes/$school.apply'
 import { Route as SchoolContactRouteImport } from './routes/$school.contact'
 import { Route as MediaSplatRouteImport } from './routes/media/$'
+import { Route as PagesPageRouteImport } from './routes/pages.$page'
 import { Route as ShareFileRouteImport } from './routes/share/$file'
 
 const IndexRoute = IndexRouteImport.update({
@@ -33,6 +35,11 @@ const SchoolRoute = SchoolRouteImport.update({
 const SchoolIndexRoute = SchoolIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => SchoolRoute,
+} as any)
+const SchoolPageRoute = SchoolPageRouteImport.update({
+  id: '/$page',
+  path: '/$page',
   getParentRoute: () => SchoolRoute,
 } as any)
 const SchoolAboutRoute = SchoolAboutRouteImport.update({
@@ -65,6 +72,11 @@ const MediaSplatRoute = MediaSplatRouteImport.update({
   path: '/media/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PagesPageRoute = PagesPageRouteImport.update({
+  id: '/pages/$page',
+  path: '/pages/$page',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShareFileRoute = ShareFileRouteImport.update({
   id: '/share/$file',
   path: '/share/$file',
@@ -74,23 +86,27 @@ const ShareFileRoute = ShareFileRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$school': typeof SchoolRouteWithChildren
+  '/$school/$page': typeof SchoolPageRoute
   '/$school/about': typeof SchoolAboutRoute
   '/$school/academics': typeof SchoolAcademicsRoute
   '/$school/admissions': typeof SchoolAdmissionsRoute
   '/$school/apply': typeof SchoolApplyRoute
   '/$school/contact': typeof SchoolContactRoute
   '/media/$': typeof MediaSplatRoute
+  '/pages/$page': typeof PagesPageRoute
   '/share/$file': typeof ShareFileRoute
   '/$school/': typeof SchoolIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$school/$page': typeof SchoolPageRoute
   '/$school/about': typeof SchoolAboutRoute
   '/$school/academics': typeof SchoolAcademicsRoute
   '/$school/admissions': typeof SchoolAdmissionsRoute
   '/$school/apply': typeof SchoolApplyRoute
   '/$school/contact': typeof SchoolContactRoute
   '/media/$': typeof MediaSplatRoute
+  '/pages/$page': typeof PagesPageRoute
   '/share/$file': typeof ShareFileRoute
   '/$school': typeof SchoolIndexRoute
 }
@@ -98,12 +114,14 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$school': typeof SchoolRouteWithChildren
+  '/$school/$page': typeof SchoolPageRoute
   '/$school/about': typeof SchoolAboutRoute
   '/$school/academics': typeof SchoolAcademicsRoute
   '/$school/admissions': typeof SchoolAdmissionsRoute
   '/$school/apply': typeof SchoolApplyRoute
   '/$school/contact': typeof SchoolContactRoute
   '/media/$': typeof MediaSplatRoute
+  '/pages/$page': typeof PagesPageRoute
   '/share/$file': typeof ShareFileRoute
   '/$school/': typeof SchoolIndexRoute
 }
@@ -112,35 +130,41 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$school'
+    | '/$school/$page'
     | '/$school/about'
     | '/$school/academics'
     | '/$school/admissions'
     | '/$school/apply'
     | '/$school/contact'
     | '/media/$'
+    | '/pages/$page'
     | '/share/$file'
     | '/$school/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/$school/$page'
     | '/$school/about'
     | '/$school/academics'
     | '/$school/admissions'
     | '/$school/apply'
     | '/$school/contact'
     | '/media/$'
+    | '/pages/$page'
     | '/share/$file'
     | '/$school'
   id:
     | '__root__'
     | '/'
     | '/$school'
+    | '/$school/$page'
     | '/$school/about'
     | '/$school/academics'
     | '/$school/admissions'
     | '/$school/apply'
     | '/$school/contact'
     | '/media/$'
+    | '/pages/$page'
     | '/share/$file'
     | '/$school/'
   fileRoutesById: FileRoutesById
@@ -149,6 +173,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SchoolRoute: typeof SchoolRouteWithChildren
   MediaSplatRoute: typeof MediaSplatRoute
+  PagesPageRoute: typeof PagesPageRoute
   ShareFileRoute: typeof ShareFileRoute
 }
 
@@ -173,6 +198,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/$school/'
       preLoaderRoute: typeof SchoolIndexRouteImport
+      parentRoute: typeof SchoolRoute
+    }
+    '/$school/$page': {
+      id: '/$school/$page'
+      path: '/$page'
+      fullPath: '/$school/$page'
+      preLoaderRoute: typeof SchoolPageRouteImport
       parentRoute: typeof SchoolRoute
     }
     '/$school/about': {
@@ -217,6 +249,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MediaSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pages/$page': {
+      id: '/pages/$page'
+      path: '/pages/$page'
+      fullPath: '/pages/$page'
+      preLoaderRoute: typeof PagesPageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/share/$file': {
       id: '/share/$file'
       path: '/share/$file'
@@ -228,6 +267,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface SchoolRouteChildren {
+  SchoolPageRoute: typeof SchoolPageRoute
   SchoolAboutRoute: typeof SchoolAboutRoute
   SchoolAcademicsRoute: typeof SchoolAcademicsRoute
   SchoolAdmissionsRoute: typeof SchoolAdmissionsRoute
@@ -237,6 +277,7 @@ interface SchoolRouteChildren {
 }
 
 const SchoolRouteChildren: SchoolRouteChildren = {
+  SchoolPageRoute: SchoolPageRoute,
   SchoolAboutRoute: SchoolAboutRoute,
   SchoolAcademicsRoute: SchoolAcademicsRoute,
   SchoolAdmissionsRoute: SchoolAdmissionsRoute,
@@ -252,6 +293,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SchoolRoute: SchoolRouteWithChildren,
   MediaSplatRoute: MediaSplatRoute,
+  PagesPageRoute: PagesPageRoute,
   ShareFileRoute: ShareFileRoute,
 }
 export const routeTree = rootRouteImport

@@ -10,19 +10,11 @@ import { Button } from "@/components/ui/button";
 import { useLang, type Text } from "@/lib/i18n";
 import { publicSchoolContentQuery } from "@/lib/public-content";
 import { getSchool, schoolHead, useSchool } from "@/lib/schools";
+import { schoolPageLoader } from "@/lib/site-content";
 
 export const Route = createFileRoute("/$school/admissions")({
-  head: ({ params }) =>
-    schoolHead(
-      params.school,
-      "Admissions",
-      "How to enrol your child: the steps, what to prepare, and the online application.",
-    ),
-  loader: ({ context, params }) => {
-    const school = getSchool(params.school);
-    if (!school) return null;
-    return context.queryClient.ensureQueryData(publicSchoolContentQuery(school.slug));
-  },
+  loader: schoolPageLoader("admissions"),
+  head: ({ loaderData }) => schoolHead(loaderData),
   component: Admissions,
 });
 

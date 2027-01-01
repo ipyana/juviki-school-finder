@@ -9,9 +9,15 @@
  */
 import type { SchoolSlug } from "../schools";
 import type { IconKey, Text } from "./fields";
-import type { ContentPhoto } from "./school-defaults";
+import {
+  pageTitle,
+  type ContentPhoto,
+  type MenuLink,
+  type PageTitle,
+  type SiteMenus,
+} from "./school-defaults";
 
-export interface GroupSiteContent {
+export interface GroupSiteContent extends SiteMenus {
   hours: Text;
   hero: { eyebrow: Text; titleStart: Text; titleHighlight: Text; lead: Text; watermark: string };
   facts: { value: number; suffix?: string; label: Text }[];
@@ -41,6 +47,7 @@ export interface GroupSiteContent {
   directorHeading: { eyebrow: Text };
   testimonialsHeading: SectionTitle;
   contactHeading: SectionTitle;
+  pageTitles: { home: PageTitle };
 }
 
 interface SectionTitle {
@@ -48,6 +55,14 @@ interface SectionTitle {
   title: Text;
   lead?: Text;
 }
+
+const GROUP_MENU: MenuLink[] = [
+  { label: { en: "Our schools", sw: "Shule zetu" }, link: "site:schools" },
+  { label: { en: "Why JUVIKI", sw: "Kwa nini JUVIKI" }, link: "site:why" },
+  { label: { en: "About us", sw: "Kuhusu sisi" }, link: "site:about" },
+  { label: { en: "Parents", sw: "Wazazi" }, link: "site:parents" },
+  { label: { en: "Contact", sw: "Mawasiliano" }, link: "site:contact" },
+];
 
 export const GROUP_DEFAULTS: GroupSiteContent = {
   hours: {
@@ -275,5 +290,15 @@ export const GROUP_DEFAULTS: GroupSiteContent = {
       en: "Book a visit, ask about fees or start an application at the school nearest you.",
       sw: "Panga ziara, uliza kuhusu ada au anza maombi katika shule iliyo karibu nawe.",
     },
+  },
+  menu: GROUP_MENU.map((item) => ({ ...item, children: [] })),
+  menuButton: { label: { en: "Apply online", sw: "Omba nafasi" }, link: "site:schools" },
+  footerLinksHeading: { en: "Quick links", sw: "Viungo vya haraka" },
+  footerLinks: GROUP_MENU,
+  pageTitles: {
+    home: pageTitle(
+      "JUVIKI Schools | Pre and Primary Schools in Mbeya and Makambako",
+      "Choose your school: Riverside Pre and Primary School in Mbeya City or Juviki Pre and Primary School in Makambako. Information, admissions and online applications.",
+    ),
   },
 };

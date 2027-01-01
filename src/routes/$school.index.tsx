@@ -24,21 +24,11 @@ import type { GalleryPhoto, NewsItem } from "@/content/school-site";
 import { useLang, type Lang } from "@/lib/i18n";
 import { publicSchoolContentQuery } from "@/lib/public-content";
 import { formatPhone, getSchool, schoolHead } from "@/lib/schools";
-import { useSiteContent } from "@/lib/site-content";
+import { schoolPageLoader, useSiteContent } from "@/lib/site-content";
 
 export const Route = createFileRoute("/$school/")({
-  head: ({ params }) =>
-    schoolHead(
-      params.school,
-      null,
-      getSchool(params.school)?.intro.en ??
-        "Pre-primary and primary school: information, admissions and online applications.",
-    ),
-  loader: ({ context, params }) => {
-    const school = getSchool(params.school);
-    if (!school) return null;
-    return context.queryClient.ensureQueryData(publicSchoolContentQuery(school.slug));
-  },
+  loader: schoolPageLoader("home"),
+  head: ({ loaderData }) => schoolHead(loaderData),
   component: SchoolHome,
 });
 

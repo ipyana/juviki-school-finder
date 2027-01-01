@@ -8,6 +8,8 @@ import { z } from "zod";
 import { ACTIVITY_KINDS, DRAFT_KINDS } from "@juviki/core/activity";
 import type { SchoolContent } from "@juviki/core/cms-types";
 import type { JsonValue } from "@juviki/core/site-content/fields";
+import { extraPageId } from "@juviki/core/site-content/links";
+import type { ExtraPage } from "@juviki/core/site-content/pages";
 import type { SiteSections } from "@juviki/core/site-sections";
 import { PHOTO_MAX_BYTES, photoValidationError, sniffImageType } from "@juviki/core/cms-validation";
 import { SCHOOL_SLUGS } from "@juviki/core/schools";
@@ -452,26 +454,28 @@ async function findSection({ scope, key }: z.infer<typeof sectionInput>) {
   return def;
 }
 
-/** The versions of a section that have been published, newest first. */
+/** The versions of a section, or of an extra page ("page:<id>"), that have been published, newest first. */
 export const getSectionVersions = createServerFn({ method: "GET" })
   .validator(sectionInput)
   .handler(async ({ data }) => {
     await requireContentAccess(data.scope);
-    await findSection(data);
+    if (!extraPageId(data.key)) await findSection(data);
     const { listSectionVersions } = await import("@/server/drafts.server");
     return listSectionVersions({ school: data.scope, key: data.key });
   });
 
 const DRAFT_MAX_LENGTH = 300_000;
 
+const draftContent = z
+  .record(z.string(), z.json())
+  .refine((c) => JSON.stringify(c).length <= DRAFT_MAX_LENGTH, "The draft is too long");
+
 /** Keeps a section's edited content without publishing it. It may be unfinished. */
 export const saveSectionDraft = createServerFn({ method: "POST" })
   .validator(
     sectionInput.extend({
       ...draftRevision,
-      content: z
-        .record(z.string(), z.json())
-        .refine((c) => JSON.stringify(c).length <= DRAFT_MAX_LENGTH, "The draft is too long"),
+      content: draftContent,
     }),
   )
   .handler(async ({ data }) => {
@@ -521,6 +525,62 @@ export const saveSiteSection = createServerFn({ method: "POST" })
         content,
       }),
     );
+  });
+
+/* ---------- Extra pages ---------- */
+
+const scopeInput = z.object({ scope: siteScopeSchema });
+
+/** Every extra page of one site, hidden ones too. */
+export const getSitePages = createServerFn({ method: "GET" })
+  .validator(scopeInput)
+  .handler(async ({ data }): Promise<ExtraPage[]> => {
+    await requireContentAccess(data.scope);
+    const { loadAllPages } = await import("@juviki/core/content.server");
+    return loadAllPages(data.scope);
+  });
+
+/**
+ * Creates or changes an extra page. `content` is the editing form (title, address, blocks), checked
+ * against the page's fields when publishing; a draft may be unfinished.
+ */
+export const saveSitePage = createServerFn({ method: "POST" })
+  .validator(
+    scopeInput.extend({
+      id: z.uuid().nullable(),
+      ...savingAs,
+      is_published: z.boolean(),
+      content: draftContent,
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { user } = await requireContentAccess(data.scope);
+    const { isReservedSlug, parsePageForm } = await import("@juviki/core/site-content/pages");
+    const form = data.content as { [key: string]: JsonValue };
+    let row: { [key: string]: JsonValue } = {};
+    if (!data.as_draft) {
+      const page = parsePageForm(data.scope === "group" ? "group" : "school", form);
+      if (!page || isReservedSlug(page.slug)) throw new Error("The page isn't complete");
+      row = { ...page, isPublished: data.is_published };
+    }
+    return saving((d) =>
+      d.saveItem(user, {
+        kind: "page",
+        school: data.scope,
+        id: data.id,
+        seen: data.draft_revision,
+        asDraft: data.as_draft,
+        data: { ...form, is_published: data.is_published },
+        row,
+      }),
+    );
+  });
+
+export const deleteSitePage = createServerFn({ method: "POST" })
+  .validator(scopeInput.extend({ id: z.uuid() }))
+  .handler(async ({ data }) => {
+    const { user } = await requireContentAccess(data.scope);
+    return saving((d) => d.deleteItem(user, { kind: "page", school: data.scope, id: data.id }));
   });
 
 /** Uploads a picture for a website section and returns its address. Form data: scope, file. */

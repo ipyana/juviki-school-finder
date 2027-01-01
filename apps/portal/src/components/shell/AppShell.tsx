@@ -28,7 +28,7 @@ import type { StaffSession } from "@/lib/portal.functions";
 import { useSchoolScope } from "@/lib/school-scope";
 import { cn } from "@/lib/utils";
 
-import { currentProduct, PRODUCTS, type PortalPath } from "./nav";
+import { currentProduct, PRODUCTS, visibleMenu, type PortalPath } from "./nav";
 
 /**
  * The portal frame, laid out like a cloud dashboard: an icon rail for the big areas, a menu
@@ -40,6 +40,7 @@ export function AppShell({ session, children }: { session: StaffSession; childre
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const products = PRODUCTS.filter((p) => p.visible(session));
   const product = currentProduct(pathname);
+  const menu = product ? visibleMenu(product, session) : [];
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
@@ -88,13 +89,13 @@ export function AppShell({ session, children }: { session: StaffSession; childre
         </nav>
 
         {/* Menu column for the current area */}
-        {product && product.menu.length > 0 ? (
+        {product && menu.length > 0 ? (
           <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-card md:flex">
             <div className="flex h-12 items-center border-b border-border px-4">
               <h2 className="font-display text-base font-semibold">{tr(product.label)}</h2>
             </div>
             <div className="flex-1 overflow-y-auto p-3">
-              {product.menu.map((group) => (
+              {menu.map((group) => (
                 <div key={group.title.en} className="mb-5">
                   <p className="mb-1 px-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     {tr(group.title)}
@@ -118,9 +119,9 @@ export function AppShell({ session, children }: { session: StaffSession; childre
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar session={session} onSearch={() => setSearchOpen(true)} />
           {/* The area's links on small screens, where the menu column is hidden */}
-          {product && product.menu.length > 0 ? (
+          {product && menu.length > 0 ? (
             <div className="flex gap-1 overflow-x-auto border-b border-border bg-card px-3 py-2 md:hidden">
-              {product.menu
+              {menu
                 .flatMap((g) => g.links)
                 .map((link) => (
                   <Link
@@ -252,7 +253,7 @@ function SearchDialog({
         {PRODUCTS.filter((p) => p.visible(session)).map((p) => (
           <CommandGroup key={p.prefix} heading={tr(p.label)}>
             {(p.menu.length > 0
-              ? p.menu.flatMap((g) => g.links)
+              ? visibleMenu(p, session).flatMap((g) => g.links)
               : [{ to: p.to, label: p.label }]
             ).map((link) => (
               <CommandItem

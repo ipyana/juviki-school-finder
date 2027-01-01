@@ -13,7 +13,8 @@ export type PortalPath =
   | "/website/admissions-text"
   | "/admissions/applications"
   | "/admissions/enquiries"
-  | "/settings/account";
+  | "/settings/account"
+  | "/settings/users";
 
 export interface MenuLink {
   to: PortalPath;
@@ -23,6 +24,8 @@ export interface MenuLink {
 export interface MenuGroup {
   title: Text;
   links: MenuLink[];
+  /** Hide the whole group from people without the role it needs. */
+  visible?: (s: StaffSession) => boolean;
 }
 
 export interface Product {
@@ -107,10 +110,22 @@ export const PRODUCTS: Product[] = [
         title: { en: "You", sw: "Wewe" },
         links: [{ to: "/settings/account", label: { en: "Account", sw: "Akaunti" } }],
       },
+      {
+        title: { en: "Team", sw: "Timu" },
+        visible: (s) => s.userAdminSchools.length > 0,
+        links: [
+          { to: "/settings/users", label: { en: "Users and roles", sw: "Watumiaji na majukumu" } },
+        ],
+      },
     ],
   },
 ];
 
 export function currentProduct(pathname: string): Product | undefined {
   return PRODUCTS.find((p) => pathname === p.prefix || pathname.startsWith(`${p.prefix}/`));
+}
+
+/** A product's menu groups that this person may see. */
+export function visibleMenu(product: Product, session: StaffSession): MenuGroup[] {
+  return product.menu.filter((g) => g.visible?.(session) ?? true);
 }

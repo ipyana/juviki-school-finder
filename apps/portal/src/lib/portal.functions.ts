@@ -24,7 +24,8 @@ async function server() {
 
 /** Who is signed in and what they may do; null when nobody is. */
 export const getStaffSession = createServerFn({ method: "GET" }).handler(async () => {
-  const { getCurrentUser, contentSchools, admissionsSchools } = await server();
+  const { getCurrentUser, contentSchools, admissionsSchools, userAdminSchools, isSuperAdmin } =
+    await server();
   const user = await getCurrentUser();
   if (!user) return null;
   return {
@@ -33,6 +34,8 @@ export const getStaffSession = createServerFn({ method: "GET" }).handler(async (
     name: user.name,
     contentSchools: contentSchools(user.memberships, ALL_SCHOOLS),
     admissionsSchools: admissionsSchools(user.memberships, ALL_SCHOOLS),
+    userAdminSchools: userAdminSchools(user.memberships, ALL_SCHOOLS),
+    isSuperAdmin: isSuperAdmin(user.memberships),
     memberships: user.memberships.map((m) => ({ role: m.role, school: m.school })),
   };
 });

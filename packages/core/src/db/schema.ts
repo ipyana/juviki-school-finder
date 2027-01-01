@@ -19,6 +19,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { ROLES } from "../roles";
+
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () =>
   timestamp("updated_at", { withTimezone: true })
@@ -93,7 +95,7 @@ export const verifications = pgTable("verifications", {
 
 /* ---------- Roles ---------- */
 
-export const ROLES = ["super_admin", "school_admin", "editor", "admissions_officer"] as const;
+export { ROLES };
 export const roleEnum = pgEnum("role", ROLES);
 
 /**
@@ -118,6 +120,34 @@ export const memberships = pgTable(
       sql`(${t.role} = 'super_admin') = (${t.school} is null)`,
     ),
     check("memberships_school", sql`${t.school} is null or ${t.school} in ('riverside', 'juviki')`),
+  ],
+);
+
+/**
+ * A pending invitation to join the portal. Only a hash of the emailed token is stored, so a
+ * database copy can't be used to accept invitations.
+ */
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(),
+    name: text("name").notNull().default(""),
+    school: text("school"),
+    role: roleEnum("role").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    invitedBy: text("invited_by").references(() => users.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("invitations_email_idx").on(t.email),
+    check(
+      "invitations_school_matches_role",
+      sql`(${t.role} = 'super_admin') = (${t.school} is null)`,
+    ),
+    check("invitations_school", sql`${t.school} is null or ${t.school} in ('riverside', 'juviki')`),
   ],
 );
 
@@ -288,9 +318,10 @@ export const staffProfiles = pgTable(
   (t) => [schoolCheck("staff_profiles_school", t.school), index().on(t.school, t.sortOrder)],
 );
 
-export type Role = (typeof ROLES)[number];
+export type { Role } from "../roles";
 export type Enquiry = typeof enquiries.$inferSelect;
 export type Application = typeof applications.$inferSelect;
+export type Invitation = typeof invitations.$inferSelect;
 export type StaffProfile = typeof staffProfiles.$inferSelect;
 export type SiteSectionRow = typeof siteSections.$inferSelect;
 export type SchoolContentRow = typeof schoolContent.$inferSelect;

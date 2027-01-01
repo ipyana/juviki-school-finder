@@ -8,19 +8,14 @@ import { PageHeader } from "@/components/data/PageHeader";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { schoolName } from "@/lib/format";
-import { useLang, type Text } from "@/lib/i18n";
+import { ROLE_NAMES } from "@juviki/core/roles";
+
+import { useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_app/settings/account")({
   head: () => ({ meta: [{ title: "Account | JUVIKI Portal" }] }),
   component: AccountPage,
 });
-
-const ROLE_NAMES: Record<string, Text> = {
-  super_admin: { en: "Super admin (all schools)", sw: "Msimamizi mkuu (shule zote)" },
-  school_admin: { en: "School admin", sw: "Msimamizi wa shule" },
-  editor: { en: "Website editor", sw: "Mhariri wa tovuti" },
-  admissions_officer: { en: "Admissions officer", sw: "Afisa udahili" },
-};
 
 function Section({
   title,
@@ -190,9 +185,7 @@ function AccountPage() {
           <ul className="space-y-2 text-sm">
             {session.memberships.map((m) => (
               <li key={`${m.role}-${m.school ?? "all"}`} className="flex justify-between gap-3">
-                <span className="font-semibold">
-                  {tr(ROLE_NAMES[m.role] ?? { en: m.role, sw: m.role })}
-                </span>
+                <span className="font-semibold">{tr(ROLE_NAMES[m.role])}</span>
                 <span className="text-muted-foreground">
                   {m.school ? schoolName(m.school) : tr({ en: "All schools", sw: "Shule zote" })}
                 </span>

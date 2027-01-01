@@ -1,4 +1,4 @@
-import type { Role } from "./db/schema";
+import type { Role } from "./roles";
 
 export interface Membership {
   school: string | null;
@@ -32,4 +32,42 @@ export function admissionsSchools(memberships: Membership[], allSchools: string[
 /** The schools whose website this person may edit, out of `allSchools`. */
 export function contentSchools(memberships: Membership[], allSchools: string[]): string[] {
   return allSchools.filter((school) => canEditContent(memberships, school));
+}
+
+export function isSuperAdmin(memberships: Membership[]): boolean {
+  return memberships.some(isSuper);
+}
+
+/** May this person invite staff to `school` and change their roles there? */
+export function canManageUsers(memberships: Membership[], school: string): boolean {
+  return memberships.some((m) => isSuper(m) || (m.school === school && m.role === "school_admin"));
+}
+
+/** The schools whose staff this person may manage, out of `allSchools`. */
+export function userAdminSchools(memberships: Membership[], allSchools: string[]): string[] {
+  return allSchools.filter((school) => canManageUsers(memberships, school));
+}
+
+/**
+ * May this person give (or take away) `role` at `school`? Only super admins grant super admin
+ * (which has no school); school admins grant the three school roles in their own school.
+ */
+export function canGrant(memberships: Membership[], role: Role, school: string | null): boolean {
+  if (role === "super_admin") return school === null && isSuperAdmin(memberships);
+  return school !== null && canManageUsers(memberships, school);
+}
+
+/**
+ * Why a role can't be taken away, or null when it can. Stops people locking everyone out: the
+ * last super admin stays, and nobody removes their own super admin role.
+ */
+export function removalProblem(
+  actorId: string,
+  target: { userId: string; role: Role },
+  superAdminCount: number,
+): "own-super-admin" | "last-super-admin" | null {
+  if (target.role !== "super_admin") return null;
+  if (target.userId === actorId) return "own-super-admin";
+  if (superAdminCount <= 1) return "last-super-admin";
+  return null;
 }

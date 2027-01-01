@@ -104,8 +104,8 @@ function Auth() {
           </form>
           <p className="mt-5 text-sm text-muted-foreground">
             {tr({
-              en: "Accounts are created by the school group's super admin.",
-              sw: "Akaunti hufunguliwa na msimamizi mkuu wa shule.",
+              en: "No account? Ask your school admin to invite you.",
+              sw: "Huna akaunti? Muombe msimamizi wa shule akualike.",
             })}
           </p>
         </div>

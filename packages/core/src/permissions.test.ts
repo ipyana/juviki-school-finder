@@ -1,5 +1,10 @@
 import {
   admissionsSchools,
+  canGrant,
+  canManageUsers,
+  isSuperAdmin,
+  removalProblem,
+  userAdminSchools,
   canEditContent,
   canReadAdmissions,
   contentSchools,
@@ -36,5 +41,47 @@ describe("permissions", () => {
   it("gives a signed-in account with no role nothing", () => {
     expect(contentSchools([], ALL)).toEqual([]);
     expect(admissionsSchools([], ALL)).toEqual([]);
+  });
+});
+
+describe("managing users", () => {
+  const superAdmin: Membership[] = [{ school: null, role: "super_admin" }];
+  const riversideAdmin: Membership[] = [{ school: "riverside", role: "school_admin" }];
+  const editor: Membership[] = [{ school: "riverside", role: "editor" }];
+
+  it("lets a super admin grant any role, including super admin", () => {
+    expect(canGrant(superAdmin, "super_admin", null)).toBe(true);
+    expect(canGrant(superAdmin, "school_admin", "juviki")).toBe(true);
+    expect(userAdminSchools(superAdmin, ALL)).toEqual(ALL);
+  });
+
+  it("keeps a school admin to school roles in their own school", () => {
+    expect(canGrant(riversideAdmin, "editor", "riverside")).toBe(true);
+    expect(canGrant(riversideAdmin, "school_admin", "riverside")).toBe(true);
+    expect(canGrant(riversideAdmin, "editor", "juviki")).toBe(false);
+    expect(canGrant(riversideAdmin, "super_admin", null)).toBe(false);
+    expect(userAdminSchools(riversideAdmin, ALL)).toEqual(["riverside"]);
+  });
+
+  it("refuses everyone else", () => {
+    expect(canGrant(editor, "editor", "riverside")).toBe(false);
+    expect(canManageUsers(editor, "riverside")).toBe(false);
+    expect(isSuperAdmin(editor)).toBe(false);
+  });
+
+  it("refuses a role given with the wrong kind of school", () => {
+    expect(canGrant(superAdmin, "super_admin", "riverside")).toBe(false);
+    expect(canGrant(superAdmin, "editor", null)).toBe(false);
+  });
+});
+
+describe("removing roles", () => {
+  it("never removes your own super admin role or the last super admin", () => {
+    expect(removalProblem("me", { userId: "me", role: "super_admin" }, 3)).toBe("own-super-admin");
+    expect(removalProblem("me", { userId: "you", role: "super_admin" }, 1)).toBe(
+      "last-super-admin",
+    );
+    expect(removalProblem("me", { userId: "you", role: "super_admin" }, 2)).toBeNull();
+    expect(removalProblem("me", { userId: "me", role: "editor" }, 1)).toBeNull();
   });
 });

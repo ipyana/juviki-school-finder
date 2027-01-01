@@ -29,6 +29,13 @@
       "when": 1798800241291,
       "tag": "0003_staff_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798800517163,
+      "tag": "0004_invitations",
+      "breakpoints": true
     }
   ]
 }

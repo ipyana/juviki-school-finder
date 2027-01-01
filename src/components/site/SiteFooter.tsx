@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { PORTAL_URL } from "@/lib/site-host";
+import { currentPortalUrl } from "@/lib/site-host";
 import {
   Clock,
   Facebook,
@@ -161,7 +161,7 @@ export function SiteFooter({ school }: { school?: School }) {
             © {new Date().getFullYear()} JUVIKI Schools.{" "}
             {tr({ en: "All rights reserved.", sw: "Haki zote zimehifadhiwa." })}
           </span>
-          <a href={PORTAL_URL} className="underline underline-offset-2 hover:text-sun">
+          <a href={currentPortalUrl()} className="underline underline-offset-2 hover:text-sun">
             {tr({ en: "Staff portal", sw: "Mfumo wa wafanyakazi" })}
           </a>
         </div>

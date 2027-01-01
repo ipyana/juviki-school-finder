@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { PORTAL_URL } from "@/lib/site-host";
+import { currentPortalUrl } from "@/lib/site-host";
 import { Clock, MapPin, Phone } from "lucide-react";
 
 import { Crest } from "@/components/site/Crest";
@@ -83,7 +83,7 @@ export function GroupFooter({ external }: { external: boolean }) {
             © {new Date().getFullYear()} JUVIKI Schools.{" "}
             {tr({ en: "All rights reserved.", sw: "Haki zote zimehifadhiwa." })}
           </span>
-          <a href={PORTAL_URL} className="underline underline-offset-4 hover:text-sun">
+          <a href={currentPortalUrl()} className="underline underline-offset-4 hover:text-sun">
             {tr({ en: "Staff portal", sw: "Mfumo wa wafanyakazi" })}
           </a>
         </div>

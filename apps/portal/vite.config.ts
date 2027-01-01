@@ -11,4 +11,6 @@ for (const [key, value] of Object.entries(loadEnv("development", rootDir, ""))) 
 
 export default defineConfig({
   vite: { server: { port: 8081 } },
+  // Always build for a plain Node server (the VPS and `bun run build:portal` alike).
+  nitro: { preset: "node-server" },
 });

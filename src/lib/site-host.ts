@@ -38,3 +38,16 @@ export const MAIN_SITE_URL = `https://${ROOT_DOMAIN}/`;
 
 /** The staff portal, a separate app: website management now, school records later. */
 export const PORTAL_URL = `https://portal.${ROOT_DOMAIN}/`;
+
+/**
+ * Where "Staff portal" links go from a page on `hostname`: the live portal on the real domain,
+ * otherwise the portal running on this computer (VITE_PORTAL_URL, default localhost:8081).
+ */
+export function portalUrlFor(hostname: string): string {
+  if (classifyHost(hostname.toLowerCase()).onOwnDomain) return PORTAL_URL;
+  return import.meta.env["VITE_PORTAL_URL"] || "http://localhost:8081/";
+}
+
+export function currentPortalUrl(): string {
+  return portalUrlFor(getHostname());
+}

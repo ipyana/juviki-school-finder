@@ -13,10 +13,12 @@ import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { TestimonialSlider } from "@/components/site/TestimonialSlider";
 import { Button } from "@/components/ui/button";
+import { getGroupSiteContent } from "@/content/group-site";
 import { publicGroupSectionsQuery } from "@/lib/public-content";
 import { useGroupContent } from "@/lib/site-content";
 import { useLang } from "@/lib/i18n";
 import { formatPhone, getSchool, SCHOOLS } from "@/lib/schools";
+import { sharePreviewMeta } from "@/lib/share-preview";
 import { currentHost } from "@/lib/site-host";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +26,6 @@ const TITLE = "JUVIKI Schools | Pre and Primary Schools in Mbeya and Makambako";
 const DESCRIPTION =
   "Choose your school: Riverside Pre and Primary School in Mbeya City or Juviki Pre and Primary School in Makambako. Information, admissions and online applications.";
 
-// No og:image here: the bundled hero resolves to a relative URL, so hosting supplies the preview.
 export const Route = createFileRoute("/")({
   // A school's subdomain opens that school's site; the main address shows the chooser.
   beforeLoad: () => {
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/")({
     return { onOwnDomain: host.onOwnDomain };
   },
   loader: ({ context }) => context.queryClient.ensureQueryData(publicGroupSectionsQuery),
-  head: () => ({
+  head: ({ loaderData }) => ({
     meta: [
       { title: TITLE },
       { name: "description", content: DESCRIPTION },
@@ -42,6 +43,12 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      ...sharePreviewMeta({
+        site: "group",
+        siteName: "JUVIKI Schools",
+        path: "/",
+        logo: getGroupSiteContent(loaderData).branding.logo,
+      }),
     ],
   }),
   component: Index,

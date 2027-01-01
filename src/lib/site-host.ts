@@ -1,5 +1,5 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { getRequest, getRequestUrl } from "@tanstack/react-start/server";
 
 import { getSchool, type SchoolSlug } from "./schools";
 
@@ -10,6 +10,11 @@ export { ROOT_DOMAIN };
 const getHostname = createIsomorphicFn()
   .server(() => new URL(getRequest().url).hostname.toLowerCase())
   .client(() => window.location.hostname.toLowerCase());
+
+const getOrigin = createIsomorphicFn()
+  // Behind a proxy the request arrives as http; the forwarded protocol is the visitor's.
+  .server(() => getRequestUrl({ xForwardedProto: true }).origin)
+  .client(() => window.location.origin);
 
 export function classifyHost(hostname: string): {
   subdomainSchool: SchoolSlug | null;
@@ -26,12 +31,21 @@ export function classifyHost(hostname: string): {
   return { subdomainSchool: null, onOwnDomain: false };
 }
 
+/** A school's site, or "group" for the main JUVIKI Schools site. */
+export type SiteId = SchoolSlug | "group";
+
 export function currentHost() {
   return classifyHost(getHostname());
 }
 
 export function schoolSiteUrl(slug: SchoolSlug) {
   return `https://${slug}.${ROOT_DOMAIN}/${slug}`;
+}
+
+/** Start of the full address of a site's pages, for links read outside the site (previews). */
+export function siteOrigin(site: SiteId): string {
+  if (!currentHost().onOwnDomain) return getOrigin();
+  return site === "group" ? `https://${ROOT_DOMAIN}` : `https://${site}.${ROOT_DOMAIN}`;
 }
 
 export const MAIN_SITE_URL = `https://${ROOT_DOMAIN}/`;

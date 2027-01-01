@@ -9,8 +9,10 @@ import {
 
 import { SchoolHeader } from "@/components/site/SchoolHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { getSchoolSiteContent } from "@/content/school-site";
 import { publicSchoolContentQuery } from "@/lib/public-content";
 import { getSchool } from "@/lib/schools";
+import { sharePreviewMeta } from "@/lib/share-preview";
 import { useSiteContent } from "@/lib/site-content";
 import { currentHost, MAIN_SITE_URL } from "@/lib/site-host";
 
@@ -21,8 +23,22 @@ export const Route = createFileRoute("/$school")({
     const school = getSchool(params.school);
     if (!school) throw notFound();
     // Section switches and saved wording are needed by the header, footer and every page.
-    await context.queryClient.ensureQueryData(publicSchoolContentQuery(school.slug));
-    return null;
+    const cms = await context.queryClient.ensureQueryData(publicSchoolContentQuery(school.slug));
+    return { logo: getSchoolSiteContent(school, cms.sections).branding.logo };
+  },
+  // The logo card and address shown when any of the school's pages is shared; each page adds its
+  // own title and description.
+  head: ({ params, matches, loaderData }) => {
+    const school = getSchool(params.school);
+    if (!school || !loaderData) return {};
+    return {
+      meta: sharePreviewMeta({
+        site: school.slug,
+        siteName: school.name,
+        path: matches.at(-1)?.pathname ?? `/${school.slug}`,
+        logo: loaderData.logo,
+      }),
+    };
   },
   component: SchoolLayout,
   notFoundComponent: SchoolNotFound,

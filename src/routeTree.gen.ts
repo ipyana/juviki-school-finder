@@ -18,6 +18,7 @@ import { Route as SchoolAdmissionsRouteImport } from './routes/$school.admission
 import { Route as SchoolApplyRouteImport } from './routes/$school.apply'
 import { Route as SchoolContactRouteImport } from './routes/$school.contact'
 import { Route as MediaSplatRouteImport } from './routes/media/$'
+import { Route as ShareFileRouteImport } from './routes/share/$file'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +65,11 @@ const MediaSplatRoute = MediaSplatRouteImport.update({
   path: '/media/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShareFileRoute = ShareFileRouteImport.update({
+  id: '/share/$file',
+  path: '/share/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -74,6 +80,7 @@ export interface FileRoutesByFullPath {
   '/$school/apply': typeof SchoolApplyRoute
   '/$school/contact': typeof SchoolContactRoute
   '/media/$': typeof MediaSplatRoute
+  '/share/$file': typeof ShareFileRoute
   '/$school/': typeof SchoolIndexRoute
 }
 export interface FileRoutesByTo {
@@ -84,6 +91,7 @@ export interface FileRoutesByTo {
   '/$school/apply': typeof SchoolApplyRoute
   '/$school/contact': typeof SchoolContactRoute
   '/media/$': typeof MediaSplatRoute
+  '/share/$file': typeof ShareFileRoute
   '/$school': typeof SchoolIndexRoute
 }
 export interface FileRoutesById {
@@ -96,6 +104,7 @@ export interface FileRoutesById {
   '/$school/apply': typeof SchoolApplyRoute
   '/$school/contact': typeof SchoolContactRoute
   '/media/$': typeof MediaSplatRoute
+  '/share/$file': typeof ShareFileRoute
   '/$school/': typeof SchoolIndexRoute
 }
 export interface FileRouteTypes {
@@ -109,6 +118,7 @@ export interface FileRouteTypes {
     | '/$school/apply'
     | '/$school/contact'
     | '/media/$'
+    | '/share/$file'
     | '/$school/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
     | '/$school/apply'
     | '/$school/contact'
     | '/media/$'
+    | '/share/$file'
     | '/$school'
   id:
     | '__root__'
@@ -130,6 +141,7 @@ export interface FileRouteTypes {
     | '/$school/apply'
     | '/$school/contact'
     | '/media/$'
+    | '/share/$file'
     | '/$school/'
   fileRoutesById: FileRoutesById
 }
@@ -137,6 +149,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SchoolRoute: typeof SchoolRouteWithChildren
   MediaSplatRoute: typeof MediaSplatRoute
+  ShareFileRoute: typeof ShareFileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -204,6 +217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MediaSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/share/$file': {
+      id: '/share/$file'
+      path: '/share/$file'
+      fullPath: '/share/$file'
+      preLoaderRoute: typeof ShareFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -232,6 +252,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SchoolRoute: SchoolRouteWithChildren,
   MediaSplatRoute: MediaSplatRoute,
+  ShareFileRoute: ShareFileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

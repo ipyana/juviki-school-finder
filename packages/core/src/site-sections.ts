@@ -137,6 +137,15 @@ export const SITE_SECTIONS: SectionDef[] = [
     { en: "Tall photos with captions.", sw: "Picha ndefu zenye maelezo." },
   ),
   s(
+    "about.team",
+    "about",
+    { en: "Our team", sw: "Timu yetu" },
+    {
+      en: "Published profiles from Website › Staff profiles.",
+      sw: "Wasifu uliochapishwa kutoka Tovuti › Wafanyakazi.",
+    },
+  ),
+  s(
     "about.stats",
     "about",
     { en: "Numbers band", sw: "Takwimu" },

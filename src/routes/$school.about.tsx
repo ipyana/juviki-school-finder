@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { Eye, Target } from "lucide-react";
+import { Eye, Target, UserRound } from "lucide-react";
 
 import { ContentPhoto } from "@/components/site/ContentPhoto";
 import { CountUp } from "@/components/site/CountUp";
@@ -44,7 +44,7 @@ const PILL_OFFSETS = ["lg:mt-0", "lg:mt-14", "lg:mt-14", "lg:mt-0"];
 
 function About() {
   const { tr } = useLang();
-  const { school, site, on } = useSiteContent();
+  const { school, site, cms, on } = useSiteContent();
   return (
     <>
       <PageIntro
@@ -194,6 +194,50 @@ function About() {
               ))}
             </div>
           </div>
+        </section>
+      ) : null}
+
+      {on("about.team") && cms.staff.length > 0 ? (
+        <section className="mx-auto max-w-7xl px-5 py-20 lg:py-28">
+          <SectionHeading
+            eyebrow={tr({ en: "Our team", sw: "Timu yetu" })}
+            title={tr({ en: "The people who teach and care", sw: "Watu wanaofundisha na kujali" })}
+          />
+          <ul className="mt-12 flex flex-wrap justify-center gap-8">
+            {cms.staff.map((p, i) => (
+              <Reveal
+                as="li"
+                key={p.id}
+                delay={(i % 4) * 80}
+                className="w-full text-center sm:w-[calc(50%-1rem)] lg:w-[calc(25%-1.5rem)]"
+              >
+                {p.photo_url ? (
+                  <img
+                    src={p.photo_url}
+                    alt={p.name}
+                    loading="lazy"
+                    className="mx-auto size-40 rounded-full border-4 border-card object-cover shadow-md"
+                  />
+                ) : (
+                  <span
+                    className="mx-auto flex size-40 items-center justify-center rounded-full bg-secondary text-primary"
+                    aria-hidden="true"
+                  >
+                    <UserRound className="size-16" />
+                  </span>
+                )}
+                <p className="mt-4 font-display text-lg font-semibold">{p.name}</p>
+                <p className="text-sm font-semibold text-primary">
+                  {tr({ en: p.role_en, sw: p.role_sw })}
+                </p>
+                {p.bio_en ? (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {tr({ en: p.bio_en, sw: p.bio_sw || p.bio_en })}
+                  </p>
+                ) : null}
+              </Reveal>
+            ))}
+          </ul>
         </section>
       ) : null}
 

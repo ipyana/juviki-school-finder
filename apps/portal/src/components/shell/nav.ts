@@ -6,6 +6,7 @@ import type { StaffSession } from "@/lib/portal.functions";
 export type PortalPath =
   | "/dashboard"
   | "/website/sections"
+  | "/website/staff"
   | "/website/news"
   | "/website/photos"
   | "/website/fees"
@@ -68,6 +69,7 @@ export const PRODUCTS: Product[] = [
         title: { en: "Content", sw: "Maudhui" },
         links: [
           { to: "/website/news", label: { en: "News", sw: "Taarifa" } },
+          { to: "/website/staff", label: { en: "Staff profiles", sw: "Wafanyakazi" } },
           { to: "/website/photos", label: { en: "Photos", sw: "Picha" } },
           { to: "/website/fees", label: { en: "Fees", sw: "Ada" } },
           {

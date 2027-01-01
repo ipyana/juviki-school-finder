@@ -40,11 +40,25 @@ export interface PhotoItem {
   url: string;
 }
 
+export interface StaffItem {
+  id: string;
+  name: string;
+  role_en: string;
+  role_sw: string;
+  bio_en: string;
+  bio_sw: string;
+  /** Address the photo is served from, or null for no photo. */
+  photo_url: string | null;
+  sort_order: number;
+  is_published: boolean;
+}
+
 export interface SchoolContent {
   admissions: AdmissionsText | null;
   news: NewsItem[];
   fees: FeeEntry[];
   photos: PhotoItem[];
+  staff: StaffItem[];
   /** On/off switches and saved wording, by section key. */
   sections: SiteSections;
 }
@@ -54,6 +68,7 @@ export const EMPTY_CONTENT: SchoolContent = {
   news: [],
   fees: [],
   photos: [],
+  staff: [],
   sections: {},
 };
 

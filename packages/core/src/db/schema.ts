@@ -266,9 +266,32 @@ export const galleryPhotos = pgTable(
   (t) => [schoolCheck("gallery_photos_school", t.school)],
 );
 
+/** Staff shown on a school's "Our team" section. Contact details stay out: this is public. */
+export const staffProfiles = pgTable(
+  "staff_profiles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    school: schoolColumn(),
+    name: text("name").notNull(),
+    roleEn: text("role_en").notNull(),
+    roleSw: text("role_sw").notNull(),
+    bioEn: text("bio_en").notNull().default(""),
+    bioSw: text("bio_sw").notNull().default(""),
+    /** Path inside the upload folder, e.g. "riverside/staff/<uuid>.jpg"; null for no photo. */
+    photoPath: text("photo_path").unique(),
+    photoContentType: text("photo_content_type"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    isPublished: boolean("is_published").notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [schoolCheck("staff_profiles_school", t.school), index().on(t.school, t.sortOrder)],
+);
+
 export type Role = (typeof ROLES)[number];
 export type Enquiry = typeof enquiries.$inferSelect;
 export type Application = typeof applications.$inferSelect;
+export type StaffProfile = typeof staffProfiles.$inferSelect;
 export type SiteSectionRow = typeof siteSections.$inferSelect;
 export type SchoolContentRow = typeof schoolContent.$inferSelect;
 export type NewsPost = typeof newsPosts.$inferSelect;

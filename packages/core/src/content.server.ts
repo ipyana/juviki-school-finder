@@ -3,7 +3,14 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { mediaUrl, type SchoolContent } from "./cms-types";
 
 import { getDb } from "./db/client.server";
-import { feeItems, galleryPhotos, newsPosts, schoolContent, siteSections } from "./db/schema";
+import {
+  feeItems,
+  galleryPhotos,
+  newsPosts,
+  schoolContent,
+  siteSections,
+  staffProfiles,
+} from "./db/schema";
 import type { SiteSections } from "./site-sections";
 
 /**
@@ -17,10 +24,13 @@ export async function loadSchoolContent(
   const db = getDb();
   const published = (
     column:
-      typeof newsPosts.isPublished | typeof feeItems.isPublished | typeof galleryPhotos.isPublished,
+      | typeof newsPosts.isPublished
+      | typeof feeItems.isPublished
+      | typeof galleryPhotos.isPublished
+      | typeof staffProfiles.isPublished,
   ) => (includeHidden ? undefined : eq(column, true));
 
-  const [admissions, news, fees, photos, sectionRows] = await Promise.all([
+  const [admissions, news, fees, photos, sectionRows, staff] = await Promise.all([
     db
       .select()
       .from(schoolContent)
@@ -51,6 +61,11 @@ export async function loadSchoolContent(
       })
       .from(siteSections)
       .where(eq(siteSections.school, school)),
+    db
+      .select()
+      .from(staffProfiles)
+      .where(and(eq(staffProfiles.school, school), published(staffProfiles.isPublished)))
+      .orderBy(asc(staffProfiles.sortOrder), asc(staffProfiles.createdAt)),
   ]);
 
   const sections: SiteSections = {};
@@ -90,20 +105,36 @@ export async function loadSchoolContent(
       is_published: p.isPublished,
       url: mediaUrl(p.storagePath),
     })),
+    staff: staff.map((p) => ({
+      id: p.id,
+      name: p.name,
+      role_en: p.roleEn,
+      role_sw: p.roleSw,
+      bio_en: p.bioEn,
+      bio_sw: p.bioSw,
+      photo_url: p.photoPath ? mediaUrl(p.photoPath) : null,
+      sort_order: p.sortOrder,
+      is_published: p.isPublished,
+    })),
     sections,
   };
 }
 
 /**
- * The gallery photo stored at `storagePath`, or null. With `publishedOnly`, hidden photos count
- * as missing (the public website); the portal checks the person's role itself.
+ * The uploaded photo (gallery or staff) stored at `storagePath`, or null. With `publishedOnly`,
+ * photos of hidden items count as missing (the public website); the portal checks roles itself.
  */
 export async function findPhoto(
   storagePath: string,
   { publishedOnly }: { publishedOnly: boolean },
-) {
-  const [photo] = await getDb()
-    .select()
+): Promise<{ school: string; storagePath: string; contentType: string } | null> {
+  const db = getDb();
+  const [photo] = await db
+    .select({
+      school: galleryPhotos.school,
+      storagePath: galleryPhotos.storagePath,
+      contentType: galleryPhotos.contentType,
+    })
     .from(galleryPhotos)
     .where(
       and(
@@ -112,5 +143,26 @@ export async function findPhoto(
       ),
     )
     .limit(1);
-  return photo ?? null;
+  if (photo) return photo;
+  const [person] = await db
+    .select({
+      school: staffProfiles.school,
+      photoPath: staffProfiles.photoPath,
+      contentType: staffProfiles.photoContentType,
+    })
+    .from(staffProfiles)
+    .where(
+      and(
+        eq(staffProfiles.photoPath, storagePath),
+        publishedOnly ? eq(staffProfiles.isPublished, true) : undefined,
+      ),
+    )
+    .limit(1);
+  return person?.photoPath
+    ? {
+        school: person.school,
+        storagePath: person.photoPath,
+        contentType: person.contentType ?? "image/jpeg",
+      }
+    : null;
 }

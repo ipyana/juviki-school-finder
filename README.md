@@ -30,17 +30,21 @@ npm run dev
 
 ## How it runs
 
-The site, its PostgreSQL database, logins and uploaded photos all run on your own machine.
-Nothing depends on Lovable Cloud.
+Two apps share one PostgreSQL database, all on your own server:
 
-| Piece    | What                                                                               |
-| -------- | ---------------------------------------------------------------------------------- |
-| App      | TanStack Start, served by Node                                                     |
-| Database | PostgreSQL 17; tables in `src/server/db/schema.ts`, migrations in `db/migrations/` |
-| Logins   | Better Auth (staff accounts only; no self sign-up)                                 |
-| Photos   | Files in the `uploads` volume, served at `/media/...`                              |
-| HTTPS    | Caddy, for the main domain and every school subdomain                              |
-| Backups  | A nightly database dump into `./backups`, kept 30 days                             |
+| Folder | App | Address |
+| --- | --- | --- |
+| `src/` (top level) | Public website: school pages and the enquiry and application forms. No sign-in. | juvikischools.ac.tz, riverside., juviki. |
+| `apps/portal/` | Staff portal: website content, applications, enquiries; staff profiles, users and school records next. | portal.juvikischools.ac.tz |
+| `packages/core/` | Shared by both: database tables and migrations, roles, login settings, photo storage. | |
+
+| Piece | What |
+| --- | --- |
+| Database | PostgreSQL 17; tables in `packages/core/src/db/schema.ts`, migrations in `packages/core/migrations/` |
+| Logins | Better Auth, in the portal only (staff accounts; no self sign-up) |
+| Photos | Files in the `uploads` volume: the portal uploads them, the website serves published ones at `/media/...` |
+| HTTPS | Traefik on the VPS (see `deploy/vps/`), or Caddy elsewhere |
+| Backups | A nightly database dump into `./backups`, kept 30 days |
 
 ## Run it on your own PC with Docker
 
@@ -49,23 +53,24 @@ cp .env.example .env          # then set POSTGRES_PASSWORD and BETTER_AUTH_SECRE
 docker compose up --build
 ```
 
-Open http://localhost:8080. The first start creates the database tables. Make your staff account:
+Open http://localhost:8080 (website) and http://localhost:8081 (portal). The first start creates
+the database tables. Make your staff account:
 
 ```sh
 docker compose run --rm tools bun run admin:create -- --email you@example.com --name "Your Name" --password 'a-long-password'
 ```
 
-Then sign in at http://localhost:8080/auth. Run the same command again to reset a password.
+Then sign in at http://localhost:8081. Run the same command again to reset a password.
 
 ## Put it on the server (Contabo VPS, DNS at Cloudflare)
 
 1. Install Docker on the server (Ubuntu: `curl -fsSL https://get.docker.com | sh`).
 2. Clone this repository, `cp .env.example .env`, and fill it in:
    - `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET`: long random strings (`openssl rand -base64 32`).
-   - `BETTER_AUTH_URL=https://juvikischools.ac.tz`
+   - `PORTAL_URL=https://portal.juvikischools.ac.tz`
    - `TRUSTED_ORIGINS` can stay empty: every juvikischools.ac.tz subdomain is trusted already.
 3. In Cloudflare DNS, add `A` records pointing at the server's IP for `@`, `www`, `riverside`,
-   `juviki`, `admin` and `apply`. Set them to **DNS only** (grey cloud) for the first start so
+   `juviki`, `portal`, `admin` and `apply`. Set them to **DNS only** (grey cloud) for the first start so
    Caddy can get its certificates. If you turn the orange cloud on afterwards, set Cloudflare's
    SSL mode to **Full (strict)**.
 4. Open ports 80 and 443 on the server's firewall.
@@ -121,20 +126,23 @@ One-time setup:
    database user with it), and set `BETTER_AUTH_SECRET` to the output of `openssl rand -base64 32`.
    `POSTGRES_PASSWORD` is only used by Docker.
 
-Every day: `bun run dev`, then open:
+Every day, in two VS Code terminals: `bun run dev` (the website) and `bun run dev:portal`
+(the staff portal). Then open:
 
-- Main site: http://localhost:8080 · Riverside: http://localhost:8080/riverside ·
-  Juviki: http://localhost:8080/juviki · Staff: http://localhost:8080/auth
+- Website: http://localhost:8080 · Riverside: http://localhost:8080/riverside ·
+  Juviki: http://localhost:8080/juviki
+- Portal: http://localhost:8081 (sign in with the account from `admin:create`)
 - Locally the schools open under /riverside and /juviki; the subdomains only work on the
   real domain.
-- Forms, staff sign-in, photo uploads and fees all save to the local database, separate from
-  the live site. Uploaded photos go in `data/uploads`.
+- Forms, portal sign-in, photo uploads and fees all save to the local database, separate from
+  the live site. Uploaded photos go in `data/uploads`, shared by the website and the portal.
 - To start again with an empty database: `bun run db:reset`, then `admin:create` again.
-- `bun run test` runs the tests; `bun run build` checks the production build.
+- `bun run test` runs the tests; `bun run build` and `bun run build:portal` check the
+  production builds.
 
 If you prefer Docker for the database, use `bun run setup:docker` instead of `bun run setup`,
 with `POSTGRES_PASSWORD` matching the password in `DATABASE_URL`. To try the exact production
-setup (built site in Docker): `docker compose up --build`.
+setup (built apps in Docker): `docker compose up --build`.
 
-After changing `src/server/db/schema.ts`, run `bun run db:generate` and commit the new file in
-`db/migrations/`; `bun run db:migrate` applies it locally.
+After changing `packages/core/src/db/schema.ts`, run `bun run db:generate` and commit the new
+file in `packages/core/migrations/`; `bun run db:migrate` applies it locally.

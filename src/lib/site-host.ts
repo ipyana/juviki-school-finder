@@ -3,8 +3,9 @@ import { getRequest } from "@tanstack/react-start/server";
 
 import { getSchool, type SchoolSlug } from "./schools";
 
-/** The school group's own web address; each school's site is served from <slug>.<ROOT_DOMAIN>. */
-export const ROOT_DOMAIN = "juvikischools.ac.tz";
+import { ROOT_DOMAIN } from "@juviki/core/schools";
+
+export { ROOT_DOMAIN };
 
 const getHostname = createIsomorphicFn()
   .server(() => new URL(getRequest().url).hostname.toLowerCase())
@@ -34,3 +35,6 @@ export function schoolSiteUrl(slug: SchoolSlug) {
 }
 
 export const MAIN_SITE_URL = `https://${ROOT_DOMAIN}/`;
+
+/** The staff portal, a separate app: website management now, school records later. */
+export const PORTAL_URL = `https://portal.${ROOT_DOMAIN}/`;

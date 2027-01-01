@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import { EMPTY_CONTENT } from "@/lib/cms-types";
+import { EMPTY_CONTENT } from "@juviki/core/cms-types";
 import { getPublicSchoolContent } from "@/lib/public-content.functions";
 import type { SchoolSlug } from "@/lib/schools";
 

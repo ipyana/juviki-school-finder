@@ -1,0 +1,29 @@
+{
+  "name": "@juviki/core",
+  "private": true,
+  "type": "module",
+  "description": "Shared by the website and the portal: database schema and migrations, roles, logins settings, file storage.",
+  "exports": {
+    "./schema": "./src/db/schema.ts",
+    "./db.server": "./src/db/client.server.ts",
+    "./permissions": "./src/permissions.ts",
+    "./auth-options": "./src/auth-options.ts",
+    "./storage.server": "./src/storage.server.ts",
+    "./content.server": "./src/content.server.ts",
+    "./cms-types": "./src/cms-types.ts",
+    "./schools": "./src/schools.ts",
+    "./cms-validation": "./src/cms-validation.ts"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.31",
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^4.3.0"
+  },
+  "devDependencies": {
+    "csv-parse": "^7.0.3",
+    "drizzle-kit": "^0.31.11"
+  }
+}

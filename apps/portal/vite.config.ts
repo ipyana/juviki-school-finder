@@ -1,0 +1,14 @@
+// The portal shares the website's build setup. Settings come from the .env at the top of the
+// repository, so the website and the portal use the same database when run on your computer.
+import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import path from "node:path";
+import { loadEnv } from "vite";
+
+const rootDir = path.resolve(import.meta.dirname, "../..");
+for (const [key, value] of Object.entries(loadEnv("development", rootDir, ""))) {
+  process.env[key] ??= value;
+}
+
+export default defineConfig({
+  vite: { server: { port: 8081 } },
+});

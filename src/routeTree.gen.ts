@@ -11,17 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SchoolRouteImport } from './routes/$school'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
-import { Route as AuthRouteImport } from './routes/auth'
 import { Route as SchoolIndexRouteImport } from './routes/$school.index'
 import { Route as SchoolAboutRouteImport } from './routes/$school.about'
 import { Route as SchoolAcademicsRouteImport } from './routes/$school.academics'
 import { Route as SchoolAdmissionsRouteImport } from './routes/$school.admissions'
 import { Route as SchoolApplyRouteImport } from './routes/$school.apply'
 import { Route as SchoolContactRouteImport } from './routes/$school.contact'
-import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
 import { Route as MediaSplatRouteImport } from './routes/media/$'
-import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -31,15 +27,6 @@ const IndexRoute = IndexRouteImport.update({
 const SchoolRoute = SchoolRouteImport.update({
   id: '/$school',
   path: '/$school',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SchoolIndexRoute = SchoolIndexRouteImport.update({
@@ -72,117 +59,84 @@ const SchoolContactRoute = SchoolContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => SchoolRoute,
 } as any)
-const AuthenticatedStaffRoute = AuthenticatedStaffRouteImport.update({
-  id: '/staff',
-  path: '/staff',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const MediaSplatRoute = MediaSplatRouteImport.update({
   id: '/media/$',
   path: '/media/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
-  id: '/api/auth/$',
-  path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$school': typeof SchoolRouteWithChildren
-  '/auth': typeof AuthRoute
   '/$school/about': typeof SchoolAboutRoute
   '/$school/academics': typeof SchoolAcademicsRoute
   '/$school/admissions': typeof SchoolAdmissionsRoute
   '/$school/apply': typeof SchoolApplyRoute
   '/$school/contact': typeof SchoolContactRoute
-  '/staff': typeof AuthenticatedStaffRoute
   '/media/$': typeof MediaSplatRoute
   '/$school/': typeof SchoolIndexRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
   '/$school/about': typeof SchoolAboutRoute
   '/$school/academics': typeof SchoolAcademicsRoute
   '/$school/admissions': typeof SchoolAdmissionsRoute
   '/$school/apply': typeof SchoolApplyRoute
   '/$school/contact': typeof SchoolContactRoute
-  '/staff': typeof AuthenticatedStaffRoute
   '/media/$': typeof MediaSplatRoute
   '/$school': typeof SchoolIndexRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/$school': typeof SchoolRouteWithChildren
-  '/auth': typeof AuthRoute
   '/$school/about': typeof SchoolAboutRoute
   '/$school/academics': typeof SchoolAcademicsRoute
   '/$school/admissions': typeof SchoolAdmissionsRoute
   '/$school/apply': typeof SchoolApplyRoute
   '/$school/contact': typeof SchoolContactRoute
-  '/_authenticated/staff': typeof AuthenticatedStaffRoute
   '/media/$': typeof MediaSplatRoute
   '/$school/': typeof SchoolIndexRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/$school'
-    | '/auth'
     | '/$school/about'
     | '/$school/academics'
     | '/$school/admissions'
     | '/$school/apply'
     | '/$school/contact'
-    | '/staff'
     | '/media/$'
     | '/$school/'
-    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/auth'
     | '/$school/about'
     | '/$school/academics'
     | '/$school/admissions'
     | '/$school/apply'
     | '/$school/contact'
-    | '/staff'
     | '/media/$'
     | '/$school'
-    | '/api/auth/$'
   id:
     | '__root__'
     | '/'
-    | '/_authenticated'
     | '/$school'
-    | '/auth'
     | '/$school/about'
     | '/$school/academics'
     | '/$school/admissions'
     | '/$school/apply'
     | '/$school/contact'
-    | '/_authenticated/staff'
     | '/media/$'
     | '/$school/'
-    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   SchoolRoute: typeof SchoolRouteWithChildren
-  AuthRoute: typeof AuthRoute
   MediaSplatRoute: typeof MediaSplatRoute
-  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -199,20 +153,6 @@ declare module '@tanstack/react-router' {
       path: '/$school'
       fullPath: '/$school'
       preLoaderRoute: typeof SchoolRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated': {
-      id: '/_authenticated'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$school/': {
@@ -257,13 +197,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchoolContactRouteImport
       parentRoute: typeof SchoolRoute
     }
-    '/_authenticated/staff': {
-      id: '/_authenticated/staff'
-      path: '/staff'
-      fullPath: '/staff'
-      preLoaderRoute: typeof AuthenticatedStaffRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/media/$': {
       id: '/media/$'
       path: '/media/$'
@@ -271,26 +204,8 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MediaSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/auth/$': {
-      id: '/api/auth/$'
-      path: '/api/auth/$'
-      fullPath: '/api/auth/$'
-      preLoaderRoute: typeof ApiAuthSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
-
-interface AuthenticatedRouteRouteChildren {
-  AuthenticatedStaffRoute: typeof AuthenticatedStaffRoute
-}
-
-const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedStaffRoute: AuthenticatedStaffRoute,
-}
-
-const AuthenticatedRouteRouteWithChildren =
-  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 interface SchoolRouteChildren {
   SchoolAboutRoute: typeof SchoolAboutRoute
@@ -315,11 +230,8 @@ const SchoolRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   SchoolRoute: SchoolRouteWithChildren,
-  AuthRoute: AuthRoute,
   MediaSplatRoute: MediaSplatRoute,
-  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

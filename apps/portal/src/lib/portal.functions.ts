@@ -6,7 +6,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import type { SchoolContent } from "@juviki/core/cms-types";
-import { PHOTO_MAX_BYTES, photoValidationError } from "@juviki/core/cms-validation";
+import { PHOTO_MAX_BYTES, photoValidationError, sniffImageType } from "@juviki/core/cms-validation";
 import { SCHOOL_SLUGS } from "@juviki/core/schools";
 
 const ALL_SCHOOLS = [...SCHOOL_SLUGS];
@@ -284,13 +284,17 @@ export const uploadPhoto = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const s = await requireContentAccess(data.school);
     const { saveUpload, removeUpload } = await import("@juviki/core/storage.server");
-    const storagePath = `${data.school}/${crypto.randomUUID()}.${EXTENSIONS[data.file.type] ?? "jpg"}`;
-    await saveUpload(storagePath, new Uint8Array(await data.file.arrayBuffer()));
+    const bytes = new Uint8Array(await data.file.arrayBuffer());
+    // Trust the file's contents, not the type the browser reported.
+    const contentType = sniffImageType(bytes);
+    if (!contentType) throw new Error("Photo must be JPEG, PNG or WebP and at most 5 MB");
+    const storagePath = `${data.school}/${crypto.randomUUID()}.${EXTENSIONS[contentType]}`;
+    await saveUpload(storagePath, bytes);
     try {
       await s.db.insert(s.schema.galleryPhotos).values({
         school: data.school,
         storagePath,
-        contentType: data.file.type,
+        contentType,
         captionEn: data.caption_en,
         captionSw: data.caption_sw,
         sortOrder: data.sort_order,
@@ -458,9 +462,12 @@ export const saveStaff = createServerFn({ method: "POST" })
 
     let photo: { photoPath: string | null; photoContentType: string | null } | undefined;
     if (data.photo) {
-      const path = `${data.school}/staff/${crypto.randomUUID()}.${EXTENSIONS[data.photo.type] ?? "jpg"}`;
-      await saveUpload(path, new Uint8Array(await data.photo.arrayBuffer()));
-      photo = { photoPath: path, photoContentType: data.photo.type };
+      const bytes = new Uint8Array(await data.photo.arrayBuffer());
+      const contentType = sniffImageType(bytes);
+      if (!contentType) throw new Error("Photo must be JPEG, PNG or WebP and at most 5 MB");
+      const path = `${data.school}/staff/${crypto.randomUUID()}.${EXTENSIONS[contentType]}`;
+      await saveUpload(path, bytes);
+      photo = { photoPath: path, photoContentType: contentType };
     } else if (data.remove_photo) {
       photo = { photoPath: null, photoContentType: null };
     }

@@ -20,6 +20,7 @@ import { Route as MediaSplatRouteImport } from './routes/media/$'
 import { Route as AppAdmissionsApplicationsRouteImport } from './routes/_app/admissions/applications'
 import { Route as AppAdmissionsEnquiriesRouteImport } from './routes/_app/admissions/enquiries'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
+import { Route as AppSettingsActivityRouteImport } from './routes/_app/settings/activity'
 import { Route as AppSettingsUsersRouteImport } from './routes/_app/settings/users'
 import { Route as AppWebsiteAdmissionsTextRouteImport } from './routes/_app/website/admissions-text'
 import { Route as AppWebsiteFeesRouteImport } from './routes/_app/website/fees'
@@ -85,6 +86,11 @@ const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
   path: '/settings/account',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsActivityRoute = AppSettingsActivityRouteImport.update({
+  id: '/settings/activity',
+  path: '/settings/activity',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsUsersRoute = AppSettingsUsersRouteImport.update({
   id: '/settings/users',
   path: '/settings/users',
@@ -143,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/admissions/applications': typeof AppAdmissionsApplicationsRoute
   '/admissions/enquiries': typeof AppAdmissionsEnquiriesRoute
   '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/activity': typeof AppSettingsActivityRoute
   '/settings/users': typeof AppSettingsUsersRoute
   '/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
   '/website/fees': typeof AppWebsiteFeesRoute
@@ -164,6 +171,7 @@ export interface FileRoutesByTo {
   '/admissions/applications': typeof AppAdmissionsApplicationsRoute
   '/admissions/enquiries': typeof AppAdmissionsEnquiriesRoute
   '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/activity': typeof AppSettingsActivityRoute
   '/settings/users': typeof AppSettingsUsersRoute
   '/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
   '/website/fees': typeof AppWebsiteFeesRoute
@@ -187,6 +195,7 @@ export interface FileRoutesById {
   '/_app/admissions/applications': typeof AppAdmissionsApplicationsRoute
   '/_app/admissions/enquiries': typeof AppAdmissionsEnquiriesRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
+  '/_app/settings/activity': typeof AppSettingsActivityRoute
   '/_app/settings/users': typeof AppSettingsUsersRoute
   '/_app/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
   '/_app/website/fees': typeof AppWebsiteFeesRoute
@@ -210,6 +219,7 @@ export interface FileRouteTypes {
     | '/admissions/applications'
     | '/admissions/enquiries'
     | '/settings/account'
+    | '/settings/activity'
     | '/settings/users'
     | '/website/admissions-text'
     | '/website/fees'
@@ -231,6 +241,7 @@ export interface FileRouteTypes {
     | '/admissions/applications'
     | '/admissions/enquiries'
     | '/settings/account'
+    | '/settings/activity'
     | '/settings/users'
     | '/website/admissions-text'
     | '/website/fees'
@@ -253,6 +264,7 @@ export interface FileRouteTypes {
     | '/_app/admissions/applications'
     | '/_app/admissions/enquiries'
     | '/_app/settings/account'
+    | '/_app/settings/activity'
     | '/_app/settings/users'
     | '/_app/website/admissions-text'
     | '/_app/website/fees'
@@ -350,6 +362,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/account'
       fullPath: '/settings/account'
       preLoaderRoute: typeof AppSettingsAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/activity': {
+      id: '/_app/settings/activity'
+      path: '/settings/activity'
+      fullPath: '/settings/activity'
+      preLoaderRoute: typeof AppSettingsActivityRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings/users': {
@@ -461,6 +480,7 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppWebsiteRoute: typeof AppWebsiteRouteWithChildren
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
+  AppSettingsActivityRoute: typeof AppSettingsActivityRoute
   AppSettingsUsersRoute: typeof AppSettingsUsersRoute
 }
 
@@ -469,6 +489,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppWebsiteRoute: AppWebsiteRouteWithChildren,
   AppSettingsAccountRoute: AppSettingsAccountRoute,
+  AppSettingsActivityRoute: AppSettingsActivityRoute,
   AppSettingsUsersRoute: AppSettingsUsersRoute,
 }
 

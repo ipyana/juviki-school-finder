@@ -15,7 +15,8 @@ export type PortalPath =
   | "/admissions/applications"
   | "/admissions/enquiries"
   | "/settings/account"
-  | "/settings/users";
+  | "/settings/users"
+  | "/settings/activity";
 
 export interface MenuLink {
   to: PortalPath;
@@ -126,6 +127,7 @@ export const PRODUCTS: Product[] = [
         visible: (s) => s.userAdminSchools.length > 0,
         links: [
           { to: "/settings/users", label: { en: "Users and roles", sw: "Watumiaji na majukumu" } },
+          { to: "/settings/activity", label: { en: "Activity log", sw: "Kumbukumbu ya shughuli" } },
         ],
       },
     ],

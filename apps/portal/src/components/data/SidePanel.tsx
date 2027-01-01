@@ -22,6 +22,7 @@ export function SidePanel({
   description,
   children,
   onSubmit,
+  onSaveDraft,
   saving = false,
   submitLabel,
   extraActions,
@@ -33,6 +34,8 @@ export function SidePanel({
   description?: string | undefined;
   children: ReactNode;
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
+  /** Adds a "Save draft" button, which works on an unfinished form too. */
+  onSaveDraft?: (() => void) | undefined;
   saving?: boolean;
   submitLabel?: string | undefined;
   /** Left-aligned footer buttons, e.g. Delete. */
@@ -48,9 +51,9 @@ export function SidePanel({
         {description ? <SheetDescription>{description}</SheetDescription> : null}
       </SheetHeader>
       <div className="flex-1 space-y-5 overflow-y-auto p-5">{children}</div>
-      <SheetFooter className="flex-row items-center justify-between gap-2 border-t border-border p-4 sm:justify-between">
+      <SheetFooter className="flex-row flex-wrap items-center justify-between gap-2 border-t border-border p-4 sm:justify-between">
         <div className="flex gap-2">{extraActions}</div>
-        <div className="flex gap-2">
+        <div className="ml-auto flex flex-wrap justify-end gap-2">
           <Button
             type="button"
             variant="outline"
@@ -59,6 +62,11 @@ export function SidePanel({
           >
             {onSubmit ? tr({ en: "Cancel", sw: "Ghairi" }) : tr({ en: "Close", sw: "Funga" })}
           </Button>
+          {onSaveDraft ? (
+            <Button type="button" variant="outline" onClick={onSaveDraft} disabled={saving}>
+              {tr({ en: "Save draft", sw: "Hifadhi rasimu" })}
+            </Button>
+          ) : null}
           {onSubmit ? (
             <Button type="submit" disabled={saving}>
               {saving

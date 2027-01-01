@@ -4,6 +4,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -19,8 +20,15 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import {
+  DRAFT_KINDS,
+  type ActivityAction,
+  type ActivityKind,
+  type Change,
+  type DraftKind,
+} from "../activity";
 import { ROLES } from "../roles";
-import type { JsonValue } from "../site-content/fields";
+import type { JsonValue, Text } from "../site-content/fields";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () =>
@@ -36,6 +44,9 @@ const schoolCheck = (name: string, column: Parameters<typeof sql>[1]) =>
 /** Website content can also belong to the main JUVIKI Schools site ("group"). */
 const siteScopeCheck = (name: string, column: Parameters<typeof sql>[1]) =>
   check(name, sql`${column} in ('riverside', 'juviki', 'group')`);
+
+/** 'a', 'b' for a check constraint; only for fixed lists in code. */
+const quoted = (values: readonly string[]) => values.map((v) => `'${v}'`).join(", ");
 
 /* ---------- Logins (Better Auth's own tables) ---------- */
 
@@ -340,7 +351,73 @@ export const staffProfiles = pgTable(
   (t) => [schoolCheck("staff_profiles_school", t.school), index().on(t.school, t.sortOrder)],
 );
 
+/* ---------- Drafts and the activity log ---------- */
+
+/**
+ * Changes staff have saved but not published. The website never reads this table: the live rows
+ * above stay as they are until someone presses Publish, which saves the live row and removes the
+ * draft. There is at most one draft per item, shared by everyone who may edit it.
+ */
+export const contentDrafts = pgTable(
+  "content_drafts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** A school slug, or "group" for the main site. */
+    school: schoolColumn(),
+    kind: text("kind").$type<DraftKind>().notNull(),
+    /** The section key, "admissions", or the item's id (also the id it gets when first published). */
+    key: text("key").notNull(),
+    /** The editing form's values; may be incomplete. */
+    data: jsonb("data").$type<{ [key: string]: JsonValue }>().notNull(),
+    /** A photo uploaded with the draft; not on the website yet. */
+    photoPath: text("photo_path").unique(),
+    photoContentType: text("photo_content_type"),
+    /** Changes on every save, so nobody overwrites a draft they haven't seen. */
+    revision: uuid("revision").notNull().defaultRandom(),
+    updatedBy: text("updated_by").references(() => users.id, { onDelete: "set null" }),
+    updatedByName: text("updated_by_name").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    siteScopeCheck("content_drafts_school", t.school),
+    check("content_drafts_kind", sql`${t.kind} in (${sql.raw(quoted(DRAFT_KINDS))})`),
+    unique().on(t.school, t.kind, t.key),
+  ],
+);
+
+/**
+ * Who changed what and when. Rows are only ever added, in the same transaction as the change.
+ * Names are copied in, so the history still reads properly after an account or item is gone.
+ */
+export const activityLog = pgTable(
+  "activity_log",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    /** A school slug, "group" for the main site, or null for super admin roles. */
+    school: text("school"),
+    action: text("action").$type<ActivityAction>().notNull(),
+    kind: text("kind").$type<ActivityKind>().notNull(),
+    key: text("key").notNull(),
+    /** The item's name when it was changed. */
+    label: jsonb("label").$type<Text>().notNull(),
+    changes: jsonb("changes").$type<Change[]>().notNull().default([]),
+    actorId: text("actor_id").references(() => users.id, { onDelete: "set null" }),
+    actorName: text("actor_name").notNull(),
+    actorEmail: text("actor_email").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      "activity_log_school",
+      sql`${t.school} is null or ${t.school} in ('riverside', 'juviki', 'group')`,
+    ),
+    index("activity_log_school_id_idx").on(t.school, t.id),
+  ],
+);
+
 export type { Role } from "../roles";
+export type ContentDraft = typeof contentDrafts.$inferSelect;
 export type Enquiry = typeof enquiries.$inferSelect;
 export type Application = typeof applications.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;

@@ -1,4 +1,4 @@
-import { objectSchema, type JsonValue } from "@juviki/core/site-content/fields";
+import { fillMissing, objectSchema, type JsonValue } from "@juviki/core/site-content/fields";
 import { GROUP_DEFAULTS } from "@juviki/core/site-content/group-defaults";
 import { getSchoolDefaults } from "@juviki/core/site-content/school-defaults";
 import {
@@ -15,11 +15,19 @@ import { Pencil } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { DraftBadge, DraftNotice } from "@/components/data/drafts";
 import { SidePanel } from "@/components/data/SidePanel";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { DRAFT_SAVED, SAVE_PROBLEMS, useDrafts } from "@/lib/drafts";
 import { useLang, type Text } from "@/lib/i18n";
-import { getSiteSections, saveSiteSection } from "@/lib/portal.functions";
+import {
+  discardDraft,
+  getSiteSections,
+  saveSectionDraft,
+  saveSiteSection,
+  type DraftInfo,
+} from "@/lib/portal.functions";
 
 import { FieldsEditor, type SiteScopeValue } from "./FieldEditor";
 
@@ -36,7 +44,12 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
   const { tr } = useLang();
   const queryClient = useQueryClient();
   const { data: sections } = useSuspenseQuery(siteSectionsQuery(scope));
-  const [editing, setEditing] = useState<{ def: SectionDef; form: Obj } | null>(null);
+  const drafts = useDrafts(scope, "section");
+  const [editing, setEditing] = useState<{
+    def: SectionDef;
+    form: Obj;
+    draft: DraftInfo | null;
+  } | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const kind = scope === "group" ? "group" : "school";
@@ -44,19 +57,21 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
   const defs = sectionsFor(kind);
   const pages = SITE_PAGES.filter((p) => defs.some((d) => d.page === p));
 
-  async function save(
+  /** Runs a save, says how it went and refreshes the page; true when it worked. */
+  async function run(
     def: SectionDef,
-    enabled: boolean,
-    content: JsonValue | null | undefined,
+    action: () => Promise<{ problem: keyof typeof SAVE_PROBLEMS | null }>,
     done: Text,
   ) {
     setBusyKey(def.key);
     try {
-      await saveSiteSection({
-        data: { scope, key: def.key, enabled, ...(content === undefined ? {} : { content }) },
-      });
+      const { problem } = await action();
       await queryClient.invalidateQueries({ queryKey: ["staff", "site", scope] });
       await queryClient.invalidateQueries({ queryKey: ["staff", "cms"] });
+      if (problem) {
+        toast.error(tr(SAVE_PROBLEMS[problem]), { duration: 12_000 });
+        return false;
+      }
       toast.success(tr(done));
       return true;
     } catch (error) {
@@ -68,6 +83,61 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
     } finally {
       setBusyKey(null);
     }
+  }
+
+  /** Publishes the section. `content` undefined changes only the switch. */
+  const publish = (
+    def: SectionDef,
+    enabled: boolean,
+    content: JsonValue | null | undefined,
+    done: Text,
+  ) =>
+    run(
+      def,
+      () =>
+        saveSiteSection({
+          data: {
+            scope,
+            key: def.key,
+            enabled,
+            draft_revision: editing?.draft?.revision ?? null,
+            ...(content === undefined ? {} : { content }),
+          },
+        }),
+      done,
+    );
+
+  async function saveDraft() {
+    if (!editing) return;
+    const { def, form, draft } = editing;
+    const ok = await run(
+      def,
+      () =>
+        saveSectionDraft({
+          data: {
+            scope,
+            key: def.key,
+            content: form,
+            draft_revision: draft?.revision ?? null,
+          },
+        }),
+      DRAFT_SAVED,
+    );
+    if (ok) setEditing(null);
+  }
+
+  async function discardEdited() {
+    const draft = editing?.draft;
+    if (!editing || !draft) return;
+    const ok = await run(
+      editing.def,
+      () =>
+        discardDraft({
+          data: { scope, kind: draft.kind, key: draft.key, draft_revision: draft.revision },
+        }),
+      { en: "Draft discarded.", sw: "Rasimu imetupwa." },
+    );
+    if (ok) setEditing(null);
   }
 
   async function submit(e: FormEvent) {
@@ -84,9 +154,9 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
       );
       return;
     }
-    const ok = await save(editing.def, isSectionOn(sections, editing.def.key), parsed.data, {
-      en: "Saved. The website shows it now.",
-      sw: "Imehifadhiwa. Tovuti inaonyesha sasa.",
+    const ok = await publish(editing.def, isSectionOn(sections, editing.def.key), parsed.data, {
+      en: "Published. The website shows it now.",
+      sw: "Imechapishwa. Tovuti inaonyesha sasa.",
     });
     if (ok) setEditing(null);
   }
@@ -102,7 +172,7 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
       )
     )
       return;
-    const ok = await save(editing.def, isSectionOn(sections, editing.def.key), null, {
+    const ok = await publish(editing.def, isSectionOn(sections, editing.def.key), null, {
       en: "Back to the built-in content.",
       sw: "Maudhui ya awali yamerudishwa.",
     });
@@ -122,6 +192,7 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
                 .filter((d) => d.page === page)
                 .map((def) => {
                   const on = isSectionOn(sections, def.key);
+                  const draft = drafts.get(def.key) ?? null;
                   const custom = Boolean(sections[def.key]?.content);
                   return (
                     <li key={def.key} className="flex items-center gap-4 px-4 py-3">
@@ -135,6 +206,7 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
                                 : tr({ en: "Built-in", sw: "Ya awali" })}
                             </span>
                           ) : null}
+                          {draft ? <DraftBadge live /> : null}
                         </p>
                         <p className="text-sm text-muted-foreground">{tr(def.description)}</p>
                       </div>
@@ -145,7 +217,11 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
                           onClick={() =>
                             setEditing({
                               def,
-                              form: currentSectionContent(def, defaults, sections),
+                              // A draft may be unfinished, so it isn't checked here.
+                              form: draft
+                                ? fillMissing(def.fields, draft.data)
+                                : currentSectionContent(def, defaults, sections),
+                              draft,
                             })
                           }
                           aria-label={`${tr({ en: "Edit", sw: "Hariri" })} ${tr(def.name)}`}
@@ -158,7 +234,7 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
                           checked={on}
                           disabled={busyKey === def.key}
                           onCheckedChange={(checked) =>
-                            save(
+                            publish(
                               def,
                               checked,
                               undefined,
@@ -191,9 +267,11 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
         title={editing ? tr(editing.def.name) : ""}
         description={editing ? tr(editing.def.description) : undefined}
         onSubmit={submit}
+        onSaveDraft={() => void saveDraft()}
+        submitLabel={tr({ en: "Publish", sw: "Chapisha" })}
         saving={busyKey !== null}
         extraActions={
-          editing && sections[editing.def.key]?.content ? (
+          editing && !editing.draft && sections[editing.def.key]?.content ? (
             <Button type="button" variant="outline" onClick={reset} disabled={busyKey !== null}>
               {tr({ en: "Use built-in content", sw: "Tumia maudhui ya awali" })}
             </Button>
@@ -201,13 +279,23 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
         }
       >
         {editing ? (
-          <FieldsEditor
-            fields={editing.def.fields}
-            value={editing.form}
-            onChange={(form) => setEditing({ ...editing, form })}
-            scope={scope}
-            idPrefix={editing.def.key.replace(".", "-")}
-          />
+          <>
+            {editing.draft ? (
+              <DraftNotice
+                draft={editing.draft}
+                live
+                onDiscard={() => void discardEdited()}
+                busy={busyKey !== null}
+              />
+            ) : null}
+            <FieldsEditor
+              fields={editing.def.fields}
+              value={editing.form}
+              onChange={(form) => setEditing({ ...editing, form })}
+              scope={scope}
+              idPrefix={editing.def.key.replace(".", "-")}
+            />
+          </>
         ) : null}
       </SidePanel>
     </>

@@ -1,0 +1,75 @@
+import type { DraftKind } from "@juviki/core/activity";
+import type { SchoolSlug } from "@juviki/core/schools";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+
+import type { Text } from "@/lib/i18n";
+import { getDrafts, type DraftInfo } from "@/lib/portal.functions";
+
+/** Under the "cms" key, so saving content refreshes the drafts with it. */
+export const draftsQuery = (scope: SchoolSlug | "group") =>
+  queryOptions({
+    queryKey: ["staff", "cms", scope, "drafts"],
+    queryFn: () => getDrafts({ data: { scope } }),
+  });
+
+/** The unpublished changes on one site, by the key of what they change. */
+export function useDrafts(scope: SchoolSlug | "group", kind: DraftKind): Map<string, DraftInfo> {
+  const { data } = useSuspenseQuery(draftsQuery(scope));
+  return new Map(data.filter((d) => d.kind === kind).map((d) => [d.key, d]));
+}
+
+export interface DraftRow<T> {
+  /** What to list: the published item, or a new draft's own values. */
+  item: T;
+  /** What to edit: the item with its draft applied. */
+  edit: T;
+  draft: DraftInfo | null;
+  /** False for an item that has only ever been a draft. */
+  live: boolean;
+}
+
+/** New drafts first, then the published items, each with its draft if it has one. */
+export function withDrafts<T extends { id: string }>(
+  items: T[],
+  drafts: Map<string, DraftInfo>,
+): DraftRow<T>[] {
+  const published = new Set(items.map((i) => i.id));
+  // A draft holds the editing form's values, which use the item's own field names.
+  const apply = (item: object, draft: DraftInfo) => ({ ...item, ...draft.data }) as T;
+  const added = [...drafts.values()]
+    .filter((d) => !published.has(d.key))
+    .map((draft) => {
+      const item = apply({ id: draft.key }, draft);
+      return { item, edit: item, draft, live: false };
+    });
+  return [
+    ...added,
+    ...items.map((item) => {
+      const draft = drafts.get(item.id) ?? null;
+      return { item, edit: draft ? apply(item, draft) : item, draft, live: true };
+    }),
+  ];
+}
+
+export const DRAFT_SAVED: Text = {
+  en: "Draft saved. The website has not changed.",
+  sw: "Rasimu imehifadhiwa. Tovuti haijabadilika.",
+};
+
+/** What the main button of an editing form says. */
+export const publishLabel = (shown: boolean): Text =>
+  shown
+    ? { en: "Publish", sw: "Chapisha" }
+    : { en: "Save as hidden", sw: "Hifadhi ikiwa imefichwa" };
+
+/** Messages for the problems a save can report. */
+export const SAVE_PROBLEMS: Record<"draft-changed" | "not-found", Text> = {
+  "draft-changed": {
+    en: "Nothing was saved: someone else changed this draft while you had it open. Copy your text, close this and open it again.",
+    sw: "Hakuna kilichohifadhiwa: mtu mwingine amebadilisha rasimu hii ukiwa umeifungua. Nakili maandishi yako, funga kisha ufungue tena.",
+  },
+  "not-found": {
+    en: "Nothing was saved: this item has been deleted.",
+    sw: "Hakuna kilichohifadhiwa: kipengele hiki kimefutwa.",
+  },
+};

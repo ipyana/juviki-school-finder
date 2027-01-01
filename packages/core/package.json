@@ -6,6 +6,7 @@
   "exports": {
     "./schema": "./src/db/schema.ts",
     "./db.server": "./src/db/client.server.ts",
+    "./activity": "./src/activity.ts",
     "./permissions": "./src/permissions.ts",
     "./auth-options": "./src/auth-options.ts",
     "./storage.server": "./src/storage.server.ts",

@@ -33,10 +33,14 @@ export function useSchool(): School {
   return school;
 }
 
-export function schoolHead(slug: string, page: string, description: string) {
+/**
+ * Title and description of a school page, in the browser tab and in shared-link previews. The
+ * home page passes no `page`. The preview picture and address come from the `/$school` layout.
+ */
+export function schoolHead(slug: string, page: string | null, description: string) {
   const school = getSchool(slug);
   const title = school
-    ? `${page} | ${school.name}, ${school.town}`
+    ? `${page ? `${page} | ` : ""}${school.name}, ${school.town}`
     : "School not found | JUVIKI Schools";
   return {
     meta: [

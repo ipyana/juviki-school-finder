@@ -30,8 +30,9 @@ export const Route = createFileRoute("/$school/")({
   head: ({ params }) =>
     schoolHead(
       params.school,
-      "Welcome",
-      "Pre-primary and primary school: information, admissions and online applications.",
+      null,
+      getSchool(params.school)?.intro.en ??
+        "Pre-primary and primary school: information, admissions and online applications.",
     ),
   loader: ({ context, params }) => {
     const school = getSchool(params.school);

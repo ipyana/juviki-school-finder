@@ -33,6 +33,7 @@ export const getStaffSession = createServerFn({ method: "GET" }).handler(async (
     name: user.name,
     contentSchools: contentSchools(user.memberships, ALL_SCHOOLS),
     admissionsSchools: admissionsSchools(user.memberships, ALL_SCHOOLS),
+    memberships: user.memberships.map((m) => ({ role: m.role, school: m.school })),
   };
 });
 

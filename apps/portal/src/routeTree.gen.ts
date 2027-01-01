@@ -12,11 +12,17 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
-import { Route as AppApplicationsRouteImport } from './routes/_app/applications'
+import { Route as AppAdmissionsRouteImport } from './routes/_app/admissions'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
-import { Route as AppEnquiriesRouteImport } from './routes/_app/enquiries'
 import { Route as AppWebsiteRouteImport } from './routes/_app/website'
 import { Route as MediaSplatRouteImport } from './routes/media/$'
+import { Route as AppAdmissionsApplicationsRouteImport } from './routes/_app/admissions/applications'
+import { Route as AppAdmissionsEnquiriesRouteImport } from './routes/_app/admissions/enquiries'
+import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
+import { Route as AppWebsiteAdmissionsTextRouteImport } from './routes/_app/website/admissions-text'
+import { Route as AppWebsiteFeesRouteImport } from './routes/_app/website/fees'
+import { Route as AppWebsiteNewsRouteImport } from './routes/_app/website/news'
+import { Route as AppWebsitePhotosRouteImport } from './routes/_app/website/photos'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -33,19 +39,14 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppApplicationsRoute = AppApplicationsRouteImport.update({
-  id: '/applications',
-  path: '/applications',
+const AppAdmissionsRoute = AppAdmissionsRouteImport.update({
+  id: '/admissions',
+  path: '/admissions',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppEnquiriesRoute = AppEnquiriesRouteImport.update({
-  id: '/enquiries',
-  path: '/enquiries',
   getParentRoute: () => AppRoute,
 } as any)
 const AppWebsiteRoute = AppWebsiteRouteImport.update({
@@ -58,6 +59,43 @@ const MediaSplatRoute = MediaSplatRouteImport.update({
   path: '/media/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAdmissionsApplicationsRoute =
+  AppAdmissionsApplicationsRouteImport.update({
+    id: '/applications',
+    path: '/applications',
+    getParentRoute: () => AppAdmissionsRoute,
+  } as any)
+const AppAdmissionsEnquiriesRoute = AppAdmissionsEnquiriesRouteImport.update({
+  id: '/enquiries',
+  path: '/enquiries',
+  getParentRoute: () => AppAdmissionsRoute,
+} as any)
+const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
+  id: '/settings/account',
+  path: '/settings/account',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWebsiteAdmissionsTextRoute =
+  AppWebsiteAdmissionsTextRouteImport.update({
+    id: '/admissions-text',
+    path: '/admissions-text',
+    getParentRoute: () => AppWebsiteRoute,
+  } as any)
+const AppWebsiteFeesRoute = AppWebsiteFeesRouteImport.update({
+  id: '/fees',
+  path: '/fees',
+  getParentRoute: () => AppWebsiteRoute,
+} as any)
+const AppWebsiteNewsRoute = AppWebsiteNewsRouteImport.update({
+  id: '/news',
+  path: '/news',
+  getParentRoute: () => AppWebsiteRoute,
+} as any)
+const AppWebsitePhotosRoute = AppWebsitePhotosRouteImport.update({
+  id: '/photos',
+  path: '/photos',
+  getParentRoute: () => AppWebsiteRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -67,21 +105,33 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
-  '/applications': typeof AppApplicationsRoute
+  '/admissions': typeof AppAdmissionsRouteWithChildren
   '/dashboard': typeof AppDashboardRoute
-  '/enquiries': typeof AppEnquiriesRoute
-  '/website': typeof AppWebsiteRoute
+  '/website': typeof AppWebsiteRouteWithChildren
   '/media/$': typeof MediaSplatRoute
+  '/admissions/applications': typeof AppAdmissionsApplicationsRoute
+  '/admissions/enquiries': typeof AppAdmissionsEnquiriesRoute
+  '/settings/account': typeof AppSettingsAccountRoute
+  '/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
+  '/website/fees': typeof AppWebsiteFeesRoute
+  '/website/news': typeof AppWebsiteNewsRoute
+  '/website/photos': typeof AppWebsitePhotosRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
-  '/applications': typeof AppApplicationsRoute
+  '/admissions': typeof AppAdmissionsRouteWithChildren
   '/dashboard': typeof AppDashboardRoute
-  '/enquiries': typeof AppEnquiriesRoute
-  '/website': typeof AppWebsiteRoute
+  '/website': typeof AppWebsiteRouteWithChildren
   '/media/$': typeof MediaSplatRoute
+  '/admissions/applications': typeof AppAdmissionsApplicationsRoute
+  '/admissions/enquiries': typeof AppAdmissionsEnquiriesRoute
+  '/settings/account': typeof AppSettingsAccountRoute
+  '/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
+  '/website/fees': typeof AppWebsiteFeesRoute
+  '/website/news': typeof AppWebsiteNewsRoute
+  '/website/photos': typeof AppWebsitePhotosRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
@@ -89,11 +139,17 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/sign-in': typeof SignInRoute
-  '/_app/applications': typeof AppApplicationsRoute
+  '/_app/admissions': typeof AppAdmissionsRouteWithChildren
   '/_app/dashboard': typeof AppDashboardRoute
-  '/_app/enquiries': typeof AppEnquiriesRoute
-  '/_app/website': typeof AppWebsiteRoute
+  '/_app/website': typeof AppWebsiteRouteWithChildren
   '/media/$': typeof MediaSplatRoute
+  '/_app/admissions/applications': typeof AppAdmissionsApplicationsRoute
+  '/_app/admissions/enquiries': typeof AppAdmissionsEnquiriesRoute
+  '/_app/settings/account': typeof AppSettingsAccountRoute
+  '/_app/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
+  '/_app/website/fees': typeof AppWebsiteFeesRoute
+  '/_app/website/news': typeof AppWebsiteNewsRoute
+  '/_app/website/photos': typeof AppWebsitePhotosRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
@@ -101,32 +157,50 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/sign-in'
-    | '/applications'
+    | '/admissions'
     | '/dashboard'
-    | '/enquiries'
     | '/website'
     | '/media/$'
+    | '/admissions/applications'
+    | '/admissions/enquiries'
+    | '/settings/account'
+    | '/website/admissions-text'
+    | '/website/fees'
+    | '/website/news'
+    | '/website/photos'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/sign-in'
-    | '/applications'
+    | '/admissions'
     | '/dashboard'
-    | '/enquiries'
     | '/website'
     | '/media/$'
+    | '/admissions/applications'
+    | '/admissions/enquiries'
+    | '/settings/account'
+    | '/website/admissions-text'
+    | '/website/fees'
+    | '/website/news'
+    | '/website/photos'
     | '/api/auth/$'
   id:
     | '__root__'
     | '/'
     | '/_app'
     | '/sign-in'
-    | '/_app/applications'
+    | '/_app/admissions'
     | '/_app/dashboard'
-    | '/_app/enquiries'
     | '/_app/website'
     | '/media/$'
+    | '/_app/admissions/applications'
+    | '/_app/admissions/enquiries'
+    | '/_app/settings/account'
+    | '/_app/website/admissions-text'
+    | '/_app/website/fees'
+    | '/_app/website/news'
+    | '/_app/website/photos'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
@@ -161,11 +235,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/applications': {
-      id: '/_app/applications'
-      path: '/applications'
-      fullPath: '/applications'
-      preLoaderRoute: typeof AppApplicationsRouteImport
+    '/_app/admissions': {
+      id: '/_app/admissions'
+      path: '/admissions'
+      fullPath: '/admissions'
+      preLoaderRoute: typeof AppAdmissionsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/dashboard': {
@@ -173,13 +247,6 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AppDashboardRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/enquiries': {
-      id: '/_app/enquiries'
-      path: '/enquiries'
-      fullPath: '/enquiries'
-      preLoaderRoute: typeof AppEnquiriesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/website': {
@@ -196,6 +263,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MediaSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/admissions/applications': {
+      id: '/_app/admissions/applications'
+      path: '/applications'
+      fullPath: '/admissions/applications'
+      preLoaderRoute: typeof AppAdmissionsApplicationsRouteImport
+      parentRoute: typeof AppAdmissionsRoute
+    }
+    '/_app/admissions/enquiries': {
+      id: '/_app/admissions/enquiries'
+      path: '/enquiries'
+      fullPath: '/admissions/enquiries'
+      preLoaderRoute: typeof AppAdmissionsEnquiriesRouteImport
+      parentRoute: typeof AppAdmissionsRoute
+    }
+    '/_app/settings/account': {
+      id: '/_app/settings/account'
+      path: '/settings/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof AppSettingsAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/website/admissions-text': {
+      id: '/_app/website/admissions-text'
+      path: '/admissions-text'
+      fullPath: '/website/admissions-text'
+      preLoaderRoute: typeof AppWebsiteAdmissionsTextRouteImport
+      parentRoute: typeof AppWebsiteRoute
+    }
+    '/_app/website/fees': {
+      id: '/_app/website/fees'
+      path: '/fees'
+      fullPath: '/website/fees'
+      preLoaderRoute: typeof AppWebsiteFeesRouteImport
+      parentRoute: typeof AppWebsiteRoute
+    }
+    '/_app/website/news': {
+      id: '/_app/website/news'
+      path: '/news'
+      fullPath: '/website/news'
+      preLoaderRoute: typeof AppWebsiteNewsRouteImport
+      parentRoute: typeof AppWebsiteRoute
+    }
+    '/_app/website/photos': {
+      id: '/_app/website/photos'
+      path: '/photos'
+      fullPath: '/website/photos'
+      preLoaderRoute: typeof AppWebsitePhotosRouteImport
+      parentRoute: typeof AppWebsiteRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -206,18 +322,50 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppAdmissionsRouteChildren {
+  AppAdmissionsApplicationsRoute: typeof AppAdmissionsApplicationsRoute
+  AppAdmissionsEnquiriesRoute: typeof AppAdmissionsEnquiriesRoute
+}
+
+const AppAdmissionsRouteChildren: AppAdmissionsRouteChildren = {
+  AppAdmissionsApplicationsRoute: AppAdmissionsApplicationsRoute,
+  AppAdmissionsEnquiriesRoute: AppAdmissionsEnquiriesRoute,
+}
+
+const AppAdmissionsRouteWithChildren = AppAdmissionsRoute._addFileChildren(
+  AppAdmissionsRouteChildren,
+)
+
+interface AppWebsiteRouteChildren {
+  AppWebsiteAdmissionsTextRoute: typeof AppWebsiteAdmissionsTextRoute
+  AppWebsiteFeesRoute: typeof AppWebsiteFeesRoute
+  AppWebsiteNewsRoute: typeof AppWebsiteNewsRoute
+  AppWebsitePhotosRoute: typeof AppWebsitePhotosRoute
+}
+
+const AppWebsiteRouteChildren: AppWebsiteRouteChildren = {
+  AppWebsiteAdmissionsTextRoute: AppWebsiteAdmissionsTextRoute,
+  AppWebsiteFeesRoute: AppWebsiteFeesRoute,
+  AppWebsiteNewsRoute: AppWebsiteNewsRoute,
+  AppWebsitePhotosRoute: AppWebsitePhotosRoute,
+}
+
+const AppWebsiteRouteWithChildren = AppWebsiteRoute._addFileChildren(
+  AppWebsiteRouteChildren,
+)
+
 interface AppRouteChildren {
-  AppApplicationsRoute: typeof AppApplicationsRoute
+  AppAdmissionsRoute: typeof AppAdmissionsRouteWithChildren
   AppDashboardRoute: typeof AppDashboardRoute
-  AppEnquiriesRoute: typeof AppEnquiriesRoute
-  AppWebsiteRoute: typeof AppWebsiteRoute
+  AppWebsiteRoute: typeof AppWebsiteRouteWithChildren
+  AppSettingsAccountRoute: typeof AppSettingsAccountRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppApplicationsRoute: AppApplicationsRoute,
+  AppAdmissionsRoute: AppAdmissionsRouteWithChildren,
   AppDashboardRoute: AppDashboardRoute,
-  AppEnquiriesRoute: AppEnquiriesRoute,
-  AppWebsiteRoute: AppWebsiteRoute,
+  AppWebsiteRoute: AppWebsiteRouteWithChildren,
+  AppSettingsAccountRoute: AppSettingsAccountRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

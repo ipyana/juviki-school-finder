@@ -21,37 +21,37 @@ function Dashboard() {
     value: number | null;
     label: Text;
     icon: LucideIcon;
-    to: "/applications" | "/enquiries" | "/website";
+    to: "/admissions/applications" | "/admissions/enquiries" | "/website/news" | "/website/photos";
   }[] = [
     {
       value: data.applications,
       label: { en: "Applications, last 30 days", sw: "Maombi, siku 30 zilizopita" },
       icon: Inbox,
-      to: "/applications",
+      to: "/admissions/applications",
     },
     {
       value: data.enquiries,
       label: { en: "Enquiries, last 30 days", sw: "Maswali, siku 30 zilizopita" },
       icon: MessageSquare,
-      to: "/enquiries",
+      to: "/admissions/enquiries",
     },
     {
       value: data.news,
       label: { en: "Published news", sw: "Taarifa zilizochapishwa" },
       icon: FileText,
-      to: "/website",
+      to: "/website/news",
     },
     {
       value: data.photos,
       label: { en: "Published photos", sw: "Picha zilizochapishwa" },
       icon: Image,
-      to: "/website",
+      to: "/website/photos",
     },
   ];
 
   return (
     <div>
-      <h1 className="text-3xl font-semibold">
+      <h1 className="font-display text-2xl font-semibold">
         {tr({ en: "Welcome", sw: "Karibu" })}
         {session.name && session.name !== session.email ? `, ${session.name}` : ""}
       </h1>

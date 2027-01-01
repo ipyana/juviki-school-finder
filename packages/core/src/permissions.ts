@@ -49,6 +49,14 @@ export function userAdminSchools(memberships: Membership[], allSchools: string[]
 }
 
 /**
+ * Whose changes this person may see in the activity log: everything for super admins ("all"),
+ * their own schools for school admins, and nothing (an empty list) for everyone else.
+ */
+export function activitySchools(memberships: Membership[], allSchools: string[]): "all" | string[] {
+  return isSuperAdmin(memberships) ? "all" : userAdminSchools(memberships, allSchools);
+}
+
+/**
  * May this person give (or take away) `role` at `school`? Only super admins grant super admin
  * (which has no school); school admins grant the three school roles in their own school.
  */

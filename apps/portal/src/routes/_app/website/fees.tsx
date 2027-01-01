@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/data/EmptyState";
+import { DraftBadge, DraftNotice } from "@/components/data/drafts";
 import { Field, PublishedSwitch } from "@/components/data/fields";
 import { PageHeader } from "@/components/data/PageHeader";
 import { SidePanel } from "@/components/data/SidePanel";
@@ -18,9 +19,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { publishLabel, useDrafts, withDrafts } from "@/lib/drafts";
 import { useLang } from "@/lib/i18n";
-import { deleteFee, saveFee } from "@/lib/portal.functions";
-import { useCms, useCmsAction } from "@/lib/use-cms";
+import { deleteFee, saveFee, type DraftInfo } from "@/lib/portal.functions";
+import { discard, savedMessage, useCms, useCmsAction } from "@/lib/use-cms";
 
 export const Route = createFileRoute("/_app/website/fees")({
   head: () => ({ meta: [{ title: "Fees | JUVIKI Portal" }] }),
@@ -36,6 +38,9 @@ type FeeForm = {
   details_sw: string;
   sort_order: string;
   is_published: boolean;
+  draft: DraftInfo | null;
+  /** On the website (or hidden) already, not just a draft. */
+  live: boolean;
 };
 
 const formatTzs = (amount: number) => `TZS ${amount.toLocaleString("en-US")}`;
@@ -44,6 +49,7 @@ function FeesPage() {
   const { tr } = useLang();
   const { school, data } = useCms();
   const run = useCmsAction(school);
+  const items = withDrafts(data.fees, useDrafts(school, "fee"));
   const [form, setForm] = useState<FeeForm | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -56,13 +62,15 @@ function FeesPage() {
     details_sw: "",
     sort_order: String((data.fees.at(-1)?.sort_order ?? 0) + 10),
     is_published: true,
+    draft: null,
+    live: false,
   });
 
-  async function save(e: FormEvent) {
-    e.preventDefault();
+  async function save(asDraft: boolean) {
     if (!form) return;
     const amount = parseFeeAmount(form.amount.replace(/[,\s]/g, ""));
-    if (amount === null) {
+    // A draft may leave the amount out, but not hold something that isn't a number.
+    if (amount === null && !(asDraft && !form.amount.trim())) {
       toast.error(
         tr({
           en: "Enter the amount as a number, e.g. 450000.",
@@ -85,11 +93,21 @@ function FeesPage() {
             details_sw: form.details_sw,
             sort_order: Number(form.sort_order) || 0,
             is_published: form.is_published,
+            as_draft: asDraft,
+            draft_revision: form.draft?.revision ?? null,
           },
         }),
-      { en: "Fee saved.", sw: "Ada imehifadhiwa." },
+      savedMessage(asDraft, { en: "Fee saved.", sw: "Ada imehifadhiwa." }),
       { en: "The fee could not be saved.", sw: "Ada imeshindikana kuhifadhiwa." },
     );
+    setSaving(false);
+    if (ok) setForm(null);
+  }
+
+  async function discardForm() {
+    if (!form?.draft) return;
+    setSaving(true);
+    const ok = await discard(run, school, form.draft);
     setSaving(false);
     if (ok) setForm(null);
   }
@@ -106,8 +124,14 @@ function FeesPage() {
     if (ok) setForm(null);
   }
 
-  const open = (f: (typeof data.fees)[number]) =>
-    setForm({ ...f, amount: String(f.amount), sort_order: String(f.sort_order) });
+  const open = ({ edit: f, draft, live }: (typeof items)[number]) =>
+    setForm({
+      ...f,
+      amount: String(f.amount ?? ""),
+      sort_order: String(f.sort_order),
+      draft,
+      live,
+    });
 
   const addButton = (
     <Button onClick={() => setForm(blank())}>
@@ -125,7 +149,7 @@ function FeesPage() {
         })}
         actions={addButton}
       />
-      {data.fees.length === 0 ? (
+      {items.length === 0 ? (
         <EmptyState
           icon={Receipt}
           title={tr({ en: "No fees yet", sw: "Hakuna ada bado" })}
@@ -145,35 +169,42 @@ function FeesPage() {
                 <TableHead className="w-40 text-right">
                   {tr({ en: "Amount", sw: "Kiasi" })}
                 </TableHead>
-                <TableHead className="w-32">{tr({ en: "Status", sw: "Hali" })}</TableHead>
+                <TableHead className="w-44">{tr({ en: "Status", sw: "Hali" })}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.fees.map((f) => (
-                <TableRow key={f.id} className="cursor-pointer" onClick={() => open(f)}>
-                  <TableCell className="text-muted-foreground">{f.sort_order}</TableCell>
-                  <TableCell>
-                    <button
-                      type="button"
-                      className="text-left font-semibold hover:underline"
-                      onClick={() => open(f)}
-                    >
-                      {tr({ en: f.label_en, sw: f.label_sw })}
-                    </button>
-                    {f.details_en ? (
-                      <span className="line-clamp-1 text-xs text-muted-foreground">
-                        {tr({ en: f.details_en, sw: f.details_sw })}
+              {items.map((row) => {
+                const { item: f, draft, live } = row;
+                return (
+                  <TableRow key={f.id} className="cursor-pointer" onClick={() => open(row)}>
+                    <TableCell className="text-muted-foreground">{f.sort_order}</TableCell>
+                    <TableCell>
+                      <button
+                        type="button"
+                        className="text-left font-semibold hover:underline"
+                        onClick={() => open(row)}
+                      >
+                        {tr({ en: f.label_en || f.label_sw, sw: f.label_sw || f.label_en }) ||
+                          tr({ en: "Untitled", sw: "Bila jina" })}
+                      </button>
+                      {f.details_en ? (
+                        <span className="line-clamp-1 text-xs text-muted-foreground">
+                          {tr({ en: f.details_en, sw: f.details_sw })}
+                        </span>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-sm whitespace-nowrap">
+                      {f.amount === null ? null : formatTzs(f.amount)}
+                    </TableCell>
+                    <TableCell>
+                      <span className="flex flex-wrap gap-1">
+                        {live ? <StatusBadge published={f.is_published} /> : null}
+                        {draft ? <DraftBadge live={live} /> : null}
                       </span>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-sm whitespace-nowrap">
-                    {formatTzs(f.amount)}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge published={f.is_published} />
-                  </TableCell>
-                </TableRow>
-              ))}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </div>
@@ -187,10 +218,15 @@ function FeesPage() {
             ? tr({ en: "Edit fee", sw: "Badili ada" })
             : tr({ en: "New fee", sw: "Ada mpya" })
         }
-        onSubmit={save}
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          void save(false);
+        }}
+        onSaveDraft={() => void save(true)}
+        submitLabel={form ? tr(publishLabel(form.is_published)) : undefined}
         saving={saving}
         extraActions={
-          form?.id ? (
+          form?.id && form.live ? (
             <Button
               type="button"
               variant="outline"
@@ -204,6 +240,14 @@ function FeesPage() {
       >
         {form ? (
           <>
+            {form.draft ? (
+              <DraftNotice
+                draft={form.draft}
+                live={form.live}
+                onDiscard={() => void discardForm()}
+                busy={saving}
+              />
+            ) : null}
             <Field
               id="fee-label-en"
               label={tr({ en: "Fee name in English", sw: "Jina la ada kwa Kiingereza" })}

@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/data/EmptyState";
+import { DraftBadge, DraftNotice } from "@/components/data/drafts";
 import { Field, PublishedSwitch } from "@/components/data/fields";
 import { PageHeader } from "@/components/data/PageHeader";
 import { SidePanel } from "@/components/data/SidePanel";
@@ -21,9 +22,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { publishLabel, useDrafts, withDrafts, type DraftRow } from "@/lib/drafts";
 import { useLang } from "@/lib/i18n";
-import { deleteStaff, saveStaff } from "@/lib/portal.functions";
-import { useCms, useCmsAction } from "@/lib/use-cms";
+import { deleteStaff, saveStaff, type DraftInfo } from "@/lib/portal.functions";
+import { discard, savedMessage, useCms, useCmsAction } from "@/lib/use-cms";
 
 export const Route = createFileRoute("/_app/website/staff")({
   head: () => ({ meta: [{ title: "Staff profiles | JUVIKI Portal" }] }),
@@ -39,6 +41,9 @@ type StaffForm = {
   bio_sw: string;
   sort_order: string;
   is_published: boolean;
+  draft: DraftInfo | null;
+  /** On the website (or hidden) already, not just a draft. */
+  live: boolean;
   photo_url: string | null;
   file: File | null;
   remove_photo: boolean;
@@ -74,6 +79,7 @@ function StaffPage() {
   const { tr } = useLang();
   const { school, data } = useCms();
   const run = useCmsAction(school);
+  const items = withDrafts(data.staff, useDrafts(school, "staff"));
   const [form, setForm] = useState<StaffForm | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -86,16 +92,25 @@ function StaffPage() {
     bio_sw: "",
     sort_order: String((data.staff.at(-1)?.sort_order ?? 0) + 10),
     is_published: true,
+    draft: null,
+    live: false,
     photo_url: null,
     file: null,
     remove_photo: false,
   });
 
-  const open = (p: StaffItem) =>
-    setForm({ ...p, sort_order: String(p.sort_order), file: null, remove_photo: false });
+  const open = ({ edit: p, draft, live }: DraftRow<StaffItem>) =>
+    setForm({
+      ...p,
+      photo_url: draft?.photo_url ?? p.photo_url ?? null,
+      sort_order: String(p.sort_order),
+      file: null,
+      remove_photo: draft?.data["remove_photo"] === true,
+      draft,
+      live,
+    });
 
-  async function save(e: FormEvent) {
-    e.preventDefault();
+  async function save(asDraft: boolean) {
     if (!form) return;
     if (form.file) {
       const invalid = photoValidationError(form.file);
@@ -121,14 +136,24 @@ function StaffPage() {
       body.set(k, form[k]);
     }
     body.set("is_published", String(form.is_published));
+    body.set("as_draft", String(asDraft));
+    body.set("draft_revision", form.draft?.revision ?? "");
     body.set("remove_photo", String(form.remove_photo));
     if (form.file) body.set("file", form.file);
     setSaving(true);
     const ok = await run(
       () => saveStaff({ data: body }),
-      { en: "Staff profile saved.", sw: "Wasifu umehifadhiwa." },
+      savedMessage(asDraft, { en: "Staff profile saved.", sw: "Wasifu umehifadhiwa." }),
       { en: "The profile could not be saved.", sw: "Wasifu umeshindikana kuhifadhiwa." },
     );
+    setSaving(false);
+    if (ok) setForm(null);
+  }
+
+  async function discardForm() {
+    if (!form?.draft) return;
+    setSaving(true);
+    const ok = await discard(run, school, form.draft);
     setSaving(false);
     if (ok) setForm(null);
   }
@@ -163,7 +188,7 @@ function StaffPage() {
         })}
         actions={addButton}
       />
-      {data.staff.length === 0 ? (
+      {items.length === 0 ? (
         <EmptyState
           icon={Users}
           title={tr({ en: "No staff profiles yet", sw: "Hakuna wasifu bado" })}
@@ -181,31 +206,40 @@ function StaffPage() {
                 <TableHead className="w-16">{tr({ en: "Order", sw: "Mpangilio" })}</TableHead>
                 <TableHead>{tr({ en: "Name", sw: "Jina" })}</TableHead>
                 <TableHead>{tr({ en: "Role", sw: "Cheo" })}</TableHead>
-                <TableHead className="w-32">{tr({ en: "Status", sw: "Hali" })}</TableHead>
+                <TableHead className="w-44">{tr({ en: "Status", sw: "Hali" })}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.staff.map((p) => (
-                <TableRow key={p.id} className="cursor-pointer" onClick={() => open(p)}>
-                  <TableCell className="text-muted-foreground">{p.sort_order}</TableCell>
-                  <TableCell>
-                    <span className="flex items-center gap-3">
-                      <Avatar url={p.photo_url} name={p.name} />
-                      <button
-                        type="button"
-                        className="text-left font-semibold hover:underline"
-                        onClick={() => open(p)}
-                      >
-                        {p.name}
-                      </button>
-                    </span>
-                  </TableCell>
-                  <TableCell>{tr({ en: p.role_en, sw: p.role_sw })}</TableCell>
-                  <TableCell>
-                    <StatusBadge published={p.is_published} />
-                  </TableCell>
-                </TableRow>
-              ))}
+              {items.map((row) => {
+                const { item: p, draft, live } = row;
+                return (
+                  <TableRow key={p.id} className="cursor-pointer" onClick={() => open(row)}>
+                    <TableCell className="text-muted-foreground">{p.sort_order}</TableCell>
+                    <TableCell>
+                      <span className="flex items-center gap-3">
+                        <Avatar
+                          url={live ? p.photo_url : (draft?.photo_url ?? null)}
+                          name={p.name}
+                        />
+                        <button
+                          type="button"
+                          className="text-left font-semibold hover:underline"
+                          onClick={() => open(row)}
+                        >
+                          {p.name || tr({ en: "Untitled", sw: "Bila jina" })}
+                        </button>
+                      </span>
+                    </TableCell>
+                    <TableCell>{tr({ en: p.role_en, sw: p.role_sw })}</TableCell>
+                    <TableCell>
+                      <span className="flex flex-wrap gap-1">
+                        {live ? <StatusBadge published={p.is_published} /> : null}
+                        {draft ? <DraftBadge live={live} /> : null}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </div>
@@ -219,10 +253,15 @@ function StaffPage() {
             ? tr({ en: "Edit staff profile", sw: "Badili wasifu" })
             : tr({ en: "Add staff member", sw: "Ongeza mfanyakazi" })
         }
-        onSubmit={save}
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          void save(false);
+        }}
+        onSaveDraft={() => void save(true)}
+        submitLabel={form ? tr(publishLabel(form.is_published)) : undefined}
         saving={saving}
         extraActions={
-          form?.id ? (
+          form?.id && form.live ? (
             <Button
               type="button"
               variant="outline"
@@ -236,6 +275,14 @@ function StaffPage() {
       >
         {form ? (
           <>
+            {form.draft ? (
+              <DraftNotice
+                draft={form.draft}
+                live={form.live}
+                onDiscard={() => void discardForm()}
+                busy={saving}
+              />
+            ) : null}
             <div className="flex items-center gap-4">
               <Avatar url={shownPhoto} name={form.name} size="size-20" />
               <div className="min-w-0 flex-1 space-y-1.5">

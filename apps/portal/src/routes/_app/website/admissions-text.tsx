@@ -1,12 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
+import { DraftNotice } from "@/components/data/drafts";
 import { Field } from "@/components/data/fields";
 import { PageHeader } from "@/components/data/PageHeader";
 import { Button } from "@/components/ui/button";
+import { useDrafts } from "@/lib/drafts";
 import { useLang } from "@/lib/i18n";
 import { saveAdmissionsText } from "@/lib/portal.functions";
-import { useCms, useCmsAction } from "@/lib/use-cms";
+import { useSchoolScope } from "@/lib/school-scope";
+import { discard, savedMessage, useCms, useCmsAction } from "@/lib/use-cms";
 
 export const Route = createFileRoute("/_app/website/admissions-text")({
   head: () => ({ meta: [{ title: "Admissions text | JUVIKI Portal" }] }),
@@ -16,24 +19,37 @@ export const Route = createFileRoute("/_app/website/admissions-text")({
 const EMPTY = { title_en: "", title_sw: "", body_en: "", body_sw: "" };
 
 function AdmissionsTextPage() {
+  const { school } = useSchoolScope();
+  const [version, setVersion] = useState(0);
+  // A new key starts the form again from what is stored, after a save or for another school.
+  return <AdmissionsForm key={`${school}-${version}`} onSaved={() => setVersion(version + 1)} />;
+}
+
+function AdmissionsForm({ onSaved }: { onSaved: () => void }) {
   const { tr } = useLang();
   const { school, data } = useCms();
   const run = useCmsAction(school);
-  const [form, setForm] = useState(data.admissions ?? EMPTY);
+  const stored = useDrafts(school, "admissions").get("admissions") ?? null;
+  // The draft this form was opened with; a colleague's newer one must not replace typed text.
+  const [draft] = useState(stored);
+  const [form, setForm] = useState({ ...EMPTY, ...data.admissions, ...draft?.data });
   const [saving, setSaving] = useState(false);
 
-  // Reload the form when the school changes or the saved text comes back.
-  useEffect(() => setForm(data.admissions ?? EMPTY), [data.admissions, school]);
-
-  async function save(e: FormEvent) {
-    e.preventDefault();
+  async function save(asDraft: boolean) {
     setSaving(true);
-    await run(
-      () => saveAdmissionsText({ data: { school, ...form } }),
-      { en: "Admissions text saved.", sw: "Maandishi ya udahili yamehifadhiwa." },
+    const ok = await run(
+      () =>
+        saveAdmissionsText({
+          data: { school, ...form, as_draft: asDraft, draft_revision: draft?.revision ?? null },
+        }),
+      savedMessage(asDraft, {
+        en: "Admissions text published.",
+        sw: "Maandishi ya udahili yamechapishwa.",
+      }),
       { en: "The text could not be saved.", sw: "Maandishi yameshindikana kuhifadhiwa." },
     );
     setSaving(false);
+    if (ok) onSaved();
   }
 
   return (
@@ -46,14 +62,27 @@ function AdmissionsTextPage() {
         })}
       />
       <form
-        onSubmit={save}
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          void save(false);
+        }}
         className="max-w-2xl space-y-5 rounded-xl border border-border bg-card p-5"
       >
+        {draft ? (
+          <DraftNotice
+            draft={draft}
+            live
+            onDiscard={async () => {
+              if (await discard(run, school, draft)) onSaved();
+            }}
+            busy={saving}
+          />
+        ) : null}
         {data.admissions === null ? (
           <p className="rounded-lg bg-secondary p-3 text-sm text-muted-foreground">
             {tr({
-              en: "Not set yet: the website shows its built-in text until you save here.",
-              sw: "Bado haijawekwa: tovuti inaonyesha maandishi ya awali mpaka uhifadhi hapa.",
+              en: "Not set yet: the website shows its built-in text until you publish here.",
+              sw: "Bado haijawekwa: tovuti inaonyesha maandishi ya awali mpaka uchapishe hapa.",
             })}
           </p>
         ) : null}
@@ -83,9 +112,14 @@ function AdmissionsTextPage() {
           onChange={(body_sw) => setForm({ ...form, body_sw })}
           multiline
         />
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="outline" onClick={() => void save(true)} disabled={saving}>
+            {tr({ en: "Save draft", sw: "Hifadhi rasimu" })}
+          </Button>
           <Button type="submit" disabled={saving}>
-            {saving ? tr({ en: "Saving…", sw: "Inahifadhi…" }) : tr({ en: "Save", sw: "Hifadhi" })}
+            {saving
+              ? tr({ en: "Saving…", sw: "Inahifadhi…" })
+              : tr({ en: "Publish", sw: "Chapisha" })}
           </Button>
         </div>
       </form>

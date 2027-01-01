@@ -12,6 +12,7 @@ import { invitations, memberships, users, type Role } from "@juviki/core/schema"
 import { SCHOOL_NAMES, SCHOOL_SLUGS, isSchoolSlug } from "@juviki/core/schools";
 import { and, asc, count, eq, gt, inArray, isNull } from "drizzle-orm";
 
+import { logActivity } from "./activity.server";
 import { AccessDenied, type CurrentUser } from "./session.server";
 
 const INVITE_DAYS = 7;
@@ -28,6 +29,37 @@ const hashToken = (token: string) => createHash("sha256").update(token).digest("
 
 function deny(actor: CurrentUser, role: Role, school: string | null) {
   if (!canGrant(actor.memberships, role, school)) throw new AccessDenied();
+}
+
+/** How the activity log names a person. */
+const personLabel = (p: { name: string; email: string }) => {
+  const label = p.name && p.name !== p.email ? `${p.name} (${p.email})` : p.email;
+  return { en: label, sw: label };
+};
+
+/** Gives a role and logs it, unless the person has it already. */
+async function grantRole(
+  actor: CurrentUser,
+  person: { id: string; name: string; email: string },
+  role: Role,
+  school: string | null,
+) {
+  await getDb().transaction(async (tx) => {
+    const added = await tx
+      .insert(memberships)
+      .values({ userId: person.id, role, school })
+      .onConflictDoNothing()
+      .returning({ id: memberships.id });
+    if (added.length === 0) return;
+    await logActivity(tx, actor, {
+      school,
+      action: "role_added",
+      kind: "user",
+      key: person.id,
+      label: personLabel(person),
+      changes: [{ path: ["role"], before: null, after: role }],
+    });
+  });
 }
 
 /** Staff the person may see, with their roles, and pending invitations. */
@@ -131,38 +163,45 @@ export async function invite(
   const db = getDb();
   const email = input.email.trim().toLowerCase();
   const [existing] = await db
-    .select({ id: users.id })
+    .select({ id: users.id, name: users.name, email: users.email })
     .from(users)
     .where(eq(users.email, email))
     .limit(1);
   if (existing) {
-    await db
-      .insert(memberships)
-      .values({ userId: existing.id, role: input.role, school: input.school })
-      .onConflictDoNothing();
+    await grantRole(actor, existing, input.role, input.school);
     return { result: "added" as const, link: null, emailed: false };
   }
 
   const token = randomBytes(32).toString("base64url");
-  // A new invitation replaces older pending ones for the same address and role.
-  await db
-    .delete(invitations)
-    .where(
-      and(
-        eq(invitations.email, email),
-        eq(invitations.role, input.role),
-        input.school === null ? isNull(invitations.school) : eq(invitations.school, input.school),
-        isNull(invitations.acceptedAt),
-      ),
-    );
-  await db.insert(invitations).values({
-    email,
-    name: input.name.trim(),
-    role: input.role,
-    school: input.school,
-    tokenHash: hashToken(token),
-    invitedBy: actor.id,
-    expiresAt: new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000),
+  await db.transaction(async (tx) => {
+    // A new invitation replaces older pending ones for the same address and role.
+    await tx
+      .delete(invitations)
+      .where(
+        and(
+          eq(invitations.email, email),
+          eq(invitations.role, input.role),
+          input.school === null ? isNull(invitations.school) : eq(invitations.school, input.school),
+          isNull(invitations.acceptedAt),
+        ),
+      );
+    await tx.insert(invitations).values({
+      email,
+      name: input.name.trim(),
+      role: input.role,
+      school: input.school,
+      tokenHash: hashToken(token),
+      invitedBy: actor.id,
+      expiresAt: new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000),
+    });
+    await logActivity(tx, actor, {
+      school: input.school,
+      action: "invited",
+      kind: "user",
+      key: email,
+      label: personLabel({ name: input.name.trim(), email }),
+      changes: [{ path: ["role"], before: null, after: input.role }],
+    });
   });
   const link = `${portalUrl.replace(/\/$/, "")}/invite/${token}`;
   const emailed = await sendMail({
@@ -183,7 +222,21 @@ export async function revokeInvitation(actor: CurrentUser, id: string) {
   const [inv] = await db.select().from(invitations).where(eq(invitations.id, id)).limit(1);
   if (!inv) return;
   deny(actor, inv.role, inv.school);
-  await db.delete(invitations).where(eq(invitations.id, id));
+  await db.transaction(async (tx) => {
+    const removed = await tx
+      .delete(invitations)
+      .where(eq(invitations.id, id))
+      .returning({ id: invitations.id });
+    if (removed.length === 0) return;
+    await logActivity(tx, actor, {
+      school: inv.school,
+      action: "invite_cancelled",
+      kind: "user",
+      key: inv.email,
+      label: personLabel(inv),
+      changes: [{ path: ["role"], before: inv.role, after: null }],
+    });
+  });
 }
 
 export async function addRole(
@@ -193,12 +246,12 @@ export async function addRole(
   deny(actor, input.role, input.school);
   const db = getDb();
   const [user] = await db
-    .select({ id: users.id })
+    .select({ id: users.id, name: users.name, email: users.email })
     .from(users)
     .where(eq(users.id, input.userId))
     .limit(1);
   if (!user) throw new UserError("not-found");
-  await db.insert(memberships).values(input).onConflictDoNothing();
+  await grantRole(actor, user, input.role, input.school);
 }
 
 export async function removeRole(actor: CurrentUser, membershipId: string) {
@@ -212,7 +265,26 @@ export async function removeRole(actor: CurrentUser, membershipId: string) {
     .where(eq(memberships.role, "super_admin"));
   const problem = removalProblem(actor.id, m, row?.n ?? 0);
   if (problem) throw new UserError(problem);
-  await db.delete(memberships).where(eq(memberships.id, membershipId));
+  const [person] = await db
+    .select({ name: users.name, email: users.email })
+    .from(users)
+    .where(eq(users.id, m.userId))
+    .limit(1);
+  await db.transaction(async (tx) => {
+    const removed = await tx
+      .delete(memberships)
+      .where(eq(memberships.id, membershipId))
+      .returning({ id: memberships.id });
+    if (removed.length === 0) return;
+    await logActivity(tx, actor, {
+      school: m.school,
+      action: "role_removed",
+      kind: "user",
+      key: m.userId,
+      label: personLabel(person ?? { name: "", email: m.userId }),
+      changes: [{ path: ["role"], before: m.role, after: null }],
+    });
+  });
 }
 
 async function findOpenInvitation(token: string) {
@@ -270,7 +342,7 @@ export async function acceptInvitation(
 
   try {
     const [existing] = await db
-      .select({ id: users.id })
+      .select({ id: users.id, name: users.name })
       .from(users)
       .where(eq(users.email, inv.email))
       .limit(1);
@@ -281,10 +353,25 @@ export async function acceptInvitation(
         name: input.name.trim() || inv.name || inv.email,
         password: input.password,
       }));
-    await db
-      .insert(memberships)
-      .values({ userId, role: inv.role, school: inv.school })
-      .onConflictDoNothing();
+    const person = {
+      id: userId,
+      name: existing?.name ?? (input.name.trim() || inv.name),
+      email: inv.email,
+    };
+    await db.transaction(async (tx) => {
+      await tx
+        .insert(memberships)
+        .values({ userId, role: inv.role, school: inv.school })
+        .onConflictDoNothing();
+      await logActivity(tx, person, {
+        school: inv.school,
+        action: "invite_accepted",
+        kind: "user",
+        key: userId,
+        label: personLabel(person),
+        changes: [{ path: ["role"], before: null, after: inv.role }],
+      });
+    });
     return { email: inv.email, hadAccount: Boolean(existing) };
   } catch (error) {
     // Something failed before the role was given: release the link so it can be tried again.

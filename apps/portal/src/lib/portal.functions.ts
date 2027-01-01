@@ -5,6 +5,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { ACTIVITY_KINDS, DRAFT_KINDS } from "@juviki/core/activity";
 import type { SchoolContent } from "@juviki/core/cms-types";
 import type { JsonValue } from "@juviki/core/site-content/fields";
 import type { SiteSections } from "@juviki/core/site-sections";
@@ -48,7 +49,22 @@ async function requireContentAccess(school: string) {
   const s = await server();
   const user = await s.requireUser();
   if (!s.canEditContent(user.memberships, school)) throw new s.AccessDenied();
-  return s;
+  return { ...s, user };
+}
+
+/**
+ * Runs a save, and returns a problem code instead of throwing when the page can explain it:
+ * someone else changed the draft first, or the item is gone.
+ */
+async function saving(run: (drafts: typeof import("@/server/drafts.server")) => Promise<void>) {
+  const drafts = await import("@/server/drafts.server");
+  try {
+    await run(drafts);
+    return { ok: true as const, problem: null };
+  } catch (error) {
+    if (error instanceof drafts.SaveProblem) return { ok: false as const, problem: error.code };
+    throw error;
+  }
 }
 
 /* ---------- Admissions: applications and enquiries ---------- */
@@ -118,65 +134,82 @@ export const getCmsContent = createServerFn({ method: "GET" })
 
 const text = (max: number) => z.string().trim().max(max);
 
+/**
+ * How something is saved. `draft_revision` is the draft the person was looking at (null for
+ * none), so a colleague's newer draft is never overwritten unseen.
+ */
+const draftRevision = { draft_revision: z.uuid().nullable() };
+const savingAs = { as_draft: z.boolean(), ...draftRevision };
+
+/** Refuses empty required fields when publishing; a draft may be unfinished. */
+const needs =
+  (...fields: string[]) =>
+  (value: { as_draft: boolean }) =>
+    value.as_draft || fields.every((f) => (value as Record<string, unknown>)[f] !== "");
+
+const admissionsFields = z.object({
+  title_en: text(180),
+  title_sw: text(180),
+  body_en: text(2000),
+  body_sw: text(2000),
+});
+
 export const saveAdmissionsText = createServerFn({ method: "POST" })
   .validator(
-    schoolInput.extend({
-      title_en: text(180).min(1),
-      title_sw: text(180).min(1),
-      body_en: text(2000).min(1),
-      body_sw: text(2000).min(1),
-    }),
+    schoolInput
+      .extend({ ...savingAs, ...admissionsFields.shape })
+      .refine(needs("title_en", "title_sw", "body_en", "body_sw"), "Something is missing"),
   )
   .handler(async ({ data }) => {
-    const s = await requireContentAccess(data.school);
-    const values = {
-      titleEn: data.title_en,
-      titleSw: data.title_sw,
-      bodyEn: data.body_en,
-      bodySw: data.body_sw,
-    };
-    await s.db
-      .insert(s.schema.schoolContent)
-      .values({ school: data.school, section: "admissions", ...values })
-      .onConflictDoUpdate({
-        target: [s.schema.schoolContent.school, s.schema.schoolContent.section],
-        set: values,
-      });
-    return { ok: true as const };
+    const { user } = await requireContentAccess(data.school);
+    return saving((d) =>
+      d.saveAdmissions(user, {
+        school: data.school,
+        seen: data.draft_revision,
+        asDraft: data.as_draft,
+        data: admissionsFields.parse(data),
+      }),
+    );
   });
+
+const newsFields = z.object({
+  title_en: text(180),
+  title_sw: text(180),
+  body_en: text(10000),
+  body_sw: text(10000),
+  published_on: z.union([z.literal(""), z.iso.date()]),
+  is_published: z.boolean(),
+});
 
 export const saveNews = createServerFn({ method: "POST" })
   .validator(
-    schoolInput.extend({
-      id: z.uuid().nullable(),
-      title_en: text(180).min(1),
-      title_sw: text(180).min(1),
-      body_en: text(10000).min(1),
-      body_sw: text(10000).min(1),
-      published_on: z.iso.date(),
-      is_published: z.boolean(),
-    }),
+    schoolInput
+      .extend({ id: z.uuid().nullable(), ...savingAs, ...newsFields.shape })
+      .refine(
+        needs("title_en", "title_sw", "body_en", "body_sw", "published_on"),
+        "Something is missing",
+      ),
   )
   .handler(async ({ data }) => {
-    const s = await requireContentAccess(data.school);
-    const t = s.schema.newsPosts;
-    const values = {
-      titleEn: data.title_en,
-      titleSw: data.title_sw,
-      bodyEn: data.body_en,
-      bodySw: data.body_sw,
-      publishedOn: data.published_on,
-      isPublished: data.is_published,
-    };
-    if (data.id) {
-      await s.db
-        .update(t)
-        .set(values)
-        .where(s.and(s.eq(t.id, data.id), s.eq(t.school, data.school)));
-    } else {
-      await s.db.insert(t).values({ ...values, school: data.school });
-    }
-    return { ok: true as const };
+    const { user } = await requireContentAccess(data.school);
+    return saving((d) =>
+      d.saveItem(user, {
+        kind: "news",
+        school: data.school,
+        id: data.id,
+        seen: data.draft_revision,
+        asDraft: data.as_draft,
+        data: newsFields.parse(data),
+        row: {
+          titleEn: data.title_en,
+          titleSw: data.title_sw,
+          bodyEn: data.body_en,
+          bodySw: data.body_sw,
+          publishedOn: data.published_on,
+          isPublished: data.is_published,
+        },
+      }),
+    );
   });
 
 const deleteInput = schoolInput.extend({ id: z.uuid() });
@@ -184,79 +217,87 @@ const deleteInput = schoolInput.extend({ id: z.uuid() });
 export const deleteNews = createServerFn({ method: "POST" })
   .validator(deleteInput)
   .handler(async ({ data }) => {
-    const s = await requireContentAccess(data.school);
-    const t = s.schema.newsPosts;
-    await s.db.delete(t).where(s.and(s.eq(t.id, data.id), s.eq(t.school, data.school)));
-    return { ok: true as const };
+    const { user } = await requireContentAccess(data.school);
+    return saving((d) => d.deleteItem(user, { kind: "news", ...data }));
   });
+
+const feeFields = z.object({
+  label_en: text(120),
+  label_sw: text(120),
+  /** Null only in a draft. */
+  amount: z.number().min(0).max(1_000_000_000).nullable(),
+  details_en: text(500),
+  details_sw: text(500),
+  sort_order: z.number().int(),
+  is_published: z.boolean(),
+});
 
 export const saveFee = createServerFn({ method: "POST" })
   .validator(
-    schoolInput.extend({
-      id: z.uuid().nullable(),
-      label_en: text(120).min(1),
-      label_sw: text(120).min(1),
-      amount: z.number().min(0).max(1_000_000_000),
-      details_en: text(500),
-      details_sw: text(500),
-      sort_order: z.number().int(),
-      is_published: z.boolean(),
-    }),
+    schoolInput
+      .extend({ id: z.uuid().nullable(), ...savingAs, ...feeFields.shape })
+      .refine(needs("label_en", "label_sw"), "Something is missing")
+      .refine((v) => v.as_draft || v.amount !== null, "The amount is missing"),
   )
   .handler(async ({ data }) => {
-    const s = await requireContentAccess(data.school);
-    const t = s.schema.feeItems;
-    const values = {
-      labelEn: data.label_en,
-      labelSw: data.label_sw,
-      amount: data.amount,
-      detailsEn: data.details_en,
-      detailsSw: data.details_sw,
-      sortOrder: data.sort_order,
-      isPublished: data.is_published,
-    };
-    if (data.id) {
-      await s.db
-        .update(t)
-        .set(values)
-        .where(s.and(s.eq(t.id, data.id), s.eq(t.school, data.school)));
-    } else {
-      await s.db.insert(t).values({ ...values, school: data.school });
-    }
-    return { ok: true as const };
+    const { user } = await requireContentAccess(data.school);
+    return saving((d) =>
+      d.saveItem(user, {
+        kind: "fee",
+        school: data.school,
+        id: data.id,
+        seen: data.draft_revision,
+        asDraft: data.as_draft,
+        data: feeFields.parse(data),
+        row: {
+          labelEn: data.label_en,
+          labelSw: data.label_sw,
+          amount: data.amount,
+          detailsEn: data.details_en,
+          detailsSw: data.details_sw,
+          sortOrder: data.sort_order,
+          isPublished: data.is_published,
+        },
+      }),
+    );
   });
 
 export const deleteFee = createServerFn({ method: "POST" })
   .validator(deleteInput)
   .handler(async ({ data }) => {
-    const s = await requireContentAccess(data.school);
-    const t = s.schema.feeItems;
-    await s.db.delete(t).where(s.and(s.eq(t.id, data.id), s.eq(t.school, data.school)));
-    return { ok: true as const };
+    const { user } = await requireContentAccess(data.school);
+    return saving((d) => d.deleteItem(user, { kind: "fee", ...data }));
   });
 
-const photoDetails = {
+const photoFields = z.object({
   caption_en: text(200),
   caption_sw: text(200),
   sort_order: z.number().int(),
   is_published: z.boolean(),
-};
+});
+
+const photoRow = (data: z.infer<typeof photoFields>) => ({
+  captionEn: data.caption_en,
+  captionSw: data.caption_sw,
+  sortOrder: data.sort_order,
+  isPublished: data.is_published,
+});
 
 export const savePhotoDetails = createServerFn({ method: "POST" })
-  .validator(schoolInput.extend({ id: z.uuid(), ...photoDetails }))
+  .validator(schoolInput.extend({ id: z.uuid(), ...savingAs, ...photoFields.shape }))
   .handler(async ({ data }) => {
-    const s = await requireContentAccess(data.school);
-    const t = s.schema.galleryPhotos;
-    await s.db
-      .update(t)
-      .set({
-        captionEn: data.caption_en,
-        captionSw: data.caption_sw,
-        sortOrder: data.sort_order,
-        isPublished: data.is_published,
-      })
-      .where(s.and(s.eq(t.id, data.id), s.eq(t.school, data.school)));
-    return { ok: true as const };
+    const { user } = await requireContentAccess(data.school);
+    return saving((d) =>
+      d.saveItem(user, {
+        kind: "photo",
+        school: data.school,
+        id: data.id,
+        seen: data.draft_revision,
+        asDraft: data.as_draft,
+        data: photoFields.parse(data),
+        row: photoRow(data),
+      }),
+    );
   });
 
 const EXTENSIONS: Record<string, string> = {
@@ -265,7 +306,7 @@ const EXTENSIONS: Record<string, string> = {
   "image/webp": "webp",
 };
 
-/** Uploads a new gallery photo. Sent as form data: school, file, captions, order, visibility. */
+/** Uploads a new gallery photo. Form data: school, file, captions, order, visibility, as_draft. */
 export const uploadPhoto = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     if (!(input instanceof FormData)) throw new Error("Expected form data");
@@ -274,57 +315,44 @@ export const uploadPhoto = createServerFn({ method: "POST" })
     if (file.size > PHOTO_MAX_BYTES || photoValidationError(file)) {
       throw new Error("Photo must be JPEG, PNG or WebP and at most 5 MB");
     }
-    const fields = schoolInput.extend(photoDetails).parse({
+    const fields = schoolInput.extend({ as_draft: z.boolean(), ...photoFields.shape }).parse({
       school: input.get("school"),
       caption_en: input.get("caption_en") ?? "",
       caption_sw: input.get("caption_sw") ?? "",
       sort_order: Number(input.get("sort_order") ?? 0) || 0,
       is_published: input.get("is_published") === "true",
+      as_draft: input.get("as_draft") === "true",
     });
     return { ...fields, file };
   })
   .handler(async ({ data }) => {
-    const s = await requireContentAccess(data.school);
-    const { saveUpload, removeUpload } = await import("@juviki/core/storage.server");
+    const { user } = await requireContentAccess(data.school);
+    const { saveUpload } = await import("@juviki/core/storage.server");
     const bytes = new Uint8Array(await data.file.arrayBuffer());
     // Trust the file's contents, not the type the browser reported.
     const contentType = sniffImageType(bytes);
     if (!contentType) throw new Error("Photo must be JPEG, PNG or WebP and at most 5 MB");
-    const storagePath = `${data.school}/${crypto.randomUUID()}.${EXTENSIONS[contentType]}`;
-    await saveUpload(storagePath, bytes);
-    try {
-      await s.db.insert(s.schema.galleryPhotos).values({
+    const path = `${data.school}/${crypto.randomUUID()}.${EXTENSIONS[contentType]}`;
+    await saveUpload(path, bytes);
+    return saving((d) =>
+      d.saveItem(user, {
+        kind: "photo",
         school: data.school,
-        storagePath,
-        contentType,
-        captionEn: data.caption_en,
-        captionSw: data.caption_sw,
-        sortOrder: data.sort_order,
-        isPublished: data.is_published,
-      });
-    } catch (error) {
-      await removeUpload(storagePath);
-      throw error;
-    }
-    return { ok: true as const };
+        id: null,
+        seen: null,
+        asDraft: data.as_draft,
+        data: photoFields.parse(data),
+        row: photoRow(data),
+        photo: { path, contentType },
+      }),
+    );
   });
 
 export const deletePhoto = createServerFn({ method: "POST" })
   .validator(deleteInput)
   .handler(async ({ data }) => {
-    const s = await requireContentAccess(data.school);
-    const t = s.schema.galleryPhotos;
-    const [deleted] = await s.db
-      .delete(t)
-      .where(s.and(s.eq(t.id, data.id), s.eq(t.school, data.school)))
-      .returning({ storagePath: t.storagePath });
-    if (deleted) {
-      const { removeUpload } = await import("@juviki/core/storage.server");
-      await removeUpload(deleted.storagePath).catch((error: unknown) =>
-        console.warn("Uploaded file cleanup needs attention", error),
-      );
-    }
-    return { ok: true as const };
+    const { user } = await requireContentAccess(data.school);
+    return saving((d) => d.deleteItem(user, { kind: "photo", ...data }));
   });
 
 /* ---------- Dashboard ---------- */
@@ -377,46 +405,107 @@ export const getSiteSections = createServerFn({ method: "GET" })
     return loadSiteSections(data.scope);
   });
 
-/**
- * Switches a website section on or off and saves its content, checked against the section's
- * fields. `content` undefined keeps what is saved; null goes back to the built-in content.
- */
-export const saveSiteSection = createServerFn({ method: "POST" })
+/** Drafts waiting to be published on one site. */
+export const getDrafts = createServerFn({ method: "GET" })
+  .validator(z.object({ scope: siteScopeSchema }))
+  .handler(async ({ data }) => {
+    await requireContentAccess(data.scope);
+    const { listDrafts } = await import("@/server/drafts.server");
+    return listDrafts(data.scope);
+  });
+
+export type DraftInfo = Awaited<ReturnType<typeof getDrafts>>[number];
+
+/** Throws a draft away; what is published stays as it is. */
+export const discardDraft = createServerFn({ method: "POST" })
   .validator(
     z.object({
       scope: siteScopeSchema,
+      kind: z.enum(DRAFT_KINDS),
       key: z.string().max(60),
+      draft_revision: z.uuid(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { user } = await requireContentAccess(data.scope);
+    const ref = { school: data.scope, kind: data.kind, key: data.key };
+    return saving((d) => d.discardDraft(user, ref, data.draft_revision));
+  });
+
+const sectionInput = z.object({
+  scope: siteScopeSchema,
+  key: z.string().max(60),
+});
+
+/** The section's definition, or an error when this site has no such section. */
+async function findSection({ scope, key }: z.infer<typeof sectionInput>) {
+  const { sectionDef } = await import("@juviki/core/site-sections");
+  const def = sectionDef(key);
+  if (!def || def.scope !== (scope === "group" ? "group" : "school")) {
+    throw new Error("Unknown section");
+  }
+  return def;
+}
+
+const DRAFT_MAX_LENGTH = 300_000;
+
+/** Keeps a section's edited content without publishing it. It may be unfinished. */
+export const saveSectionDraft = createServerFn({ method: "POST" })
+  .validator(
+    sectionInput.extend({
+      ...draftRevision,
+      content: z
+        .record(z.string(), z.json())
+        .refine((c) => JSON.stringify(c).length <= DRAFT_MAX_LENGTH, "The draft is too long"),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { user } = await requireContentAccess(data.scope);
+    const def = await findSection(data);
+    return saving((d) =>
+      d.saveSectionDraft(user, {
+        scope: data.scope,
+        def,
+        seen: data.draft_revision,
+        content: data.content as { [key: string]: JsonValue },
+      }),
+    );
+  });
+
+/**
+ * Publishes a website section: its on/off switch and its content, checked against the section's
+ * fields. `content` undefined keeps what is saved (and any draft); null goes back to the
+ * built-in content.
+ */
+export const saveSiteSection = createServerFn({ method: "POST" })
+  .validator(
+    sectionInput.extend({
+      ...draftRevision,
       enabled: z.boolean(),
       content: z.json().nullable().optional(),
     }),
   )
   .handler(async ({ data }) => {
-    const s = await requireContentAccess(data.scope);
-    const { sectionDef, parseSectionContent } = await import("@juviki/core/site-sections");
-    const def = sectionDef(data.key);
-    if (!def || def.scope !== (data.scope === "group" ? "group" : "school")) {
-      throw new Error("Unknown section");
-    }
+    const { user } = await requireContentAccess(data.scope);
+    const def = await findSection(data);
     if (!def.canHide && !data.enabled) throw new Error("This section can't be switched off");
-    let content: JsonValue | null | undefined = data.content as JsonValue | null | undefined;
-    if (content) {
-      const parsed = parseSectionContent(def, content);
-      if (!parsed) throw new Error("The content doesn't fit this section");
-      content = parsed;
+    const { parseSectionContent } = await import("@juviki/core/site-sections");
+    let content: { [key: string]: JsonValue } | null | undefined;
+    if (data.content) {
+      content = parseSectionContent(def, data.content as JsonValue);
+      if (!content) throw new Error("The content doesn't fit this section");
+    } else {
+      content = data.content === undefined ? undefined : null;
     }
-    const t = s.schema.siteSections;
-    const set =
-      content === undefined ? { enabled: data.enabled } : { enabled: data.enabled, content };
-    await s.db
-      .insert(t)
-      .values({
-        school: data.scope,
-        key: data.key,
+    return saving((d) =>
+      d.publishSection(user, {
+        scope: data.scope,
+        def,
+        seen: data.draft_revision,
         enabled: data.enabled,
-        content: content ?? null,
-      })
-      .onConflictDoUpdate({ target: [t.school, t.key], set });
-    return { ok: true as const };
+        content,
+      }),
+    );
   });
 
 /** Uploads a picture for a website section and returns its address. Form data: scope, file. */
@@ -438,10 +527,9 @@ export const uploadSiteAsset = createServerFn({ method: "POST" })
     const storagePath = `${data.scope}/site/${crypto.randomUUID()}.${EXTENSIONS[contentType]}`;
     await saveUpload(storagePath, bytes);
     try {
-      const user = await s.requireUser();
       await s.db
         .insert(s.schema.siteAssets)
-        .values({ school: data.scope, storagePath, contentType, uploadedBy: user.id });
+        .values({ school: data.scope, storagePath, contentType, uploadedBy: s.user.id });
     } catch (error) {
       await removeUpload(storagePath);
       throw error;
@@ -451,17 +539,20 @@ export const uploadSiteAsset = createServerFn({ method: "POST" })
 
 /* ---------- Staff profiles ---------- */
 
-const staffFields = schoolInput.extend({
-  id: z.uuid().nullable(),
-  name: text(120).min(1),
-  role_en: text(120).min(1),
-  role_sw: text(120).min(1),
+const staffFields = z.object({
+  name: text(120),
+  role_en: text(120),
+  role_sw: text(120),
   bio_en: text(1500),
   bio_sw: text(1500),
   sort_order: z.number().int(),
   is_published: z.boolean(),
   remove_photo: z.boolean(),
 });
+
+const staffInput = schoolInput
+  .extend({ id: z.uuid().nullable(), ...savingAs, ...staffFields.shape })
+  .refine(needs("name", "role_en", "role_sw"), "Something is missing");
 
 /**
  * Creates or updates a staff profile. Sent as form data so a photo can come with it: `file`
@@ -476,9 +567,11 @@ export const saveStaff = createServerFn({ method: "POST" })
       throw new Error("Photo must be JPEG, PNG or WebP and at most 5 MB");
     }
     const str = (k: string) => String(input.get(k) ?? "");
-    const fields = staffFields.parse({
+    const fields = staffInput.parse({
       school: str("school"),
       id: str("id") || null,
+      as_draft: str("as_draft") === "true",
+      draft_revision: str("draft_revision") || null,
       name: str("name"),
       role_en: str("role_en"),
       role_sw: str("role_sw"),
@@ -486,82 +579,69 @@ export const saveStaff = createServerFn({ method: "POST" })
       bio_sw: str("bio_sw"),
       sort_order: Number(str("sort_order")) || 0,
       is_published: str("is_published") === "true",
-      remove_photo: str("remove_photo") === "true",
+      remove_photo: !photo && str("remove_photo") === "true",
     });
     return { ...fields, photo };
   })
   .handler(async ({ data }) => {
-    const s = await requireContentAccess(data.school);
-    const t = s.schema.staffProfiles;
-    const { saveUpload, removeUpload } = await import("@juviki/core/storage.server");
-
-    const [existing] = data.id
-      ? await s.db
-          .select({ photoPath: t.photoPath })
-          .from(t)
-          .where(s.and(s.eq(t.id, data.id), s.eq(t.school, data.school)))
-          .limit(1)
-      : [];
-    if (data.id && !existing) throw new Error("Staff profile not found");
-
-    let photo: { photoPath: string | null; photoContentType: string | null } | undefined;
+    const { user } = await requireContentAccess(data.school);
+    let photo: { path: string; contentType: string } | null | undefined;
     if (data.photo) {
+      const { saveUpload } = await import("@juviki/core/storage.server");
       const bytes = new Uint8Array(await data.photo.arrayBuffer());
       const contentType = sniffImageType(bytes);
       if (!contentType) throw new Error("Photo must be JPEG, PNG or WebP and at most 5 MB");
       const path = `${data.school}/staff/${crypto.randomUUID()}.${EXTENSIONS[contentType]}`;
       await saveUpload(path, bytes);
-      photo = { photoPath: path, photoContentType: contentType };
+      photo = { path, contentType };
     } else if (data.remove_photo) {
-      photo = { photoPath: null, photoContentType: null };
+      photo = null;
     }
-
-    const values = {
-      name: data.name,
-      roleEn: data.role_en,
-      roleSw: data.role_sw,
-      bioEn: data.bio_en,
-      bioSw: data.bio_sw,
-      sortOrder: data.sort_order,
-      isPublished: data.is_published,
-      ...photo,
-    };
-    try {
-      if (data.id) {
-        await s.db
-          .update(t)
-          .set(values)
-          .where(s.and(s.eq(t.id, data.id), s.eq(t.school, data.school)));
-      } else {
-        await s.db.insert(t).values({ ...values, school: data.school });
-      }
-    } catch (error) {
-      if (photo?.photoPath) await removeUpload(photo.photoPath);
-      throw error;
-    }
-    // The old photo file is no longer used once a new one is saved or the photo is removed.
-    if (photo && existing?.photoPath) {
-      await removeUpload(existing.photoPath).catch((error: unknown) =>
-        console.warn("Uploaded file cleanup needs attention", error),
-      );
-    }
-    return { ok: true as const };
+    return saving((d) =>
+      d.saveItem(user, {
+        kind: "staff",
+        school: data.school,
+        id: data.id,
+        seen: data.draft_revision,
+        asDraft: data.as_draft,
+        data: staffFields.parse(data),
+        row: {
+          name: data.name,
+          roleEn: data.role_en,
+          roleSw: data.role_sw,
+          bioEn: data.bio_en,
+          bioSw: data.bio_sw,
+          sortOrder: data.sort_order,
+          isPublished: data.is_published,
+        },
+        photo,
+      }),
+    );
   });
 
 export const deleteStaff = createServerFn({ method: "POST" })
   .validator(deleteInput)
   .handler(async ({ data }) => {
-    const s = await requireContentAccess(data.school);
-    const t = s.schema.staffProfiles;
-    const [deleted] = await s.db
-      .delete(t)
-      .where(s.and(s.eq(t.id, data.id), s.eq(t.school, data.school)))
-      .returning({ photoPath: t.photoPath });
-    if (deleted?.photoPath) {
-      const { removeUpload } = await import("@juviki/core/storage.server");
-      await removeUpload(deleted.photoPath).catch((error: unknown) =>
-        console.warn("Uploaded file cleanup needs attention", error),
-      );
-    }
-    return { ok: true as const };
+    const { user } = await requireContentAccess(data.school);
+    return saving((d) => d.deleteItem(user, { kind: "staff", ...data }));
   });
+
+/* ---------- Activity log ---------- */
+
+/** One page of the activity log, limited to the schools this person manages. */
+export const getActivity = createServerFn({ method: "GET" })
+  .validator(
+    z.object({
+      /** A site, "all-schools" for super admin roles, or null for everything. */
+      place: z.enum([...SCHOOL_SLUGS, "group", "all-schools"]).nullable(),
+      kind: z.enum(ACTIVITY_KINDS).nullable(),
+      before: z.number().int().positive().nullable(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const s = await server();
+    const { listActivity } = await import("@/server/activity.server");
+    return listActivity(await s.requireUser(), data);
+  });
+
+export type ActivityEntry = Awaited<ReturnType<typeof getActivity>>["entries"][number];

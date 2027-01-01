@@ -1,4 +1,5 @@
 import {
+  activitySchools,
   admissionsSchools,
   canGrant,
   canManageUsers,
@@ -83,5 +84,15 @@ describe("removing roles", () => {
     );
     expect(removalProblem("me", { userId: "you", role: "super_admin" }, 2)).toBeNull();
     expect(removalProblem("me", { userId: "me", role: "editor" }, 1)).toBeNull();
+  });
+});
+
+describe("activitySchools", () => {
+  it("shows super admins everything, school admins their school, and others nothing", () => {
+    const all = ["riverside", "juviki"];
+    expect(activitySchools([{ role: "super_admin", school: null }], all)).toBe("all");
+    expect(activitySchools([{ role: "school_admin", school: "juviki" }], all)).toEqual(["juviki"]);
+    expect(activitySchools([{ role: "editor", school: "juviki" }], all)).toEqual([]);
+    expect(activitySchools([{ role: "admissions_officer", school: "juviki" }], all)).toEqual([]);
   });
 });

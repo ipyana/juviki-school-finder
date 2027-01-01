@@ -4,6 +4,7 @@ import { mediaUrl, type SchoolContent } from "./cms-types";
 
 import { getDb } from "./db/client.server";
 import {
+  contentDrafts,
   feeItems,
   galleryPhotos,
   newsPosts,
@@ -125,7 +126,7 @@ export async function loadSchoolContent(
 }
 
 /**
- * The uploaded photo (gallery or staff) stored at `storagePath`, or null. With `publishedOnly`,
+ * The uploaded photo (gallery, staff or draft) stored at `storagePath`, or null. With `publishedOnly`,
  * photos of hidden items count as missing (the public website); the portal checks roles itself.
  */
 export async function findPhoto(
@@ -173,11 +174,24 @@ export async function findPhoto(
       ),
     )
     .limit(1);
-  return person?.photoPath
-    ? {
-        school: person.school,
-        storagePath: person.photoPath,
-        contentType: person.contentType ?? "image/jpeg",
-      }
+  if (person?.photoPath) {
+    return {
+      school: person.school,
+      storagePath: person.photoPath,
+      contentType: person.contentType ?? "image/jpeg",
+    };
+  }
+  // Photos that came with a draft are for the portal only, until the draft is published.
+  if (publishedOnly) return null;
+  const [draft] = await db
+    .select({
+      school: contentDrafts.school,
+      contentType: contentDrafts.photoContentType,
+    })
+    .from(contentDrafts)
+    .where(eq(contentDrafts.photoPath, storagePath))
+    .limit(1);
+  return draft
+    ? { school: draft.school, storagePath, contentType: draft.contentType ?? "image/jpeg" }
     : null;
 }

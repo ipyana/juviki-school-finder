@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/data/EmptyState";
+import { DraftBadge, DraftNotice } from "@/components/data/drafts";
 import { Field, PublishedSwitch } from "@/components/data/fields";
 import { PageHeader } from "@/components/data/PageHeader";
 import { SidePanel } from "@/components/data/SidePanel";
@@ -12,9 +13,10 @@ import { StatusBadge } from "@/components/data/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { publishLabel, useDrafts, withDrafts } from "@/lib/drafts";
 import { useLang } from "@/lib/i18n";
-import { deletePhoto, savePhotoDetails, uploadPhoto } from "@/lib/portal.functions";
-import { useCms, useCmsAction } from "@/lib/use-cms";
+import { deletePhoto, savePhotoDetails, uploadPhoto, type DraftInfo } from "@/lib/portal.functions";
+import { discard, savedMessage, useCms, useCmsAction } from "@/lib/use-cms";
 
 export const Route = createFileRoute("/_app/website/photos")({
   head: () => ({ meta: [{ title: "Photos | JUVIKI Portal" }] }),
@@ -29,12 +31,16 @@ type PhotoForm = {
   caption_sw: string;
   sort_order: string;
   is_published: boolean;
+  draft: DraftInfo | null;
+  /** On the website (or hidden) already, not just a draft. */
+  live: boolean;
 };
 
 function PhotosPage() {
   const { tr } = useLang();
   const { school, data } = useCms();
   const run = useCmsAction(school);
+  const items = withDrafts(data.photos, useDrafts(school, "photo"));
   const [form, setForm] = useState<PhotoForm | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -46,10 +52,11 @@ function PhotosPage() {
     caption_sw: "",
     sort_order: String((data.photos.at(-1)?.sort_order ?? 0) + 10),
     is_published: true,
+    draft: null,
+    live: false,
   });
 
-  async function save(e: FormEvent) {
-    e.preventDefault();
+  async function save(asDraft: boolean) {
     if (!form) return;
     const details = {
       caption_en: form.caption_en.trim(),
@@ -57,10 +64,19 @@ function PhotosPage() {
       sort_order: Number(form.sort_order) || 0,
       is_published: form.is_published,
     };
-    let action: () => Promise<unknown>;
+    let action: Parameters<typeof run>[0];
     if (form.id) {
       const id = form.id;
-      action = () => savePhotoDetails({ data: { ...details, id, school } });
+      action = () =>
+        savePhotoDetails({
+          data: {
+            ...details,
+            id,
+            school,
+            as_draft: asDraft,
+            draft_revision: form.draft?.revision ?? null,
+          },
+        });
     } else {
       const file = form.file;
       if (!file) {
@@ -89,16 +105,28 @@ function PhotosPage() {
       body.set("caption_sw", details.caption_sw);
       body.set("sort_order", String(details.sort_order));
       body.set("is_published", String(details.is_published));
+      body.set("as_draft", String(asDraft));
       action = () => uploadPhoto({ data: body });
     }
     setSaving(true);
     const ok = await run(
       action,
-      form.id
-        ? { en: "Photo details saved.", sw: "Maelezo ya picha yamehifadhiwa." }
-        : { en: "Photo uploaded.", sw: "Picha imepakiwa." },
+      savedMessage(
+        asDraft,
+        form.live
+          ? { en: "Photo details saved.", sw: "Maelezo ya picha yamehifadhiwa." }
+          : { en: "Photo saved.", sw: "Picha imehifadhiwa." },
+      ),
       { en: "The photo could not be saved.", sw: "Picha imeshindikana kuhifadhiwa." },
     );
+    setSaving(false);
+    if (ok) setForm(null);
+  }
+
+  async function discardForm() {
+    if (!form?.draft) return;
+    setSaving(true);
+    const ok = await discard(run, school, form.draft);
     setSaving(false);
     if (ok) setForm(null);
   }
@@ -131,7 +159,7 @@ function PhotosPage() {
         })}
         actions={addButton}
       />
-      {data.photos.length === 0 ? (
+      {items.length === 0 ? (
         <EmptyState
           icon={ImageIcon}
           title={tr({ en: "No photos yet", sw: "Hakuna picha bado" })}
@@ -143,15 +171,24 @@ function PhotosPage() {
         />
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {data.photos.map((p) => (
+          {items.map(({ item: p, edit, draft, live }) => (
             <li key={p.id}>
               <button
                 type="button"
-                onClick={() => setForm({ ...p, file: null, sort_order: String(p.sort_order) })}
+                onClick={() =>
+                  setForm({
+                    ...edit,
+                    url: draft?.photo_url ?? edit.url,
+                    file: null,
+                    sort_order: String(edit.sort_order),
+                    draft,
+                    live,
+                  })
+                }
                 className="group block w-full overflow-hidden rounded-xl border border-border bg-card text-left hover:border-primary/50"
               >
                 <img
-                  src={p.url}
+                  src={live ? p.url : (draft?.photo_url ?? "")}
                   alt={p.caption_en}
                   loading="lazy"
                   className="aspect-[4/3] w-full object-cover"
@@ -161,7 +198,10 @@ function PhotosPage() {
                     {tr({ en: p.caption_en, sw: p.caption_sw }) ||
                       tr({ en: "No caption", sw: "Bila maelezo" })}
                   </p>
-                  <StatusBadge published={p.is_published} />
+                  <span className="flex flex-wrap gap-1">
+                    {live ? <StatusBadge published={p.is_published} /> : null}
+                    {draft ? <DraftBadge live={live} /> : null}
+                  </span>
                 </div>
               </button>
             </li>
@@ -177,11 +217,15 @@ function PhotosPage() {
             ? tr({ en: "Photo details", sw: "Maelezo ya picha" })
             : tr({ en: "Upload photo", sw: "Pakia picha" })
         }
-        onSubmit={save}
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          void save(false);
+        }}
+        onSaveDraft={() => void save(true)}
+        submitLabel={form ? tr(publishLabel(form.is_published)) : undefined}
         saving={saving}
-        submitLabel={form?.id ? undefined : tr({ en: "Upload", sw: "Pakia" })}
         extraActions={
-          form?.id ? (
+          form?.id && form.live ? (
             <Button
               type="button"
               variant="outline"
@@ -195,6 +239,14 @@ function PhotosPage() {
       >
         {form ? (
           <>
+            {form.draft ? (
+              <DraftNotice
+                draft={form.draft}
+                live={form.live}
+                onDiscard={() => void discardForm()}
+                busy={saving}
+              />
+            ) : null}
             {form.url ? (
               <img src={form.url} alt="" className="w-full rounded-lg border border-border" />
             ) : (

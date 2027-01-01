@@ -3,6 +3,7 @@ import { Newspaper, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { EmptyState } from "@/components/data/EmptyState";
+import { DraftBadge, DraftNotice } from "@/components/data/drafts";
 import { Field, PublishedSwitch } from "@/components/data/fields";
 import { PageHeader } from "@/components/data/PageHeader";
 import { matches, SearchInput } from "@/components/data/SearchInput";
@@ -18,9 +19,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDate } from "@/lib/format";
+import { publishLabel, useDrafts, withDrafts } from "@/lib/drafts";
 import { useLang } from "@/lib/i18n";
-import { deleteNews, saveNews } from "@/lib/portal.functions";
-import { useCms, useCmsAction } from "@/lib/use-cms";
+import { deleteNews, saveNews, type DraftInfo } from "@/lib/portal.functions";
+import { discard, savedMessage, useCms, useCmsAction } from "@/lib/use-cms";
 
 export const Route = createFileRoute("/_app/website/news")({
   head: () => ({ meta: [{ title: "News | JUVIKI Portal" }] }),
@@ -35,6 +37,9 @@ type NewsForm = {
   body_sw: string;
   published_on: string;
   is_published: boolean;
+  draft: DraftInfo | null;
+  /** On the website (or hidden) already, not just a draft. */
+  live: boolean;
 };
 
 const blank = (): NewsForm => ({
@@ -45,27 +50,44 @@ const blank = (): NewsForm => ({
   body_sw: "",
   published_on: new Date().toISOString().slice(0, 10),
   is_published: true,
+  draft: null,
+  live: false,
 });
 
 function NewsPage() {
   const { tr } = useLang();
   const { school, data } = useCms();
   const run = useCmsAction(school);
+  const items = withDrafts(data.news, useDrafts(school, "news"));
   const [query, setQuery] = useState("");
   const [form, setForm] = useState<NewsForm | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const rows = data.news.filter((n) => matches(query, n.title_en, n.title_sw, n.body_en));
+  const rows = items.filter(({ edit: n }) => matches(query, n.title_en, n.title_sw, n.body_en));
+  const open = (row: (typeof items)[number]) =>
+    setForm({ ...row.edit, draft: row.draft, live: row.live });
 
-  async function save(e: FormEvent) {
-    e.preventDefault();
+  async function save(asDraft: boolean) {
     if (!form) return;
     setSaving(true);
     const ok = await run(
-      () => saveNews({ data: { ...form, school } }),
-      { en: "News saved.", sw: "Taarifa imehifadhiwa." },
+      () => {
+        const { draft, live: _live, ...values } = form;
+        return saveNews({
+          data: { ...values, school, as_draft: asDraft, draft_revision: draft?.revision ?? null },
+        });
+      },
+      savedMessage(asDraft, { en: "News saved.", sw: "Taarifa imehifadhiwa." }),
       { en: "The news item could not be saved.", sw: "Taarifa imeshindikana kuhifadhiwa." },
     );
+    setSaving(false);
+    if (ok) setForm(null);
+  }
+
+  async function discardForm() {
+    if (!form?.draft) return;
+    setSaving(true);
+    const ok = await discard(run, school, form.draft);
     setSaving(false);
     if (ok) setForm(null);
   }
@@ -98,7 +120,7 @@ function NewsPage() {
         })}
         actions={addButton}
       />
-      {data.news.length === 0 ? (
+      {items.length === 0 ? (
         <EmptyState
           icon={Newspaper}
           title={tr({ en: "No news yet", sw: "Hakuna taarifa bado" })}
@@ -123,32 +145,39 @@ function NewsPage() {
                 <TableRow>
                   <TableHead>{tr({ en: "Heading", sw: "Kichwa" })}</TableHead>
                   <TableHead className="w-36">{tr({ en: "Date", sw: "Tarehe" })}</TableHead>
-                  <TableHead className="w-32">{tr({ en: "Status", sw: "Hali" })}</TableHead>
+                  <TableHead className="w-44">{tr({ en: "Status", sw: "Hali" })}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map((n) => (
-                  <TableRow key={n.id} className="cursor-pointer" onClick={() => setForm({ ...n })}>
-                    <TableCell>
-                      <button
-                        type="button"
-                        className="text-left font-semibold hover:underline"
-                        onClick={() => setForm({ ...n })}
-                      >
-                        {tr({ en: n.title_en, sw: n.title_sw })}
-                      </button>
-                      <span className="line-clamp-1 text-xs text-muted-foreground">
-                        {tr({ en: n.body_en, sw: n.body_sw })}
-                      </span>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-sm">
-                      {formatDate(n.published_on)}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge published={n.is_published} />
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {rows.map((row) => {
+                  const { item: n, draft, live } = row;
+                  return (
+                    <TableRow key={n.id} className="cursor-pointer" onClick={() => open(row)}>
+                      <TableCell>
+                        <button
+                          type="button"
+                          className="text-left font-semibold hover:underline"
+                          onClick={() => open(row)}
+                        >
+                          {tr({ en: n.title_en || n.title_sw, sw: n.title_sw || n.title_en }) ||
+                            tr({ en: "Untitled", sw: "Bila jina" })}
+                        </button>
+                        <span className="line-clamp-1 text-xs text-muted-foreground">
+                          {tr({ en: n.body_en, sw: n.body_sw })}
+                        </span>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-sm">
+                        {n.published_on ? formatDate(n.published_on) : null}
+                      </TableCell>
+                      <TableCell>
+                        <span className="flex flex-wrap gap-1">
+                          {live ? <StatusBadge published={n.is_published} /> : null}
+                          {draft ? <DraftBadge live={live} /> : null}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
@@ -163,10 +192,15 @@ function NewsPage() {
             ? tr({ en: "Edit news item", sw: "Badili taarifa" })
             : tr({ en: "New news item", sw: "Taarifa mpya" })
         }
-        onSubmit={save}
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          void save(false);
+        }}
+        onSaveDraft={() => void save(true)}
+        submitLabel={form ? tr(publishLabel(form.is_published)) : undefined}
         saving={saving}
         extraActions={
-          form?.id ? (
+          form?.id && form.live ? (
             <Button
               type="button"
               variant="outline"
@@ -180,6 +214,14 @@ function NewsPage() {
       >
         {form ? (
           <>
+            {form.draft ? (
+              <DraftNotice
+                draft={form.draft}
+                live={form.live}
+                onDiscard={() => void discardForm()}
+                busy={saving}
+              />
+            ) : null}
             <Field
               id="news-title-en"
               label={tr({ en: "Heading in English", sw: "Kichwa kwa Kiingereza" })}

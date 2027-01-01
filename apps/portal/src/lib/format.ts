@@ -16,3 +16,15 @@ export function formatPhone(phone: string) {
 export function schoolName(slug: string) {
   return isSchoolSlug(slug) ? SCHOOL_NAMES[slug] : slug;
 }
+
+/** Date and time in Tanzania, wherever the computer is. */
+export function formatDateTime(iso: string) {
+  return new Date(iso).toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Africa/Dar_es_Salaam",
+  });
+}

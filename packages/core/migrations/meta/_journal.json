@@ -43,6 +43,13 @@
       "when": 1798803363004,
       "tag": "0005_site_assets_and_main_site",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798832277944,
+      "tag": "0006_drafts_and_activity_log",
+      "breakpoints": true
     }
   ]
 }

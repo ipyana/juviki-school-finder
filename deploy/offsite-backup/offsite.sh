@@ -60,7 +60,7 @@ backup() {
   cd "$SOURCE"
   restic backup --host "$HOST" juviki.sql uploads
   restic forget --host "$HOST" --prune \
-    --keep-daily "${KEEP_DAILY:-7}" --keep-weekly "${KEEP_WEEKLY:-4}" --keep-monthly "${KEEP_MONTHLY:-0}"
+    --keep-daily "${KEEP_DAILY:-14}" --keep-weekly "${KEEP_WEEKLY:-0}" --keep-monthly "${KEEP_MONTHLY:-0}"
 
   # Once a week, also read part of the stored data back to prove it is intact.
   if [ "$(date +%u)" = 7 ]; then restic check --read-data-subset=10%; else restic check; fi

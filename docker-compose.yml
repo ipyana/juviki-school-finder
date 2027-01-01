@@ -117,8 +117,8 @@ services:
     environment:
       TZ: Africa/Dar_es_Salaam
       BACKUP_TIME: ${OFFSITE_BACKUP_TIME:-03:00}
-      KEEP_DAILY: ${OFFSITE_KEEP_DAILY:-7}
-      KEEP_WEEKLY: ${OFFSITE_KEEP_WEEKLY:-4}
+      KEEP_DAILY: ${OFFSITE_KEEP_DAILY:-14}
+      KEEP_WEEKLY: ${OFFSITE_KEEP_WEEKLY:-0}
       KEEP_MONTHLY: ${OFFSITE_KEEP_MONTHLY:-0}
       PGHOST: db
       PGDATABASE: juviki

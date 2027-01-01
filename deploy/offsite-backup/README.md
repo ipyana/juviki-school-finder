@@ -2,9 +2,9 @@
 
 The `offsite-backup` container saves the whole database and every uploaded photo to storage
 outside the server at 03:00 East Africa Time each night, and once whenever it starts. Everything is
-encrypted before it leaves the server, so the storage company cannot read it. It keeps the last
-7 daily and 4 weekly backups, deletes older ones, and only uploads what changed. The older `backup`
-container still writes its own dumps to `./backups` on the server.
+encrypted before it leaves the server, so the storage company cannot read it. It keeps one
+backup for each of the last 14 days, deletes older ones, and only uploads what changed. The older
+`backup` container still writes its own dumps to `./backups` on the server.
 
 It uses [restic](https://restic.net) and any S3-compatible storage. The steps below use
 Cloudflare R2.
@@ -54,8 +54,8 @@ Add any of these to `.env` (the values shown are the defaults), then run
 
 ```env
 OFFSITE_BACKUP_TIME=03:00   # East Africa Time, 24-hour clock
-OFFSITE_KEEP_DAILY=7        # the newest backup of each of the last 7 days
-OFFSITE_KEEP_WEEKLY=4       # the newest backup of each of the last 4 weeks; 0 for none
+OFFSITE_KEEP_DAILY=14       # the newest backup of each of the last 14 days
+OFFSITE_KEEP_WEEKLY=0       # also keep the newest backup of each of this many weeks; 0 for none
 OFFSITE_KEEP_MONTHLY=0      # the same for months
 ```
 

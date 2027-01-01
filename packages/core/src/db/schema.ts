@@ -387,6 +387,28 @@ export const contentDrafts = pgTable(
 );
 
 /**
+ * Every wording of a website section that has been published, so staff can go back to one. The
+ * newest row is what the website shows. Kept since this table was added; the first publish of a
+ * section also keeps what was there before it, without a name or date.
+ */
+export const sectionVersions = pgTable(
+  "section_versions",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    school: schoolColumn(),
+    key: text("key").notNull(),
+    /** Null for the built-in content. */
+    content: jsonb("content").$type<JsonValue>(),
+    publishedByName: text("published_by_name"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+  },
+  (t) => [
+    siteScopeCheck("section_versions_school", t.school),
+    index("section_versions_section_idx").on(t.school, t.key, t.id),
+  ],
+);
+
+/**
  * Who changed what and when. Rows are only ever added, in the same transaction as the change.
  * Names are copied in, so the history still reads properly after an account or item is gone.
  */

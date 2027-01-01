@@ -4,6 +4,7 @@ import { ImageIcon, Trash2, Upload } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { PreviewDialog } from "@/components/content/PreviewDialog";
 import { EmptyState } from "@/components/data/EmptyState";
 import { DraftBadge, DraftNotice } from "@/components/data/drafts";
 import { Field, PublishedSwitch } from "@/components/data/fields";
@@ -17,6 +18,7 @@ import { publishLabel, useDrafts, withDrafts } from "@/lib/drafts";
 import { useLang } from "@/lib/i18n";
 import { deletePhoto, savePhotoDetails, uploadPhoto, type DraftInfo } from "@/lib/portal.functions";
 import { discard, savedMessage, useCms, useCmsAction } from "@/lib/use-cms";
+import { NEW_ITEM_ID, useItemPreview } from "@/lib/use-preview";
 
 export const Route = createFileRoute("/_app/website/photos")({
   head: () => ({ meta: [{ title: "Photos | JUVIKI Portal" }] }),
@@ -42,6 +44,7 @@ function PhotosPage() {
   const run = useCmsAction(school);
   const items = withDrafts(data.photos, useDrafts(school, "photo"));
   const [form, setForm] = useState<PhotoForm | null>(null);
+  const { preview, showPreview, closePreview } = useItemPreview(school, data);
   const [saving, setSaving] = useState(false);
 
   const blank = (): PhotoForm => ({
@@ -55,6 +58,29 @@ function PhotosPage() {
     draft: null,
     live: false,
   });
+
+  async function previewForm() {
+    if (!form) return;
+    if (!form.file && !form.url) {
+      toast.error(tr({ en: "Choose a photo first.", sw: "Chagua picha kwanza." }));
+      return;
+    }
+    await showPreview(
+      {
+        kind: "photo",
+        item: {
+          id: form.id ?? NEW_ITEM_ID,
+          storage_path: "",
+          url: form.url ?? "",
+          caption_en: form.caption_en,
+          caption_sw: form.caption_sw,
+          sort_order: Number(form.sort_order) || 0,
+          is_published: form.is_published,
+        },
+      },
+      form.file,
+    );
+  }
 
   async function save(asDraft: boolean) {
     if (!form) return;
@@ -222,6 +248,7 @@ function PhotosPage() {
           void save(false);
         }}
         onSaveDraft={() => void save(true)}
+        onPreview={() => void previewForm()}
         submitLabel={form ? tr(publishLabel(form.is_published)) : undefined}
         saving={saving}
         extraActions={
@@ -296,6 +323,7 @@ function PhotosPage() {
           </>
         ) : null}
       </SidePanel>
+      <PreviewDialog preview={preview} onClose={closePreview} />
     </div>
   );
 }

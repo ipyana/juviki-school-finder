@@ -9,27 +9,16 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 
-## What Lovable manages
+## Self-hosted backend
 
-Rules outside this block are the project's own. Change the pieces below in
-Lovable, not by hand. With the [Lovable MCP](https://mcp.lovable.dev)
-connected, `send_message` asks Lovable to do it; otherwise ask the user to
-use the editor.
+The site no longer uses Lovable Cloud. It runs on the owner's own server with PostgreSQL
+(see README). If Lovable offers to enable Cloud, Supabase or its AI gateway, decline: the
+database, logins and file storage are managed in this repository.
 
-- **Database.** Do not add or edit `supabase/migrations/` or `drizzle/`.
-  Ask Lovable to change the schema.
-- **Generated files.** Do not edit a file whose header says it is automatically
-  generated.
-- **AI gateway.** Keep model calls on Lovable's gateway, and keep
-  `LOVABLE_API_KEY` out of browser code.
-- **Connectors.** Lovable provides native connectors. `list_connectors` shows
-  which are enabled; `add_connector` only returns the dashboard link. When a
-  connector is enabled, calls go through the connector gateway and need
-  `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
-  own key and store it in Secrets.
-- **Secrets.** Lovable manages them. Do not put secret values in the repo.
-
-<!-- LOVABLE:END -->
+- **Database.** Tables live in `src/server/db/schema.ts` (Drizzle). After a change, run
+  `bun run db:generate` and commit the new migration in `db/migrations/`; never edit an
+  applied migration.
+- **Secrets.** Only in the server's `.env` (template: `.env.example`); never in the repo.
 
 ## Project rules
 
@@ -38,8 +27,9 @@ use the editor.
 - Schools are defined only in `src/lib/schools.ts`; pages read the current one with `useSchool()`. Why: one place to add or edit a school.
 - Every school page lives under `src/routes/$school.*`. Why: each school's site must be servable from its own subdomain later.
 - Per-school colours come from the `[data-school]` token overrides in `src/styles.css`, not from classes in components. Why: both school sites share the same components.
-- Form validation schemas live in `src/lib/form-schemas.ts` and mirror the database checks. Why: visitors insert rows directly and the database rejects anything else.
+- Form validation schemas live in `src/lib/form-schemas.ts` and mirror the database checks. Why: the server validates with them before saving, and the database rejects anything else.
 - Host-based behaviour (which school a subdomain opens, in-site vs subdomain links) goes through `src/lib/site-host.ts`; never compare hostnames elsewhere. Why: previews have no subdomains, so the rule must live in one tested place.
-- Staff-only pages live under `src/routes/_authenticated/` and read data with the browser client; access is enforced by row-level security through `has_role(auth.uid(), 'admin')`. Why: the gate only hides the page, the database decides who may read.
-- The staff mailbox that receives the admin role is set in the `grant_staff_role` database function, never in app code. Why: the role must not be grantable from the browser.
-- Public CMS content is read through `getPublicSchoolContent` with the publishable-key server client; staff editing uses the browser client. Why: server-rendered public pages need public data without exposing privileged credentials.
+- The browser never talks to the database. All reads and writes go through server functions (`src/lib/*.functions.ts`), which import server code (`src/server/*.server.ts`) only with `await import(...)` inside the handler. Why: files in `src/lib` and `src/routes` also ship to the browser.
+- Staff-only pages live under `src/routes/_authenticated/`; every staff server function checks the person's role for that school with `src/server/permissions.ts` before touching data. Why: the gate only hides the page, the server decides who may read.
+- Roles live in the `memberships` table (super_admin with no school; school_admin, editor, admissions_officer per school) and are granted only by `scripts/create-admin.ts` or, later, by super admins in the admin panel. Why: nobody can sign up or give themselves a role.
+- Public CMS content is read through `getPublicSchoolContent`, which returns published items only. Uploaded photos are served by `src/routes/media/$.ts`, which serves hidden photos only to staff of that school.

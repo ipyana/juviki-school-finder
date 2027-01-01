@@ -1,17 +1,16 @@
-# Runs the JUVIKI Schools site on your own PC.
-# Stage 1 builds it with Bun, stage 2 runs only the finished site with Node.
+# JUVIKI Schools: builds the site, then runs it with Node.
+# The "tools" stage keeps the source and dependencies for migrations and admin scripts.
 
-FROM oven/bun:1 AS build
+FROM oven/bun:1 AS tools
 WORKDIR /app
 
 # Install dependencies first so this layer is reused when only code changes.
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
-# .env is copied too: the publishable backend address it holds is baked into the build.
 COPY . .
 
-# Build for a plain Node server instead of Lovable's own hosting target.
+# Build for a plain Node server instead of Lovable's hosting target.
 ENV NITRO_PRESET=node-server
 RUN bun run build
 
@@ -19,8 +18,11 @@ FROM node:22-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8080
+ENV UPLOAD_DIR=/app/data/uploads
 
-COPY --from=build /app/.output ./.output
+COPY --from=tools /app/.output ./.output
+RUN mkdir -p /app/data/uploads && chown -R node:node /app/data
+USER node
 
 EXPOSE 8080
 CMD ["node", ".output/server/index.mjs"]

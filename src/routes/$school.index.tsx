@@ -62,13 +62,12 @@ function SchoolHome() {
           image: "",
         }))
       : site.sampleNews.map((n, i) => ({ ...n, id: `sample-${i}` }));
-  const gallery: (GalleryPhoto & { id: string })[] = cms.photos.some((p) => p.signedUrl)
+  const gallery: (GalleryPhoto & { id: string })[] = cms.photos.length > 0
     ? cms.photos
-        .filter((p) => p.signedUrl)
         .slice(0, 5)
         .map((p) => ({
           id: p.id,
-          image: p.signedUrl!,
+          image: p.url,
           caption: { en: p.caption_en, sw: p.caption_sw },
         }))
     : site.gallery.slice(0, 5).map((g, i) => ({ ...g, id: `sample-${i}` }));

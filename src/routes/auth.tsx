@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
 import { Crest } from "@/components/site/Crest";
@@ -6,15 +7,16 @@ import { FormField } from "@/components/site/FormField";
 import { LanguageSwitch } from "@/components/site/LanguageSwitch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { supabase } from "@/integrations/supabase/client";
+import { authClient } from "@/lib/auth-client";
 import { useLang } from "@/lib/i18n";
+import { staffSessionQuery } from "@/lib/staff-queries";
 
 export const Route = createFileRoute("/auth")({
   // Client-only: the session lives in the browser, so only the browser can tell who is signed in.
   ssr: false,
-  beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
-    if (data.user) throw redirect({ to: "/staff" });
+  beforeLoad: async ({ context }) => {
+    const session = await context.queryClient.fetchQuery({ ...staffSessionQuery, staleTime: 0 });
+    if (session) throw redirect({ to: "/staff" });
   },
   head: () => ({
     meta: [
@@ -33,10 +35,9 @@ export const Route = createFileRoute("/auth")({
 function Auth() {
   const { tr } = useLang();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [checkEmail, setCheckEmail] = useState(false);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -54,38 +55,19 @@ function Auth() {
     }
     setBusy(true);
     setError(null);
-    if (mode === "signin") {
-      const { error: err } = await supabase.auth.signInWithPassword({ email, password });
-      setBusy(false);
-      if (err) {
-        setError(
-          tr({
-            en: "The email or password is not correct.",
-            sw: "Barua pepe au nenosiri si sahihi.",
-          }),
-        );
-        return;
-      }
-      navigate({ to: "/staff" });
-    } else {
-      const { data, error: err } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: `${window.location.origin}/auth` },
-      });
-      setBusy(false);
-      if (err) {
-        setError(
-          tr({
-            en: "We could not create the account. Please try again.",
-            sw: "Hatukuweza kufungua akaunti. Tafadhali jaribu tena.",
-          }),
-        );
-        return;
-      }
-      if (data.session) navigate({ to: "/staff" });
-      else setCheckEmail(true);
+    const { error: err } = await authClient.signIn.email({ email, password });
+    setBusy(false);
+    if (err) {
+      setError(
+        tr({
+          en: "The email or password is not correct.",
+          sw: "Barua pepe au nenosiri si sahihi.",
+        }),
+      );
+      return;
     }
+    await queryClient.invalidateQueries({ queryKey: ["staff"] });
+    navigate({ to: "/staff" });
   }
 
   return (
@@ -100,58 +82,35 @@ function Auth() {
         </div>
         <div className="rounded-2xl border border-border bg-card p-7 shadow-sm">
           <h1 className="text-2xl font-semibold">
-            {mode === "signin"
-              ? tr({ en: "Staff sign in", sw: "Kuingia kwa wafanyakazi" })
-              : tr({ en: "Create staff account", sw: "Fungua akaunti ya mfanyakazi" })}
+            {tr({ en: "Staff sign in", sw: "Kuingia kwa wafanyakazi" })}
           </h1>
-          {checkEmail ? (
-            <p role="status" className="mt-4 text-muted-foreground">
-              {tr({
-                en: "Check your email and open the confirmation link, then sign in here.",
-                sw: "Angalia barua pepe yako na ufungue kiungo cha uthibitisho, kisha ingia hapa.",
-              })}
-            </p>
-          ) : (
-            <form onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
-              <FormField id="auth-email" label={tr({ en: "Email", sw: "Barua pepe" })}>
-                <Input id="auth-email" name="email" type="email" autoComplete="email" />
-              </FormField>
-              <FormField id="auth-password" label={tr({ en: "Password", sw: "Nenosiri" })}>
-                <Input
-                  id="auth-password"
-                  name="password"
-                  type="password"
-                  autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                />
-              </FormField>
-              {error ? (
-                <p role="alert" className="text-sm font-semibold text-destructive">
-                  {error}
-                </p>
-              ) : null}
-              <Button type="submit" disabled={busy} className="w-full rounded-full">
-                {mode === "signin"
-                  ? tr({ en: "Sign in", sw: "Ingia" })
-                  : tr({ en: "Create account", sw: "Fungua akaunti" })}
-              </Button>
-            </form>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setMode(mode === "signin" ? "signup" : "signin");
-              setCheckEmail(false);
-              setError(null);
-            }}
-            className="mt-5 cursor-pointer text-sm font-bold text-primary underline underline-offset-4"
-          >
-            {mode === "signin"
-              ? tr({
-                  en: "First time? Create the staff account",
-                  sw: "Mara ya kwanza? Fungua akaunti ya mfanyakazi",
-                })
-              : tr({ en: "Already have an account? Sign in", sw: "Una akaunti tayari? Ingia" })}
-          </button>
+          <form onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
+            <FormField id="auth-email" label={tr({ en: "Email", sw: "Barua pepe" })}>
+              <Input id="auth-email" name="email" type="email" autoComplete="email" />
+            </FormField>
+            <FormField id="auth-password" label={tr({ en: "Password", sw: "Nenosiri" })}>
+              <Input
+                id="auth-password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+              />
+            </FormField>
+            {error ? (
+              <p role="alert" className="text-sm font-semibold text-destructive">
+                {error}
+              </p>
+            ) : null}
+            <Button type="submit" disabled={busy} className="w-full rounded-full">
+              {tr({ en: "Sign in", sw: "Ingia" })}
+            </Button>
+          </form>
+          <p className="mt-5 text-sm text-muted-foreground">
+            {tr({
+              en: "Accounts are created by the school group's super admin.",
+              sw: "Akaunti hufunguliwa na msimamizi mkuu wa shule.",
+            })}
+          </p>
         </div>
       </div>
     </div>

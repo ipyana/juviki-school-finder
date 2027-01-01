@@ -8,11 +8,30 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
 import { parseFeeAmount, PHOTO_MIME_TYPES, photoValidationError } from "@/lib/cms-validation";
 import { useLang, type Text } from "@/lib/i18n";
 import { SCHOOLS, type SchoolSlug } from "@/lib/schools";
 import { cmsContentQuery, type CmsContent } from "@/lib/staff-queries";
+import {
+  deleteFee,
+  deleteNews,
+  deletePhoto,
+  saveAdmissionsText,
+  saveFee,
+  saveNews,
+  savePhotoDetails,
+  uploadPhoto,
+} from "@/lib/staff.functions";
+
+/** Runs a save or delete on the server; returns the error instead of throwing. */
+async function attempt(action: () => Promise<unknown>): Promise<{ error: unknown }> {
+  try {
+    await action();
+    return { error: null };
+  } catch (error) {
+    return { error };
+  }
+}
 
 type Message = { text: Text; error?: boolean };
 
@@ -141,10 +160,7 @@ function AdmissionsEditor({ school, data }: { school: SchoolSlug; data: CmsConte
     event.preventDefault();
     setSaving(true);
     setMessage(null);
-    const { error } = await supabase.from("school_content").upsert(
-      { school, section: "admissions", ...form },
-      { onConflict: "school,section" },
-    );
+    const { error } = await attempt(() => saveAdmissionsText({ data: { school, ...form } }));
     setSaving(false);
     if (error) {
       console.error(error);
@@ -220,9 +236,7 @@ function NewsEditor({ school, data }: { school: SchoolSlug; data: CmsContent }) 
       published_on: form.published_on,
       is_published: form.is_published,
     };
-    const result = form.id
-      ? await supabase.from("news_posts").update(values).eq("id", form.id)
-      : await supabase.from("news_posts").insert({ ...values, school });
+    const result = await attempt(() => saveNews({ data: { ...values, id: form.id, school } }));
     setSaving(false);
     if (result.error) {
       console.error(result.error);
@@ -236,7 +250,7 @@ function NewsEditor({ school, data }: { school: SchoolSlug; data: CmsContent }) 
 
   async function remove(id: string) {
     if (!window.confirm(tr({ en: "Delete this news item?", sw: "Ufute taarifa hii?" }))) return;
-    const { error } = await supabase.from("news_posts").delete().eq("id", id);
+    const { error } = await attempt(() => deleteNews({ data: { id, school } }));
     if (error) {
       console.error(error);
       setMessage({ error: true, text: { en: "The news item could not be deleted.", sw: "Taarifa imeshindikana kufutwa." } });
@@ -327,9 +341,7 @@ function FeeEditor({ school, data }: { school: SchoolSlug; data: CmsContent }) {
       details_en: form.details_en.trim(), details_sw: form.details_sw.trim(),
       sort_order: Number(form.sort_order) || 0, is_published: form.is_published,
     };
-    const result = form.id
-      ? await supabase.from("fee_items").update(values).eq("id", form.id)
-      : await supabase.from("fee_items").insert({ ...values, school });
+    const result = await attempt(() => saveFee({ data: { ...values, id: form.id, school } }));
     setSaving(false);
     if (result.error) {
       console.error(result.error);
@@ -343,7 +355,7 @@ function FeeEditor({ school, data }: { school: SchoolSlug; data: CmsContent }) {
 
   async function remove(id: string) {
     if (!window.confirm(tr({ en: "Delete this fee entry?", sw: "Ufute ada hii?" }))) return;
-    const { error } = await supabase.from("fee_items").delete().eq("id", id);
+    const { error } = await attempt(() => deleteFee({ data: { id, school } }));
     if (error) {
       console.error(error);
       setMessage({ error: true, text: { en: "The fee entry could not be deleted.", sw: "Ada imeshindikana kufutwa." } });
@@ -434,7 +446,8 @@ function PhotoEditor({ school, data }: { school: SchoolSlug; data: CmsContent })
       sort_order: Number(form.sort_order) || 0, is_published: form.is_published,
     };
     if (form.id) {
-      const { error } = await supabase.from("gallery_photos").update(values).eq("id", form.id);
+      const { id } = form;
+      const { error } = await attempt(() => savePhotoDetails({ data: { ...values, id, school } }));
       setSaving(false);
       if (error) {
         console.error(error);
@@ -442,21 +455,18 @@ function PhotoEditor({ school, data }: { school: SchoolSlug; data: CmsContent })
         return;
       }
     } else if (form.file) {
-      const safeName = form.file.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-80);
-      const path = `${school}/${crypto.randomUUID()}-${safeName}`;
-      const { error: uploadError } = await supabase.storage.from("school-photos").upload(path, form.file, { contentType: form.file.type });
-      if (uploadError) {
-        console.error(uploadError);
+      const body = new FormData();
+      body.set("school", school);
+      body.set("file", form.file);
+      body.set("caption_en", values.caption_en);
+      body.set("caption_sw", values.caption_sw);
+      body.set("sort_order", String(values.sort_order));
+      body.set("is_published", String(values.is_published));
+      const { error } = await attempt(() => uploadPhoto({ data: body }));
+      if (error) {
+        console.error(error);
         setSaving(false);
         setMessage({ error: true, text: { en: "The photo could not be uploaded.", sw: "Picha imeshindikana kupakiwa." } });
-        return;
-      }
-      const { error: insertError } = await supabase.from("gallery_photos").insert({ ...values, school, storage_path: path });
-      if (insertError) {
-        console.error(insertError);
-        await supabase.storage.from("school-photos").remove([path]);
-        setSaving(false);
-        setMessage({ error: true, text: { en: "The photo details could not be saved.", sw: "Maelezo ya picha yameshindikana kuhifadhiwa." } });
         return;
       }
       setSaving(false);
@@ -466,16 +476,14 @@ function PhotoEditor({ school, data }: { school: SchoolSlug; data: CmsContent })
     setMessage({ text: { en: "Photo saved.", sw: "Picha imehifadhiwa." } });
   }
 
-  async function remove(id: string, path: string) {
+  async function remove(id: string) {
     if (!window.confirm(tr({ en: "Delete this photo?", sw: "Ufute picha hii?" }))) return;
-    const { error } = await supabase.from("gallery_photos").delete().eq("id", id);
+    const { error } = await attempt(() => deletePhoto({ data: { id, school } }));
     if (error) {
       console.error(error);
       setMessage({ error: true, text: { en: "The photo could not be deleted.", sw: "Picha imeshindikana kufutwa." } });
       return;
     }
-    const { error: storageError } = await supabase.storage.from("school-photos").remove([path]);
-    if (storageError) console.warn("Uploaded file cleanup needs attention", storageError);
     await refresh();
     setMessage({ text: { en: "Photo deleted.", sw: "Picha imefutwa." } });
   }
@@ -505,13 +513,13 @@ function PhotoEditor({ school, data }: { school: SchoolSlug; data: CmsContent })
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.photos.map((item) => (
             <article key={item.id} className="overflow-hidden rounded-xl border border-border bg-card">
-              {item.signedUrl ? <img src={item.signedUrl} alt={tr({ en: item.caption_en || "School photo", sw: item.caption_sw || "Picha ya shule" })} className="aspect-4/3 w-full object-cover" /> : <div className="flex aspect-4/3 items-center justify-center bg-secondary p-4 text-center text-sm text-muted-foreground">{tr({ en: "Photo preview unavailable", sw: "Picha haipatikani kwa onyesho" })}</div>}
+              <img src={item.url} alt={tr({ en: item.caption_en || "School photo", sw: item.caption_sw || "Picha ya shule" })} className="aspect-4/3 w-full object-cover" />
               <div className="p-4">
                 <p className="text-sm font-semibold">{tr({ en: item.caption_en || "School photo", sw: item.caption_sw || "Picha ya shule" })}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{item.is_published ? tr({ en: "Published", sw: "Imechapishwa" }) : tr({ en: "Hidden", sw: "Imefichwa" })}</p>
                 <div className="mt-3 flex gap-2">
                   <Button type="button" size="sm" variant="outline" onClick={() => setForm({ id: item.id, file: null, caption_en: item.caption_en, caption_sw: item.caption_sw, sort_order: String(item.sort_order), is_published: item.is_published })}><Pencil /> {tr({ en: "Edit", sw: "Badili" })}</Button>
-                  <Button type="button" size="sm" variant="outline" onClick={() => remove(item.id, item.storage_path)}><Trash2 /> {tr({ en: "Delete", sw: "Futa" })}</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => remove(item.id)}><Trash2 /> {tr({ en: "Delete", sw: "Futa" })}</Button>
                 </div>
               </div>
             </article>
@@ -541,9 +549,10 @@ function SchoolContentEditor({ school }: { school: SchoolSlug }) {
   );
 }
 
-export function StaffCms() {
+/** Website editing for the schools this person may edit (`schools`, never empty). */
+export function StaffCms({ schools }: { schools: SchoolSlug[] }) {
   const { tr } = useLang();
-  const [school, setSchool] = useState<SchoolSlug>("riverside");
+  const [school, setSchool] = useState<SchoolSlug>(schools[0] ?? "riverside");
   return (
     <section>
       <p className="max-w-2xl text-muted-foreground">
@@ -553,7 +562,7 @@ export function StaffCms() {
         })}
       </p>
       <div className="mt-5 flex flex-wrap gap-2" aria-label={tr({ en: "School to edit", sw: "Shule ya kubadili" })}>
-        {SCHOOLS.map((item) => (
+        {SCHOOLS.filter((item) => schools.includes(item.slug)).map((item) => (
           <Button key={item.slug} type="button" variant={school === item.slug ? "default" : "outline"} onClick={() => setSchool(item.slug)}>
             {item.shortName}
           </Button>

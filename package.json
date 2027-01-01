@@ -15,6 +15,7 @@
     "db:generate": "bun run --cwd packages/core db:generate",
     "db:migrate": "bun packages/core/scripts/migrate.ts",
     "admin:create": "bun packages/core/scripts/create-admin.ts",
+    "admin:two-step-off": "bun packages/core/scripts/two-step-off.ts",
     "import:lovable": "bun packages/core/scripts/import-lovable.ts",
     "setup": "bun packages/core/scripts/setup-local-db.ts && bun run db:migrate",
     "db:reset": "bun packages/core/scripts/reset-db.ts && bun run db:migrate",

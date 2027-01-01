@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { FileText, Image, Inbox, MessageSquare, type LucideIcon } from "lucide-react";
+import { FileText, Image, Inbox, MessageSquare, ShieldCheck, type LucideIcon } from "lucide-react";
 
 import { useLang, type Text } from "@/lib/i18n";
 import { dashboardQuery } from "@/lib/queries";
@@ -55,6 +55,32 @@ function Dashboard() {
         {tr({ en: "Welcome", sw: "Karibu" })}
         {session.name && session.name !== session.email ? `, ${session.name}` : ""}
       </h1>
+      {session.isSuperAdmin && !session.twoStep.on ? (
+        <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-primary/40 bg-card p-5 text-sm">
+          <ShieldCheck className="size-5 text-primary" aria-hidden="true" />
+          {tr({
+            en: "Your account can change everything here. Protect it with two-step sign-in.",
+            sw: "Akaunti yako inaweza kubadilisha kila kitu hapa. Ilinde kwa kuingia kwa hatua mbili.",
+          })}
+          <Link to="/settings/account" className="font-semibold text-primary underline">
+            {tr({ en: "Turn it on", sw: "Iwashe" })}
+          </Link>
+        </p>
+      ) : null}
+      {session.twoStep.on && session.twoStep.codesLeft <= 3 ? (
+        <p
+          role="alert"
+          className="mt-6 rounded-xl border border-destructive/40 bg-card p-5 text-sm"
+        >
+          {tr({
+            en: `You have ${session.twoStep.codesLeft} backup codes left. Without one you can't sign in when email is down.`,
+            sw: `Umebakiwa na namba ${session.twoStep.codesLeft} za akiba. Bila hizo huwezi kuingia barua pepe ikizimika.`,
+          })}{" "}
+          <Link to="/settings/account" className="font-semibold text-primary underline">
+            {tr({ en: "Make new ones", sw: "Tengeneza mpya" })}
+          </Link>
+        </p>
+      ) : null}
       {noRole ? (
         <p role="alert" className="mt-6 rounded-xl border border-destructive/40 bg-card p-5">
           {tr({

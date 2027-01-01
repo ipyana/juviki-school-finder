@@ -84,6 +84,18 @@ and switches between providers there; nothing goes in `.env`. Passwords are stor
 a key made from `BETTER_AUTH_SECRET`, so if that changes, type them again. The wording of each
 email is under Providers › Email templates. Until a provider is added, inviting someone shows a
 link to send them yourself, and a forgotten password is reset with the `admin:create` command.
+
+**Two-step sign-in:** a super admin turns it on under Settings › Account, by saving 10 backup codes
+and typing a code sent by email. When email is down, a backup code gets them in. With neither, turn
+it off from the server (the password stays the same), sign in and turn it on again:
+
+```sh
+docker compose run --rm --build tools bun run admin:two-step-off -- --email you@example.com
+```
+
+The backup codes are encrypted with a key made from `BETTER_AUTH_SECRET`: if that changes, make new
+ones, or use the command above.
+
 School admins can invite and manage staff of their own school; only super admins can make super
 admins.
 

@@ -31,7 +31,11 @@ export type ActivityAction =
   | "provider_activated"
   | "provider_removed"
   | "template_changed"
-  | "template_reset";
+  | "template_reset"
+  | "two_step_on"
+  | "two_step_off"
+  | "backup_codes_renewed"
+  | "backup_code_used";
 
 /** One changed value. `path` leads to it: field keys, and positions (from 0) inside lists. */
 export interface Change {

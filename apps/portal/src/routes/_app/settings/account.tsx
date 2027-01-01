@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { Detail, Field } from "@/components/data/fields";
 import { PageHeader } from "@/components/data/PageHeader";
+import { TwoStepSection } from "@/components/TwoStepSection";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { schoolName } from "@/lib/format";
@@ -101,8 +102,8 @@ function AccountPage() {
       <PageHeader
         title={tr({ en: "Account", sw: "Akaunti" })}
         description={tr({
-          en: "Your name, password and roles.",
-          sw: "Jina, nywila na majukumu yako.",
+          en: "Your name, password, sign-in and roles.",
+          sw: "Jina, nywila, kuingia na majukumu yako.",
         })}
       />
 
@@ -169,6 +170,18 @@ function AccountPage() {
           </div>
         </form>
       </Section>
+
+      {session.isSuperAdmin || session.twoStep.on ? (
+        <Section
+          title={tr({ en: "Two-step sign-in", sw: "Kuingia kwa hatua mbili" })}
+          description={tr({
+            en: "Signing in also asks for a code, so a stolen password isn't enough.",
+            sw: "Kuingia huomba pia namba, hivyo nenosiri lililoibiwa halitoshi.",
+          })}
+        >
+          <TwoStepSection session={session} />
+        </Section>
+      ) : null}
 
       <Section
         title={tr({ en: "Roles", sw: "Majukumu" })}

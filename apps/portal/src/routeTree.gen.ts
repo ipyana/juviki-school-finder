@@ -29,8 +29,10 @@ import { Route as AppSettingsActivityRouteImport } from './routes/_app/settings/
 import { Route as AppSettingsUsersRouteImport } from './routes/_app/settings/users'
 import { Route as AppWebsiteAdmissionsTextRouteImport } from './routes/_app/website/admissions-text'
 import { Route as AppWebsiteFeesRouteImport } from './routes/_app/website/fees'
+import { Route as AppWebsiteMainPagesRouteImport } from './routes/_app/website/main-pages'
 import { Route as AppWebsiteMainSiteRouteImport } from './routes/_app/website/main-site'
 import { Route as AppWebsiteNewsRouteImport } from './routes/_app/website/news'
+import { Route as AppWebsitePagesRouteImport } from './routes/_app/website/pages'
 import { Route as AppWebsitePhotosRouteImport } from './routes/_app/website/photos'
 import { Route as AppWebsiteSectionsRouteImport } from './routes/_app/website/sections'
 import { Route as AppWebsiteStaffRouteImport } from './routes/_app/website/staff'
@@ -138,6 +140,11 @@ const AppWebsiteFeesRoute = AppWebsiteFeesRouteImport.update({
   path: '/fees',
   getParentRoute: () => AppWebsiteRoute,
 } as any)
+const AppWebsiteMainPagesRoute = AppWebsiteMainPagesRouteImport.update({
+  id: '/main-pages',
+  path: '/main-pages',
+  getParentRoute: () => AppWebsiteRoute,
+} as any)
 const AppWebsiteMainSiteRoute = AppWebsiteMainSiteRouteImport.update({
   id: '/main-site',
   path: '/main-site',
@@ -146,6 +153,11 @@ const AppWebsiteMainSiteRoute = AppWebsiteMainSiteRouteImport.update({
 const AppWebsiteNewsRoute = AppWebsiteNewsRouteImport.update({
   id: '/news',
   path: '/news',
+  getParentRoute: () => AppWebsiteRoute,
+} as any)
+const AppWebsitePagesRoute = AppWebsitePagesRouteImport.update({
+  id: '/pages',
+  path: '/pages',
   getParentRoute: () => AppWebsiteRoute,
 } as any)
 const AppWebsitePhotosRoute = AppWebsitePhotosRouteImport.update({
@@ -189,8 +201,10 @@ export interface FileRoutesByFullPath {
   '/settings/users': typeof AppSettingsUsersRoute
   '/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
   '/website/fees': typeof AppWebsiteFeesRoute
+  '/website/main-pages': typeof AppWebsiteMainPagesRoute
   '/website/main-site': typeof AppWebsiteMainSiteRoute
   '/website/news': typeof AppWebsiteNewsRoute
+  '/website/pages': typeof AppWebsitePagesRoute
   '/website/photos': typeof AppWebsitePhotosRoute
   '/website/sections': typeof AppWebsiteSectionsRoute
   '/website/staff': typeof AppWebsiteStaffRoute
@@ -216,8 +230,10 @@ export interface FileRoutesByTo {
   '/settings/users': typeof AppSettingsUsersRoute
   '/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
   '/website/fees': typeof AppWebsiteFeesRoute
+  '/website/main-pages': typeof AppWebsiteMainPagesRoute
   '/website/main-site': typeof AppWebsiteMainSiteRoute
   '/website/news': typeof AppWebsiteNewsRoute
+  '/website/pages': typeof AppWebsitePagesRoute
   '/website/photos': typeof AppWebsitePhotosRoute
   '/website/sections': typeof AppWebsiteSectionsRoute
   '/website/staff': typeof AppWebsiteStaffRoute
@@ -245,8 +261,10 @@ export interface FileRoutesById {
   '/_app/settings/users': typeof AppSettingsUsersRoute
   '/_app/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
   '/_app/website/fees': typeof AppWebsiteFeesRoute
+  '/_app/website/main-pages': typeof AppWebsiteMainPagesRoute
   '/_app/website/main-site': typeof AppWebsiteMainSiteRoute
   '/_app/website/news': typeof AppWebsiteNewsRoute
+  '/_app/website/pages': typeof AppWebsitePagesRoute
   '/_app/website/photos': typeof AppWebsitePhotosRoute
   '/_app/website/sections': typeof AppWebsiteSectionsRoute
   '/_app/website/staff': typeof AppWebsiteStaffRoute
@@ -274,8 +292,10 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/website/admissions-text'
     | '/website/fees'
+    | '/website/main-pages'
     | '/website/main-site'
     | '/website/news'
+    | '/website/pages'
     | '/website/photos'
     | '/website/sections'
     | '/website/staff'
@@ -301,8 +321,10 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/website/admissions-text'
     | '/website/fees'
+    | '/website/main-pages'
     | '/website/main-site'
     | '/website/news'
+    | '/website/pages'
     | '/website/photos'
     | '/website/sections'
     | '/website/staff'
@@ -329,8 +351,10 @@ export interface FileRouteTypes {
     | '/_app/settings/users'
     | '/_app/website/admissions-text'
     | '/_app/website/fees'
+    | '/_app/website/main-pages'
     | '/_app/website/main-site'
     | '/_app/website/news'
+    | '/_app/website/pages'
     | '/_app/website/photos'
     | '/_app/website/sections'
     | '/_app/website/staff'
@@ -490,6 +514,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWebsiteFeesRouteImport
       parentRoute: typeof AppWebsiteRoute
     }
+    '/_app/website/main-pages': {
+      id: '/_app/website/main-pages'
+      path: '/main-pages'
+      fullPath: '/website/main-pages'
+      preLoaderRoute: typeof AppWebsiteMainPagesRouteImport
+      parentRoute: typeof AppWebsiteRoute
+    }
     '/_app/website/main-site': {
       id: '/_app/website/main-site'
       path: '/main-site'
@@ -502,6 +533,13 @@ declare module '@tanstack/react-router' {
       path: '/news'
       fullPath: '/website/news'
       preLoaderRoute: typeof AppWebsiteNewsRouteImport
+      parentRoute: typeof AppWebsiteRoute
+    }
+    '/_app/website/pages': {
+      id: '/_app/website/pages'
+      path: '/pages'
+      fullPath: '/website/pages'
+      preLoaderRoute: typeof AppWebsitePagesRouteImport
       parentRoute: typeof AppWebsiteRoute
     }
     '/_app/website/photos': {
@@ -566,8 +604,10 @@ const AppProvidersRouteWithChildren = AppProvidersRoute._addFileChildren(
 interface AppWebsiteRouteChildren {
   AppWebsiteAdmissionsTextRoute: typeof AppWebsiteAdmissionsTextRoute
   AppWebsiteFeesRoute: typeof AppWebsiteFeesRoute
+  AppWebsiteMainPagesRoute: typeof AppWebsiteMainPagesRoute
   AppWebsiteMainSiteRoute: typeof AppWebsiteMainSiteRoute
   AppWebsiteNewsRoute: typeof AppWebsiteNewsRoute
+  AppWebsitePagesRoute: typeof AppWebsitePagesRoute
   AppWebsitePhotosRoute: typeof AppWebsitePhotosRoute
   AppWebsiteSectionsRoute: typeof AppWebsiteSectionsRoute
   AppWebsiteStaffRoute: typeof AppWebsiteStaffRoute
@@ -576,8 +616,10 @@ interface AppWebsiteRouteChildren {
 const AppWebsiteRouteChildren: AppWebsiteRouteChildren = {
   AppWebsiteAdmissionsTextRoute: AppWebsiteAdmissionsTextRoute,
   AppWebsiteFeesRoute: AppWebsiteFeesRoute,
+  AppWebsiteMainPagesRoute: AppWebsiteMainPagesRoute,
   AppWebsiteMainSiteRoute: AppWebsiteMainSiteRoute,
   AppWebsiteNewsRoute: AppWebsiteNewsRoute,
+  AppWebsitePagesRoute: AppWebsitePagesRoute,
   AppWebsitePhotosRoute: AppWebsitePhotosRoute,
   AppWebsiteSectionsRoute: AppWebsiteSectionsRoute,
   AppWebsiteStaffRoute: AppWebsiteStaffRoute,

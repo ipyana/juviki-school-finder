@@ -5,17 +5,13 @@ import { EnquiryForm } from "@/components/site/EnquiryForm";
 import { PageIntro } from "@/components/site/PageIntro";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
-import { useSiteContent } from "@/lib/site-content";
+import { schoolPageLoader, useSiteContent } from "@/lib/site-content";
 import { useLang } from "@/lib/i18n";
 import { formatPhone, SCHOOLS, schoolHead, useSchool } from "@/lib/schools";
 
 export const Route = createFileRoute("/$school/contact")({
-  head: ({ params }) =>
-    schoolHead(
-      params.school,
-      "Contact",
-      "Send the school office a question and find where we are.",
-    ),
+  loader: schoolPageLoader("contact"),
+  head: ({ loaderData }) => schoolHead(loaderData),
   component: Contact,
 });
 
@@ -23,16 +19,14 @@ function Contact() {
   const school = useSchool();
   const { tr } = useLang();
   const other = SCHOOLS.find((s) => s.slug !== school.slug);
-  const contact = useSiteContent().site.contact;
+  const { site } = useSiteContent();
+  const { contact } = site;
   return (
     <>
       <PageIntro
-        eyebrow={tr({ en: "Contact", sw: "Mawasiliano" })}
-        title={tr({ en: "We would love to hear from you", sw: "Tungependa kusikia kutoka kwako" })}
-        lead={tr({
-          en: "Call the school office, or send your question and we will call you back.",
-          sw: "Piga simu ofisi ya shule, au tuma swali lako nasi tutakupigia.",
-        })}
+        eyebrow={tr(site.contactIntro.eyebrow)}
+        title={tr(site.contactIntro.title)}
+        lead={tr(site.contactIntro.lead)}
       />
       <section className="relative z-10 mx-auto -mt-10 max-w-7xl px-5">
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

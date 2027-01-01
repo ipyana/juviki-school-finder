@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import type { SchoolContent } from "@juviki/core/cms-types";
-import type { SiteSections } from "@juviki/core/site-sections";
+import type { GroupContent, SchoolContent } from "@juviki/core/cms-types";
+import type { ExtraPage } from "@juviki/core/site-content/pages";
+import { SCHOOL_SLUGS } from "@juviki/core/schools";
 import { schoolSlugSchema } from "@/lib/form-schemas";
 
 export type PublicSchoolContent = SchoolContent;
@@ -15,10 +16,22 @@ export const getPublicSchoolContent = createServerFn({ method: "GET" })
     return loadSchoolContent(data.school);
   });
 
-/** The main JUVIKI Schools page's section switches and saved content. */
-export const getPublicGroupSections = createServerFn({ method: "GET" }).handler(
-  async (): Promise<SiteSections> => {
-    const { loadSiteSections } = await import("@juviki/core/content.server");
-    return loadSiteSections("group");
+/** The main JUVIKI Schools site's section switches, saved content and extra pages. */
+export const getPublicGroupContent = createServerFn({ method: "GET" }).handler(
+  async (): Promise<GroupContent> => {
+    const { loadPageLinks, loadSiteSections } = await import("@juviki/core/content.server");
+    const [sections, pages] = await Promise.all([
+      loadSiteSections("group"),
+      loadPageLinks("group"),
+    ]);
+    return { sections, pages };
   },
 );
+
+/** One published extra page of a site, or null when there is none at that address. */
+export const getPublicPage = createServerFn({ method: "GET" })
+  .validator(z.object({ site: z.enum([...SCHOOL_SLUGS, "group"]), slug: z.string().max(100) }))
+  .handler(async ({ data }): Promise<ExtraPage | null> => {
+    const { loadPublicPage } = await import("@juviki/core/content.server");
+    return loadPublicPage(data.site, data.slug);
+  });

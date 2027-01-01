@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 
 import { mediaUrl, type SchoolContent } from "./cms-types";
 
@@ -10,9 +10,12 @@ import {
   newsPosts,
   schoolContent,
   siteAssets,
+  sitePages,
   siteSections,
   staffProfiles,
 } from "./db/schema";
+import type { JsonValue, Text } from "./site-content/fields";
+import { parsePageContent, type ExtraPage, type PageLink } from "./site-content/pages";
 import type { SiteSections } from "./site-sections";
 
 /** Section switches and saved content for a school, or "group" for the main site. */
@@ -25,6 +28,56 @@ export async function loadSiteSections(scope: string): Promise<SiteSections> {
   for (const row of rows)
     sections[row.key] = { enabled: row.enabled, content: row.content ?? null };
   return sections;
+}
+
+const pageScope = (site: string) => (site === "group" ? "group" : "school");
+
+/** One published extra page, by its address, or null. */
+export async function loadPublicPage(site: string, slug: string): Promise<ExtraPage | null> {
+  const [row] = await getDb()
+    .select()
+    .from(sitePages)
+    .where(
+      and(eq(sitePages.school, site), eq(sitePages.slug, slug), eq(sitePages.isPublished, true)),
+    )
+    .limit(1);
+  const content = row && parsePageContent(pageScope(site), row.content as unknown as JsonValue);
+  return content ? { ...content, id: row.id, slug: row.slug, is_published: true } : null;
+}
+
+/** Every extra page of a site, hidden ones too, for the portal. */
+export async function loadAllPages(site: string): Promise<ExtraPage[]> {
+  const rows = await getDb()
+    .select()
+    .from(sitePages)
+    .where(eq(sitePages.school, site))
+    .orderBy(asc(sitePages.createdAt));
+  return rows.map((p) => ({
+    ...p.content,
+    id: p.id,
+    slug: p.slug,
+    is_published: p.isPublished,
+  }));
+}
+
+/** The titles and addresses of a site's extra pages, which its menus need. */
+export async function loadPageLinks(
+  site: string,
+  { includeHidden = false }: { includeHidden?: boolean } = {},
+): Promise<PageLink[]> {
+  const rows = await getDb()
+    .select({
+      id: sitePages.id,
+      slug: sitePages.slug,
+      title: sql<Text>`${sitePages.content} -> 'title'`,
+      isPublished: sitePages.isPublished,
+    })
+    .from(sitePages)
+    .where(
+      and(eq(sitePages.school, site), includeHidden ? undefined : eq(sitePages.isPublished, true)),
+    )
+    .orderBy(asc(sitePages.createdAt));
+  return rows.map(({ isPublished, ...p }) => ({ ...p, is_published: isPublished }));
 }
 
 /**
@@ -44,7 +97,7 @@ export async function loadSchoolContent(
       | typeof staffProfiles.isPublished,
   ) => (includeHidden ? undefined : eq(column, true));
 
-  const [admissions, news, fees, photos, sectionRows, staff] = await Promise.all([
+  const [admissions, news, fees, photos, sections, staff, pages] = await Promise.all([
     db
       .select()
       .from(schoolContent)
@@ -73,9 +126,8 @@ export async function loadSchoolContent(
       .from(staffProfiles)
       .where(and(eq(staffProfiles.school, school), published(staffProfiles.isPublished)))
       .orderBy(asc(staffProfiles.sortOrder), asc(staffProfiles.createdAt)),
+    loadPageLinks(school, { includeHidden }),
   ]);
-
-  const sections = sectionRows;
 
   const a = admissions[0];
   return {
@@ -121,6 +173,7 @@ export async function loadSchoolContent(
       sort_order: p.sortOrder,
       is_published: p.isPublished,
     })),
+    pages,
     sections,
   };
 }

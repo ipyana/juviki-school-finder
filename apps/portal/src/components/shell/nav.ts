@@ -7,6 +7,8 @@ export type PortalPath =
   | "/dashboard"
   | "/website/sections"
   | "/website/main-site"
+  | "/website/pages"
+  | "/website/main-pages"
   | "/website/staff"
   | "/website/news"
   | "/website/photos"
@@ -72,6 +74,7 @@ export const PRODUCTS: Product[] = [
             to: "/website/sections",
             label: { en: "Pages and sections", sw: "Kurasa na sehemu" },
           },
+          { to: "/website/pages", label: { en: "Extra pages", sw: "Kurasa za ziada" } },
         ],
       },
       {
@@ -81,6 +84,10 @@ export const PRODUCTS: Product[] = [
           {
             to: "/website/main-site",
             label: { en: "JUVIKI Schools page", sw: "Ukurasa wa JUVIKI Schools" },
+          },
+          {
+            to: "/website/main-pages",
+            label: { en: "JUVIKI extra pages", sw: "Kurasa za ziada za JUVIKI" },
           },
         ],
       },

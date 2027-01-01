@@ -9,15 +9,11 @@ import { SectionHeading } from "@/components/site/SectionHeading";
 import type { IconKey } from "@/content/school-site";
 import { useLang, type Text } from "@/lib/i18n";
 import { schoolHead } from "@/lib/schools";
-import { useSiteContent } from "@/lib/site-content";
+import { schoolPageLoader, useSiteContent } from "@/lib/site-content";
 
 export const Route = createFileRoute("/$school/academics")({
-  head: ({ params }) =>
-    schoolHead(
-      params.school,
-      "Academics",
-      "What children learn in pre-primary and in Standard I to VII, and life beyond the classroom.",
-    ),
+  loader: schoolPageLoader("academics"),
+  head: ({ loaderData }) => schoolHead(loaderData),
   component: Academics,
 });
 

@@ -1,12 +1,14 @@
-import type { SchoolContent } from "@juviki/core/cms-types";
+import type { GroupContent, SchoolContent } from "@juviki/core/cms-types";
 import {
   PREVIEW_PHOTO,
+  previewPages,
   previewSchoolContent,
   previewSections,
   type PreviewContent,
   type PreviewEdit,
 } from "@juviki/core/preview";
 import { ROOT_DOMAIN, type SchoolSlug } from "@juviki/core/schools";
+import { PREVIEW_SLUG, type ExtraPage } from "@juviki/core/site-content/pages";
 import type { SitePage, SiteSections } from "@juviki/core/site-sections";
 
 import type { Text } from "@/lib/i18n";
@@ -27,16 +29,25 @@ function pageUrl(site: SchoolSlug | "group", page = ""): string {
   const origin = live
     ? `https://${site === "group" ? "" : `${site}.`}${ROOT_DOMAIN}`
     : `${protocol}//${hostname}:8080`;
-  return site === "group" ? `${origin}/` : `${origin}/${site}${page}`;
+  return site === "group" ? `${origin}${page || "/"}` : `${origin}/${site}${page}`;
 }
+
+/** The address of an extra page on the public website. */
+export const extraPageUrl = (site: SchoolSlug | "group", slug: string) =>
+  pageUrl(site, site === "group" ? `/pages/${slug}` : `/${slug}`);
 
 const SECTION_PAGES: Record<SitePage, string> = {
   home: "",
   about: "/about",
   academics: "/academics",
+  apply: "/apply",
   contact: "/contact",
+  menus: "",
   branding: "",
 };
+
+/** Everything previewed on one of the built-in pages by its kind. */
+export type ItemEdit = Exclude<PreviewEdit, { kind: "section" } | { kind: "page" }>;
 
 const ITEM_PAGES = {
   news: "",
@@ -47,14 +58,20 @@ const ITEM_PAGES = {
 } as const;
 
 export function groupPreview(
-  sections: SiteSections,
+  all: GroupContent,
   key: string,
   content: SiteSections[string]["content"],
   note: Text | null,
 ): Preview {
   return {
     url: pageUrl("group"),
-    content: { site: "group", sections: previewSections(sections, key, content) },
+    content: {
+      site: "group",
+      content: {
+        sections: previewSections(all.sections, key, content),
+        pages: previewPages(all.pages, null),
+      },
+    },
     photo: null,
     note,
   };
@@ -75,6 +92,31 @@ export function sectionPreview(
   };
 }
 
+/** An extra page being edited, on an address of its own: the page may not be published yet. */
+export function pagePreview(
+  all: { site: "group"; content: GroupContent } | { site: SchoolSlug; content: SchoolContent },
+  page: ExtraPage,
+  note: Text | null,
+): Preview {
+  return {
+    url: extraPageUrl(all.site, PREVIEW_SLUG),
+    content:
+      all.site === "group"
+        ? {
+            site: "group",
+            content: { ...all.content, pages: previewPages(all.content.pages, page) },
+            page,
+          }
+        : {
+            site: all.site,
+            content: previewSchoolContent(all.content, { kind: "page", item: page }),
+            page,
+          },
+    photo: null,
+    note,
+  };
+}
+
 /** The photo itself, since the website can't load one that isn't published. */
 async function loadPhoto(file: File | null, url: string | null): Promise<Blob | null> {
   if (file) return file;
@@ -87,7 +129,7 @@ async function loadPhoto(file: File | null, url: string | null): Promise<Blob | 
 export async function itemPreview(
   school: SchoolSlug,
   all: SchoolContent,
-  edit: Exclude<PreviewEdit, { kind: "section" }>,
+  edit: ItemEdit,
   file: File | null = null,
 ): Promise<Preview> {
   let photo: Blob | null = null;
@@ -108,10 +150,7 @@ export async function itemPreview(
   };
 }
 
-function itemNote(
-  edit: Exclude<PreviewEdit, { kind: "section" }>,
-  content: SchoolContent,
-): Text | null {
+function itemNote(edit: ItemEdit, content: SchoolContent): Text | null {
   if (edit.kind === "admissions") return null;
   if (!edit.item.is_published) {
     return {

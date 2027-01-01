@@ -10,6 +10,8 @@ import {
   type JsonValue,
   type Text,
 } from "@juviki/core/site-content/fields";
+import { extraPageId, extraPageLink, LINK_TARGETS } from "@juviki/core/site-content/links";
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowDown,
   ArrowUp,
@@ -41,6 +43,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useLang } from "@/lib/i18n";
 import { uploadSiteAsset } from "@/lib/portal.functions";
+import { sitePagesQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 export type SiteScopeValue = "riverside" | "juviki" | "group";
@@ -128,7 +131,6 @@ function FieldEditor({
     case "longtext": {
       const t = asText(value);
       const Box = field.kind === "longtext" ? Textarea : Input;
-      const required = !field.optional;
       return (
         <div className="space-y-2">
           <p className="text-sm font-medium">{label}</p>
@@ -144,7 +146,7 @@ function FieldEditor({
                 <Box
                   id={`${id}-${lang}`}
                   value={t[lang]}
-                  required={required}
+                  required={!field.optional || (field.optional === "sw" && lang === "en")}
                   {...(field.kind === "longtext" ? { rows: 4 } : {})}
                   onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
                     onChange({ ...t, [lang]: e.currentTarget.value })
@@ -173,7 +175,7 @@ function FieldEditor({
                     : "text"
             }
             value={asString(value)}
-            required={!field.optional && !field.format}
+            required={!field.optional && (!field.format || field.format === "slug")}
             onChange={(e) => onChange(e.currentTarget.value)}
           />
         </div>
@@ -255,6 +257,8 @@ function FieldEditor({
           </select>
         </div>
       );
+    case "link":
+      return <LinkPicker field={field} value={value} onChange={onChange} scope={scope} id={id} />;
     case "paragraphs":
       return <ParagraphsEditor id={id} label={label} value={value} onChange={onChange} />;
     case "image":
@@ -325,6 +329,96 @@ function FieldEditor({
     case "list":
       return <ListEditor field={field} value={value} onChange={onChange} scope={scope} id={id} />;
   }
+}
+
+const EXTERNAL = "external";
+
+/** Chooses where a link goes: one of this site's pages, an extra page, or another website. */
+function LinkPicker({
+  field,
+  value,
+  onChange,
+  scope,
+  id,
+}: {
+  field: Extract<Field, { kind: "link" }>;
+  value: JsonValue | undefined;
+  onChange: (value: JsonValue) => void;
+  scope: SiteScopeValue;
+  id: string;
+}) {
+  const { tr } = useLang();
+  const { data: pages } = useQuery(sitePagesQuery(scope));
+  const link = asString(value);
+  const pageId = extraPageId(link);
+  const targets = LINK_TARGETS[field.scope];
+  const external = link !== "" && !pageId && !targets.some((t) => t.value === link);
+  const page = pages?.find((p) => p.id === pageId);
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{tr(field.label)}</Label>
+      {field.help ? <p className="text-xs text-muted-foreground">{tr(field.help)}</p> : null}
+      <select
+        id={id}
+        className={selectClass}
+        value={external ? EXTERNAL : link}
+        required={!field.optional}
+        onChange={(e) => {
+          const next = e.currentTarget.value;
+          onChange(next === EXTERNAL ? "https://" : next);
+        }}
+      >
+        <option value="">
+          {field.optional
+            ? tr({ en: "No link", sw: "Hakuna kiungo" })
+            : tr({ en: "Choose a page", sw: "Chagua ukurasa" })}
+        </option>
+        <optgroup label={tr({ en: "Pages of this site", sw: "Kurasa za tovuti hii" })}>
+          {targets.map((t) => (
+            <option key={t.value} value={t.value}>
+              {tr(t.label)}
+            </option>
+          ))}
+        </optgroup>
+        {pages?.length ? (
+          <optgroup label={tr({ en: "Extra pages", sw: "Kurasa za ziada" })}>
+            {pages.map((p) => (
+              <option key={p.id} value={extraPageLink(p.id)}>
+                {tr(p.title)}
+                {p.is_published ? "" : ` (${tr({ en: "hidden", sw: "umefichwa" })})`}
+              </option>
+            ))}
+          </optgroup>
+        ) : null}
+        {pageId && pages && !page ? (
+          <option value={link}>{tr({ en: "A deleted page", sw: "Ukurasa uliofutwa" })}</option>
+        ) : null}
+        <option value={EXTERNAL}>{tr({ en: "Another website…", sw: "Tovuti nyingine…" })}</option>
+      </select>
+      {external ? (
+        <Input
+          type="url"
+          value={link}
+          required
+          aria-label={tr({ en: "Web address", sw: "Anwani ya tovuti" })}
+          onChange={(e) => onChange(e.currentTarget.value || "https://")}
+        />
+      ) : null}
+      {pageId && pages && !page?.is_published ? (
+        <p className="text-xs text-destructive">
+          {page
+            ? tr({
+                en: "Visitors won't see this link until the page is shown on the website.",
+                sw: "Wageni hawataona kiungo hiki mpaka ukurasa uonyeshwe kwenye tovuti.",
+              })
+            : tr({
+                en: "This page was deleted, so visitors don't see this link.",
+                sw: "Ukurasa huu umefutwa, hivyo wageni hawaoni kiungo hiki.",
+              })}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function ParagraphsEditor({
@@ -518,6 +612,7 @@ function ListEditor({
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium">{tr(field.label)}</p>
+      {field.help ? <p className="text-xs text-muted-foreground">{tr(field.help)}</p> : null}
       <ul className="space-y-2">
         {items.map((item, i) => (
           <li key={i} className="rounded-lg border border-border">

@@ -14,17 +14,13 @@ import { SectionHeading } from "@/components/site/SectionHeading";
 import { TestimonialSlider } from "@/components/site/TestimonialSlider";
 import { Button } from "@/components/ui/button";
 import { getGroupSiteContent } from "@/content/group-site";
-import { publicGroupSectionsQuery } from "@/lib/public-content";
+import { publicGroupContentQuery } from "@/lib/public-content";
 import { useGroupContent } from "@/lib/site-content";
 import { useLang } from "@/lib/i18n";
-import { formatPhone, getSchool, SCHOOLS } from "@/lib/schools";
+import { formatPhone, getSchool, pageMeta, SCHOOLS } from "@/lib/schools";
 import { sharePreviewMeta } from "@/lib/share-preview";
 import { currentHost } from "@/lib/site-host";
 import { cn } from "@/lib/utils";
-
-const TITLE = "JUVIKI Schools | Pre and Primary Schools in Mbeya and Makambako";
-const DESCRIPTION =
-  "Choose your school: Riverside Pre and Primary School in Mbeya City or Juviki Pre and Primary School in Makambako. Information, admissions and online applications.";
 
 export const Route = createFileRoute("/")({
   // A school's subdomain opens that school's site; the main address shows the chooser.
@@ -34,23 +30,29 @@ export const Route = createFileRoute("/")({
       throw redirect({ to: "/$school", params: { school: host.subdomainSchool } });
     return { onOwnDomain: host.onOwnDomain };
   },
-  loader: ({ context }) => context.queryClient.ensureQueryData(publicGroupSectionsQuery),
-  head: ({ loaderData }) => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      ...sharePreviewMeta({
-        site: "group",
-        siteName: "JUVIKI Schools",
-        path: "/",
-        logo: getGroupSiteContent(loaderData).branding.logo,
-      }),
-    ],
-  }),
+  loader: async ({ context }) => {
+    const { sections } = await context.queryClient.ensureQueryData(publicGroupContentQuery);
+    const { branding, pageTitles } = getGroupSiteContent(sections);
+    return {
+      logo: branding.logo,
+      tabTitle: pageTitles.home.title,
+      description: pageTitles.home.description,
+    };
+  },
+  head: ({ loaderData }) =>
+    loaderData
+      ? {
+          meta: [
+            ...pageMeta(loaderData.tabTitle.en, loaderData.description.en),
+            ...sharePreviewMeta({
+              site: "group",
+              siteName: "JUVIKI Schools",
+              path: "/",
+              logo: loaderData.logo,
+            }),
+          ],
+        }
+      : {},
   component: Index,
 });
 
@@ -59,7 +61,7 @@ function Index() {
   const { on } = useGroupContent();
   return (
     <div id="top" className="min-h-screen bg-background text-foreground">
-      <GroupHeader />
+      <GroupHeader onMainPage />
       <main>
         {on("group.hero") ? <Hero /> : null}
         {on("group.facts") ? <Facts /> : null}
@@ -71,7 +73,7 @@ function Index() {
         {on("group.testimonials") ? <Parents /> : null}
         {on("group.contact") ? <Contact external={onOwnDomain} /> : null}
       </main>
-      <GroupFooter external={onOwnDomain} />
+      <GroupFooter external={onOwnDomain} onMainPage />
     </div>
   );
 }

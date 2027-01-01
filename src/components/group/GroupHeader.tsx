@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 
 import { Logo } from "@/components/site/Logo";
 import { LanguageSwitch } from "@/components/site/LanguageSwitch";
+import { SiteLink } from "@/components/site/SiteLink";
+import { MenuBar, MenuSheet } from "@/components/site/SiteMenu";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -15,19 +17,12 @@ import {
 import { useGroupContent } from "@/lib/site-content";
 import { useLang } from "@/lib/i18n";
 import { formatPhone, SCHOOLS } from "@/lib/schools";
+import { menuWidths, resolveLink, shownLinks, shownMenu } from "@/lib/site-links";
 import { cn } from "@/lib/utils";
 
-/** Sections of the main page that the menu jumps to. */
-export const GROUP_NAV = [
-  { href: "#schools", label: { en: "Our schools", sw: "Shule zetu" } },
-  { href: "#why", label: { en: "Why JUVIKI", sw: "Kwa nini JUVIKI" } },
-  { href: "#about", label: { en: "About us", sw: "Kuhusu sisi" } },
-  { href: "#parents", label: { en: "Parents", sw: "Wazazi" } },
-  { href: "#contact", label: { en: "Contact", sw: "Mawasiliano" } },
-] as const;
-
-export function GroupHeader() {
-  const { site } = useGroupContent();
+/** `onMainPage`: on the main page itself, where the menu only scrolls. */
+export function GroupHeader({ onMainPage }: { onMainPage: boolean }) {
+  const { site, pages } = useGroupContent();
   const { tr } = useLang();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -39,7 +34,10 @@ export function GroupHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const apply = tr({ en: "Apply online", sw: "Omba nafasi" });
+  const links = { site: "group" as const, pages, onMainPage };
+  const menu = shownMenu(site.menu, links);
+  const button = shownLinks([site.menuButton], links)[0];
+  const top = resolveLink("site:home", links)!;
 
   return (
     <>
@@ -81,7 +79,7 @@ export function GroupHeader() {
             scrolled ? "py-2.5" : "py-4",
           )}
         >
-          <a href="#top" className="flex min-w-0 items-center gap-3">
+          <SiteLink target={top} className="flex min-w-0 items-center gap-3">
             <Logo
               src={site.branding.logo}
               className={cn("shrink-0 transition-all", scrolled ? "size-10" : "size-12")}
@@ -94,36 +92,25 @@ export function GroupHeader() {
                 Mbeya · Makambako
               </span>
             </span>
-          </a>
+          </SiteLink>
 
-          <nav
-            aria-label={tr({ en: "Main page sections", sw: "Sehemu za ukurasa" })}
-            className="hidden items-center gap-1 lg:flex"
-          >
-            {GROUP_NAV.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="nav-link relative px-3 py-2 text-sm font-bold text-foreground/75 transition-colors hover:text-primary"
-              >
-                {tr(item.label)}
-              </a>
-            ))}
-          </nav>
+          <MenuBar items={menu} label={tr({ en: "Main page sections", sw: "Sehemu za ukurasa" })} />
 
           <div className="flex shrink-0 items-center gap-2">
-            <Button
-              asChild
-              className="hidden rounded-full bg-sun px-5 font-bold text-sun-foreground shadow-sm hover:bg-sun/85 sm:inline-flex"
-            >
-              <a href="#schools">{apply}</a>
-            </Button>
+            {button ? (
+              <Button
+                asChild
+                className="hidden rounded-full bg-sun px-5 font-bold text-sun-foreground shadow-sm hover:bg-sun/85 sm:inline-flex"
+              >
+                <SiteLink target={button.target}>{tr(button.label)}</SiteLink>
+              </Button>
+            ) : null}
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
                 <Button
                   variant="outline"
                   size="icon"
-                  className="rounded-full lg:hidden"
+                  className={cn("rounded-full", menuWidths(menu).button)}
                   aria-label={tr({ en: "Open menu", sw: "Fungua menyu" })}
                 >
                   <Menu />
@@ -139,30 +126,21 @@ export function GroupHeader() {
                     JUVIKI Schools
                   </SheetTitle>
                 </SheetHeader>
-                <nav
-                  aria-label={tr({ en: "Main page sections", sw: "Sehemu za ukurasa" })}
-                  className="flex flex-col p-3"
-                >
-                  {GROUP_NAV.map((item) => (
-                    <SheetClose asChild key={item.href}>
-                      <a
-                        href={item.href}
-                        className="rounded-lg px-4 py-3 text-base font-bold hover:bg-accent"
-                      >
-                        {tr(item.label)}
-                      </a>
-                    </SheetClose>
-                  ))}
-                </nav>
+                <MenuSheet
+                  items={menu}
+                  label={tr({ en: "Main page sections", sw: "Sehemu za ukurasa" })}
+                />
                 <div className="space-y-4 border-t border-border p-5 text-sm">
-                  <SheetClose asChild>
-                    <Button
-                      asChild
-                      className="w-full rounded-full bg-sun font-bold text-sun-foreground hover:bg-sun/85"
-                    >
-                      <a href="#schools">{apply}</a>
-                    </Button>
-                  </SheetClose>
+                  {button ? (
+                    <SheetClose asChild>
+                      <Button
+                        asChild
+                        className="w-full rounded-full bg-sun font-bold text-sun-foreground hover:bg-sun/85"
+                      >
+                        <SiteLink target={button.target}>{tr(button.label)}</SiteLink>
+                      </Button>
+                    </SheetClose>
+                  ) : null}
                   {SCHOOLS.map((s) => (
                     <a
                       key={s.slug}

@@ -2,6 +2,8 @@
 import type { ActivityAction, ActivityKind, Change } from "@juviki/core/activity";
 import { ROLE_NAMES, type Role } from "@juviki/core/roles";
 import type { Field } from "@juviki/core/site-content/fields";
+import { LINK_TARGETS } from "@juviki/core/site-content/links";
+import { pageFormFields } from "@juviki/core/site-content/pages";
 import { sectionDef } from "@juviki/core/site-sections";
 
 import type { Text } from "@/lib/i18n";
@@ -60,6 +62,7 @@ export const KIND_NAMES: Record<ActivityKind, Text> = {
   fee: { en: "Fees", sw: "Ada" },
   photo: { en: "Photos", sw: "Picha" },
   staff: { en: "Staff profiles", sw: "Wafanyakazi" },
+  page: { en: "Extra pages", sw: "Kurasa za ziada" },
   user: { en: "Users and roles", sw: "Watumiaji na majukumu" },
   email_provider: { en: "Email providers", sw: "Watoa huduma wa barua pepe" },
   email_template: { en: "Email templates", sw: "Violezo vya barua pepe" },
@@ -124,6 +127,10 @@ export function changeLabel(kind: ActivityKind, key: string, change: Change): Te
     const part = String(change.path[0]);
     return join([EMAIL_PARTS[part] ?? plain(part), change.path[1] === "sw" ? SW : EN]);
   }
+  if (kind === "page" && change.path[0] !== "isPublished") {
+    const path = change.path[0] === "content" ? change.path.slice(1) : change.path;
+    return pathLabel(pageFormFields("school"), path);
+  }
   if (kind !== "section") {
     const column = String(change.path[0]);
     const base = COLUMNS[column];
@@ -132,9 +139,14 @@ export function changeLabel(kind: ActivityKind, key: string, change: Change): Te
     const name = COLUMNS[column.slice(0, -2)];
     return name && language ? join([name, language]) : plain(column);
   }
+  return pathLabel(sectionDef(key)?.fields ?? [], change.path);
+}
+
+/** Names a place inside a form, e.g. "Menu › #2 › Goes to". */
+export function pathLabel(formFields: Field[], path: PropertyKey[]): Text {
   const parts: Text[] = [];
-  let fields: Field[] = sectionDef(key)?.fields ?? [];
-  for (const step of change.path) {
+  let fields = formFields;
+  for (const step of path) {
     if (typeof step === "number") {
       parts.push(plain(`#${step + 1}`));
       continue;
@@ -147,7 +159,7 @@ export function changeLabel(kind: ActivityKind, key: string, change: Change): Te
     else if (step === "sw") parts.push(SW);
     else if (step === "alt") parts.push({ en: "Description", sw: "Maelezo" });
     else if (step === "src") parts.push({ en: "Picture", sw: "Picha" });
-    else parts.push(plain(step));
+    else parts.push(plain(String(step)));
   }
   return join(parts);
 }
@@ -164,5 +176,20 @@ export function changeValue(change: Change, value: string | null): Text | null {
   if (last === "photoPath" || last === "storagePath" || value.startsWith("/media/"))
     return { en: "An uploaded picture", sw: "Picha iliyopakiwa" };
   if (value.startsWith("builtin:")) return { en: "A built-in picture", sw: "Picha ya awali" };
-  return plain(value);
+  return linkNames(value);
+}
+
+const TARGET_NAMES = new Map(
+  [...LINK_TARGETS.school, ...LINK_TARGETS.group].map((t) => [t.value, t.label]),
+);
+
+/** Puts page names in place of the codes links are stored as. */
+function linkNames(value: string): Text {
+  const name = (lang: "en" | "sw") =>
+    value.replace(/\b(?:site|school|page):[a-z0-9-]+/g, (code) =>
+      code.startsWith("page:")
+        ? { en: "an extra page", sw: "ukurasa wa ziada" }[lang]
+        : (TARGET_NAMES.get(code)?.[lang] ?? code),
+    );
+  return { en: name("en"), sw: name("sw") };
 }

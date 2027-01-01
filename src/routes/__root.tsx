@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { PreviewBridge } from "../components/PreviewBridge";
+import { TabTitle } from "../components/TabTitle";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { LanguageProvider } from "../lib/i18n";
@@ -141,6 +142,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <LanguageProvider>
         <PreviewBridge />
+        <TabTitle />
         <Outlet />
       </LanguageProvider>
     </QueryClientProvider>

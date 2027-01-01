@@ -33,24 +33,28 @@ export function useSchool(): School {
   return school;
 }
 
+/** The title and description tags of a page, for the browser tab and shared-link previews. */
+export function pageMeta(title: string, description: string) {
+  return [
+    { title },
+    { name: "description", content: description },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ];
+}
+
 /**
- * Title and description of a school page, in the browser tab and in shared-link previews. The
- * home page passes no `page`. The preview picture and address come from the `/$school` layout.
+ * Title and description of a school page, from `schoolPageLoader`; null when there is no such
+ * school. The preview picture and address come from the `/$school` layout.
  */
-export function schoolHead(slug: string, page: string | null, description: string) {
-  const school = getSchool(slug);
-  const title = school
-    ? `${page ? `${page} | ` : ""}${school.name}, ${school.town}`
-    : "School not found | JUVIKI Schools";
+export function schoolHead(page: { tabTitle: Text; description: Text } | null | undefined) {
+  if (page) return { meta: pageMeta(page.tabTitle.en, page.description.en) };
   return {
     meta: [
-      { title },
-      { name: "description", content: description },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      ...(school ? [] : [{ name: "robots", content: "noindex" }]),
+      ...pageMeta("School not found | JUVIKI Schools", ""),
+      { name: "robots", content: "noindex" },
     ],
   };
 }

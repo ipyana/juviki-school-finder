@@ -10,7 +10,7 @@ import { getSectionVersions } from "@/lib/portal.functions";
 
 import type { SiteScopeValue } from "./FieldEditor";
 
-/** The versions of a section that were on the website before, to open one in the form again. */
+/** The versions of a section (or an extra page) that were on the website before, to open one in the form again. */
 export function SectionVersions({
   scope,
   sectionKey,
@@ -58,8 +58,8 @@ export function SectionVersions({
           ) : data.length === 0 ? (
             <p className="text-muted-foreground">
               {tr({
-                en: "None yet. The version on the website now is kept the next time someone publishes this section.",
-                sw: "Hakuna bado. Toleo lililopo sasa litahifadhiwa mtu atakapochapisha sehemu hii tena.",
+                en: "None yet. The version on the website now is kept the next time someone publishes changes.",
+                sw: "Hakuna bado. Toleo lililopo sasa litahifadhiwa mtu atakapochapisha mabadiliko.",
               })}
             </p>
           ) : (

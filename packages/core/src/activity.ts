@@ -5,7 +5,15 @@
 import type { JsonValue } from "./site-content/fields";
 
 /** Website content that can have a draft. Stored in the database: never rename one. */
-export const DRAFT_KINDS = ["section", "admissions", "news", "fee", "photo", "staff"] as const;
+export const DRAFT_KINDS = [
+  "section",
+  "admissions",
+  "news",
+  "fee",
+  "photo",
+  "staff",
+  "page",
+] as const;
 export type DraftKind = (typeof DRAFT_KINDS)[number];
 
 export const ACTIVITY_KINDS = [...DRAFT_KINDS, "user", "email_provider", "email_template"] as const;

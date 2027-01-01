@@ -1,3 +1,4 @@
+import type { PageLink } from "@juviki/core/site-content/pages";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Clock, Mail, Menu, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -14,30 +15,30 @@ import {
 import type { SchoolSiteContent } from "@/content/school-site";
 import { useLang } from "@/lib/i18n";
 import { formatPhone, type School } from "@/lib/schools";
+import { menuWidths, shownLinks, shownMenu } from "@/lib/site-links";
 import { cn } from "@/lib/utils";
 
 import { Logo } from "./Logo";
 import { LanguageSwitch } from "./LanguageSwitch";
-
-export const SCHOOL_NAV = [
-  { to: "/$school", exact: true, label: { en: "Home", sw: "Nyumbani" } },
-  { to: "/$school/about", exact: false, label: { en: "About us", sw: "Kuhusu sisi" } },
-  { to: "/$school/academics", exact: false, label: { en: "Academics", sw: "Taaluma" } },
-  { to: "/$school/admissions", exact: false, label: { en: "Admissions", sw: "Udahili" } },
-  { to: "/$school/contact", exact: false, label: { en: "Contact", sw: "Mawasiliano" } },
-] as const;
+import { SiteLink } from "./SiteLink";
+import { MenuBar, MenuSheet } from "./SiteMenu";
 
 export function SchoolHeader({
   school,
   mainSiteUrl,
-  contact,
-  logo,
+  site,
+  pages,
 }: {
   school: School;
   mainSiteUrl: string | null;
-  contact: SchoolSiteContent["contact"];
-  logo: string;
+  site: SchoolSiteContent;
+  pages: PageLink[];
 }) {
+  const { contact } = site;
+  const { logo } = site.branding;
+  const links = { site: school.slug, pages };
+  const menu = shownMenu(site.menu, links);
+  const button = shownLinks([site.menuButton], links)[0];
   const { tr } = useLang();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -125,38 +126,27 @@ export function SchoolHeader({
             </span>
           </Link>
 
-          <nav
-            aria-label={tr({ en: "School pages", sw: "Kurasa za shule" })}
-            className="hidden items-center gap-1 lg:flex"
-          >
-            {SCHOOL_NAV.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                params={{ school: school.slug }}
-                activeOptions={{ exact: item.exact }}
-                className="nav-link relative px-3 py-2 text-sm font-bold text-foreground/75 transition-colors hover:text-primary data-[status=active]:text-primary"
-              >
-                {tr(item.label)}
-              </Link>
-            ))}
-          </nav>
+          <MenuBar
+            items={menu}
+            label={tr({ en: "School pages", sw: "Kurasa za shule" })}
+            school={school.slug}
+          />
 
           <div className="flex shrink-0 items-center gap-2">
-            <Button
-              asChild
-              className="hidden rounded-full bg-sun px-5 font-bold text-sun-foreground shadow-sm hover:bg-sun/85 sm:inline-flex"
-            >
-              <Link to="/$school/apply" params={{ school: school.slug }}>
-                {tr({ en: "Apply online", sw: "Omba nafasi" })}
-              </Link>
-            </Button>
+            {button ? (
+              <Button
+                asChild
+                className="hidden rounded-full bg-sun px-5 font-bold text-sun-foreground shadow-sm hover:bg-sun/85 sm:inline-flex"
+              >
+                <SiteLink target={button.target}>{tr(button.label)}</SiteLink>
+              </Button>
+            ) : null}
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
                 <Button
                   variant="outline"
                   size="icon"
-                  className="rounded-full lg:hidden"
+                  className={cn("rounded-full", menuWidths(menu).button)}
                   aria-label={tr({ en: "Open menu", sw: "Fungua menyu" })}
                 >
                   <Menu />
@@ -173,34 +163,18 @@ export function SchoolHeader({
                     {school.shortName}
                   </SheetTitle>
                 </SheetHeader>
-                <nav
-                  aria-label={tr({ en: "School pages", sw: "Kurasa za shule" })}
-                  className="flex flex-col p-3"
-                >
-                  {SCHOOL_NAV.map((item) => (
-                    <SheetClose asChild key={item.to}>
-                      <Link
-                        to={item.to}
-                        params={{ school: school.slug }}
-                        activeOptions={{ exact: item.exact }}
-                        className="rounded-lg px-4 py-3 text-base font-bold hover:bg-accent data-[status=active]:bg-primary data-[status=active]:text-primary-foreground"
-                      >
-                        {tr(item.label)}
-                      </Link>
-                    </SheetClose>
-                  ))}
-                </nav>
+                <MenuSheet items={menu} label={tr({ en: "School pages", sw: "Kurasa za shule" })} />
                 <div className="space-y-4 border-t border-border p-5 text-sm">
-                  <SheetClose asChild>
-                    <Button
-                      asChild
-                      className="w-full rounded-full bg-sun font-bold text-sun-foreground hover:bg-sun/85"
-                    >
-                      <Link to="/$school/apply" params={{ school: school.slug }}>
-                        {tr({ en: "Apply online", sw: "Omba nafasi" })}
-                      </Link>
-                    </Button>
-                  </SheetClose>
+                  {button ? (
+                    <SheetClose asChild>
+                      <Button
+                        asChild
+                        className="w-full rounded-full bg-sun font-bold text-sun-foreground hover:bg-sun/85"
+                      >
+                        <SiteLink target={button.target}>{tr(button.label)}</SiteLink>
+                      </Button>
+                    </SheetClose>
+                  ) : null}
                   <a href={`tel:${school.phone}`} className="flex items-center gap-2 font-semibold">
                     <Phone className="size-4 text-primary" />
                     {formatPhone(school.phone)}

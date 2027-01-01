@@ -4,10 +4,15 @@ import {
   PREVIEW_READY,
   type PreviewMessage,
 } from "@juviki/core/preview";
+import { PREVIEW_SLUG } from "@juviki/core/site-content/pages";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { publicGroupSectionsQuery, publicSchoolContentQuery } from "@/lib/public-content";
+import {
+  publicGroupContentQuery,
+  publicPageQuery,
+  publicSchoolContentQuery,
+} from "@/lib/public-content";
 import { currentPortalUrl } from "@/lib/site-host";
 
 /**
@@ -48,10 +53,15 @@ export function PreviewBridge() {
 
       // Keep the draft on screen: never replace it with the published content while previewing.
       const keep = { staleTime: Infinity, gcTime: Infinity };
-      if (preview.site === "group") {
-        const { queryKey } = publicGroupSectionsQuery;
+      if (preview.page) {
+        const { queryKey } = publicPageQuery(preview.site, PREVIEW_SLUG);
         queryClient.setQueryDefaults(queryKey, keep);
-        queryClient.setQueryData(queryKey, preview.sections);
+        queryClient.setQueryData(queryKey, preview.page);
+      }
+      if (preview.site === "group") {
+        const { queryKey } = publicGroupContentQuery;
+        queryClient.setQueryDefaults(queryKey, keep);
+        queryClient.setQueryData(queryKey, preview.content);
         return;
       }
       const { queryKey } = publicSchoolContentQuery(preview.site);

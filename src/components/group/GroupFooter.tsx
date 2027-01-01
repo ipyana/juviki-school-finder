@@ -3,16 +3,18 @@ import { currentPortalUrl } from "@/lib/site-host";
 import { Clock, MapPin, Phone } from "lucide-react";
 
 import { Logo } from "@/components/site/Logo";
+import { SiteLink } from "@/components/site/SiteLink";
 import { useGroupContent } from "@/lib/site-content";
 import { useLang } from "@/lib/i18n";
+import { shownLinks } from "@/lib/site-links";
 import { formatPhone, SCHOOLS } from "@/lib/schools";
 
-import { GROUP_NAV } from "./GroupHeader";
 import { SchoolLink } from "./SchoolLink";
 
-/** Footer of the main page only; the school sites keep their own footer. */
-export function GroupFooter({ external }: { external: boolean }) {
-  const { site } = useGroupContent();
+/** Footer of the main site only; the school sites keep their own footer. */
+export function GroupFooter({ external, onMainPage }: { external: boolean; onMainPage: boolean }) {
+  const { site, pages } = useGroupContent();
+  const links = shownLinks(site.footerLinks, { site: "group", pages, onMainPage });
   const { tr } = useLang();
   return (
     <footer className="bg-foreground text-background">
@@ -38,13 +40,16 @@ export function GroupFooter({ external }: { external: boolean }) {
         </div>
 
         <div>
-          <FooterHeading>{tr({ en: "Quick links", sw: "Viungo vya haraka" })}</FooterHeading>
+          <FooterHeading>{tr(site.footerLinksHeading)}</FooterHeading>
           <ul className="mt-5 space-y-2.5 text-sm">
-            {GROUP_NAV.map((item) => (
-              <li key={item.href}>
-                <a href={item.href} className="opacity-80 hover:text-sun hover:opacity-100">
+            {links.map((item, i) => (
+              <li key={i}>
+                <SiteLink
+                  target={item.target}
+                  className="opacity-80 hover:text-sun hover:opacity-100"
+                >
                   {tr(item.label)}
-                </a>
+                </SiteLink>
               </li>
             ))}
           </ul>

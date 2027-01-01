@@ -1,3 +1,4 @@
+import { listInWords, schoolTowns } from "@juviki/core/schools";
 import { safeWebUrl } from "@juviki/core/site-content/fields";
 import { Link } from "@tanstack/react-router";
 import { currentPortalUrl } from "@/lib/site-host";
@@ -14,7 +15,7 @@ import {
 
 import type { SchoolSiteContent } from "@/content/school-site";
 import { useLang, type Text } from "@/lib/i18n";
-import { formatPhone, SCHOOLS, type School } from "@/lib/schools";
+import { formatPhone, useSchools, type School } from "@/lib/schools";
 import type { ShownLink } from "@/lib/site-links";
 
 import { Logo } from "./Logo";
@@ -35,6 +36,8 @@ export function SiteFooter({
   linksHeading?: Text;
 }) {
   const { tr } = useLang();
+  const schools = useSchools();
+  const towns = listInWords(schoolTowns(schools));
   const social = contact
     ? [
         { href: safeWebUrl(contact.social.facebook), label: "Facebook", Icon: Facebook },
@@ -67,8 +70,8 @@ export function SiteFooter({
             {school
               ? tr(school.intro)
               : tr({
-                  en: "Pre-primary and primary education for families in Mbeya and Makambako, Tanzania.",
-                  sw: "Elimu ya awali na ya msingi kwa familia za Mbeya na Makambako, Tanzania.",
+                  en: `Pre-primary and primary education for families in ${towns.en}, Tanzania.`,
+                  sw: `Elimu ya awali na ya msingi kwa familia za ${towns.sw}, Tanzania.`,
                 })}
           </p>
           {social.length > 0 ? (
@@ -111,7 +114,7 @@ export function SiteFooter({
           <ul
             className={school ? "mt-5 space-y-4 text-sm" : "mt-5 grid gap-4 text-sm sm:grid-cols-2"}
           >
-            {SCHOOLS.map((s) => (
+            {schools.map((s) => (
               <li key={s.slug}>
                 <Link
                   to="/$school"

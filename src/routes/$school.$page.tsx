@@ -1,3 +1,4 @@
+import { findSchool } from "@juviki/core/schools";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 
@@ -6,13 +7,13 @@ import { PageIntro } from "@/components/site/PageIntro";
 import { eitherLanguage, extraPageMeta, loadExtraPage } from "@/lib/extra-page";
 import { useLang } from "@/lib/i18n";
 import { publicPageQuery } from "@/lib/public-content";
-import { getSchool, useSchool } from "@/lib/schools";
+import { useSchool } from "@/lib/schools";
 import { useSiteContent } from "@/lib/site-content";
 
 /** An extra page staff added to a school's site. The built-in pages' own routes come first. */
 export const Route = createFileRoute("/$school/$page")({
   loader: ({ context, params }) => {
-    const school = getSchool(params.school);
+    const school = findSchool(context.schools, params.school);
     if (!school) throw notFound();
     const siteName = `${school.name}, ${school.town}`;
     return loadExtraPage(context.queryClient, school.slug, params.page, siteName);

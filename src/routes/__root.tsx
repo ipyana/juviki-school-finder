@@ -15,6 +15,7 @@ import { TabTitle } from "../components/TabTitle";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { LanguageProvider } from "../lib/i18n";
+import { schoolsQuery } from "../lib/public-content";
 
 function NotFoundComponent() {
   return (
@@ -77,6 +78,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // Every page needs the schools: for its links, its colours and to know which addresses exist.
+  beforeLoad: async ({ context }) => ({
+    schools: await context.queryClient.ensureQueryData(schoolsQuery),
+  }),
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -135,7 +140,11 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+  const { queryClient, schools } = Route.useRouteContext();
+  // In the browser the server has already sent the schools with the page; don't ask for them again.
+  if (!queryClient.getQueryData(schoolsQuery.queryKey)) {
+    queryClient.setQueryData(schoolsQuery.queryKey, schools);
+  }
 
   return (
     <QueryClientProvider client={queryClient}>

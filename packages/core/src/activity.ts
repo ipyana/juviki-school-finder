@@ -19,6 +19,7 @@ export type DraftKind = (typeof DRAFT_KINDS)[number];
 export const ACTIVITY_KINDS = [
   ...DRAFT_KINDS,
   "library_photo",
+  "school",
   "user",
   "email_provider",
   "email_template",
@@ -38,6 +39,11 @@ export type ActivityAction =
   | "photo_added"
   | "photo_renamed"
   | "photo_removed"
+  | "school_added"
+  | "school_changed"
+  | "school_published"
+  | "school_hidden"
+  | "school_deleted"
   | "invited"
   | "invite_cancelled"
   | "invite_accepted"

@@ -3,6 +3,7 @@ import type { ActivityAction, ActivityKind, Change } from "@juviki/core/activity
 import { ROLE_NAMES, type Role } from "@juviki/core/roles";
 import type { Field } from "@juviki/core/site-content/fields";
 import { LINK_TARGETS } from "@juviki/core/site-content/links";
+import { NEW_SCHOOL_FIELDS, SCHOOL_FIELDS } from "@juviki/core/site-content/school-form";
 import { pageFormFields } from "@juviki/core/site-content/pages";
 import { sectionDef } from "@juviki/core/site-sections";
 
@@ -20,6 +21,11 @@ export const ACTION_NAMES: Record<ActivityAction, Text> = {
   photo_added: { en: "Added a photo to the library", sw: "Ameongeza picha kwenye maktaba" },
   photo_renamed: { en: "Renamed a library photo", sw: "Amebadili jina la picha ya maktaba" },
   photo_removed: { en: "Removed a photo from the library", sw: "Ameondoa picha kwenye maktaba" },
+  school_added: { en: "Added a school", sw: "Ameongeza shule" },
+  school_changed: { en: "Changed a school's details", sw: "Amebadilisha taarifa za shule" },
+  school_published: { en: "Published a school's website", sw: "Amechapisha tovuti ya shule" },
+  school_hidden: { en: "Hid a school's website", sw: "Ameficha tovuti ya shule" },
+  school_deleted: { en: "Deleted a school", sw: "Amefuta shule" },
   invited: { en: "Invited", sw: "Amealika" },
   invite_cancelled: { en: "Cancelled invitation", sw: "Ameghairi mwaliko" },
   invite_accepted: { en: "Accepted invitation", sw: "Amekubali mwaliko" },
@@ -67,6 +73,7 @@ export const KIND_NAMES: Record<ActivityKind, Text> = {
   staff: { en: "Staff profiles", sw: "Wafanyakazi" },
   page: { en: "Extra pages", sw: "Kurasa za ziada" },
   library_photo: { en: "Photo library", sw: "Maktaba ya picha" },
+  school: { en: "School details", sw: "Taarifa za shule" },
   user: { en: "Users and roles", sw: "Watumiaji na majukumu" },
   email_provider: { en: "Email providers", sw: "Watoa huduma wa barua pepe" },
   email_template: { en: "Email templates", sw: "Violezo vya barua pepe" },
@@ -132,6 +139,12 @@ export function changeLabel(kind: ActivityKind, key: string, change: Change): Te
     const part = String(change.path[0]);
     return join([EMAIL_PARTS[part] ?? plain(part), change.path[1] === "sw" ? SW : EN]);
   }
+  if (kind === "school") {
+    if (change.path[0] === "ownAddress") {
+      return { en: "Uses its own web address", sw: "Inatumia anwani yake ya tovuti" };
+    }
+    return pathLabel([...SCHOOL_FIELDS, ...NEW_SCHOOL_FIELDS], change.path);
+  }
   if (kind === "page" && change.path[0] !== "isPublished") {
     const path = change.path[0] === "content" ? change.path.slice(1) : change.path;
     return pathLabel(pageFormFields("school"), path);
@@ -194,7 +207,9 @@ function linkNames(value: string): Text {
     value.replace(/\b(?:site|school|page):[a-z0-9-]+/g, (code) =>
       code.startsWith("page:")
         ? { en: "an extra page", sw: "ukurasa wa ziada" }[lang]
-        : (TARGET_NAMES.get(code)?.[lang] ?? code),
+        : code.startsWith("school:")
+          ? { en: `the school “${code.slice(7)}”`, sw: `shule “${code.slice(7)}”` }[lang]
+          : (TARGET_NAMES.get(code)?.[lang] ?? code),
     );
   return { en: name("en"), sw: name("sw") };
 }

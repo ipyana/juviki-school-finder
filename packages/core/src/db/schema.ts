@@ -30,6 +30,7 @@ import {
 } from "../activity";
 import type { EmailContent } from "../email-templates";
 import { ROLES } from "../roles";
+import type { SchoolDetails } from "../schools";
 import type { JsonValue, Text } from "../site-content/fields";
 import type { PageContent } from "../site-content/pages";
 
@@ -40,16 +41,52 @@ const updatedAt = () =>
     .defaultNow()
     .$onUpdate(() => new Date());
 
-/** Which school a row belongs to. Becomes a link to a `schools` table in phase 2. */
-const schoolColumn = () => text("school").notNull();
+/**
+ * Which site a row belongs to: a school, or "group" for the main JUVIKI Schools site. The database
+ * refuses a site that isn't in `sites`.
+ */
+const schoolColumn = () =>
+  text("school")
+    .notNull()
+    .references(() => sites.slug);
+/** For what only a school can have, not the main site. */
 const schoolCheck = (name: string, column: Parameters<typeof sql>[1]) =>
-  check(name, sql`${column} in ('riverside', 'juviki')`);
-/** Website content can also belong to the main JUVIKI Schools site ("group"). */
-const siteScopeCheck = (name: string, column: Parameters<typeof sql>[1]) =>
-  check(name, sql`${column} in ('riverside', 'juviki', 'group')`);
+  check(name, sql`${column} <> 'group'`);
 
 /** 'a', 'b' for a check constraint; only for fixed lists in code. */
 const quoted = (values: readonly string[]) => values.map((v) => `'${v}'`).join(", ");
+
+/* ---------- Sites ---------- */
+
+/**
+ * The main JUVIKI Schools site ("group") and every school. Super admins add schools in the portal;
+ * the first two came with the system. Visitors see a school once it is published.
+ */
+export const sites = pgTable(
+  "sites",
+  {
+    /** In web addresses and in every other table's `school`, so it never changes. */
+    slug: text("slug").primaryKey(),
+    /** Null for the main site, and for a first school nobody has changed (BUILT_IN_SCHOOLS). */
+    details: jsonb("details").$type<SchoolDetails>(),
+    isPublished: boolean("is_published").notNull().default(false),
+    /** When visitors could first see it. Until then a school added by mistake can be deleted. */
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    /** <slug>.juvikischools.ac.tz is set up on the server; until then it is a page of the main address. */
+    ownAddress: boolean("own_address").notNull().default(false),
+    /** Schools are listed in the order they were added. */
+    position: integer("position").notNull().generatedAlwaysAsIdentity(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("sites_slug", sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
+    check(
+      "sites_details",
+      sql`${t.details} is not null or ${t.slug} in ('group', 'riverside', 'juviki')`,
+    ),
+  ],
+);
 
 /* ---------- Logins (Better Auth's own tables) ---------- */
 
@@ -164,7 +201,7 @@ export const memberships = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    school: text("school"),
+    school: text("school").references(() => sites.slug),
     role: roleEnum("role").notNull(),
     createdAt: createdAt(),
   },
@@ -174,7 +211,7 @@ export const memberships = pgTable(
       "memberships_school_matches_role",
       sql`(${t.role} = 'super_admin') = (${t.school} is null)`,
     ),
-    check("memberships_school", sql`${t.school} is null or ${t.school} in ('riverside', 'juviki')`),
+    check("memberships_school", sql`${t.school} <> 'group'`),
   ],
 );
 
@@ -188,7 +225,7 @@ export const invitations = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull(),
     name: text("name").notNull().default(""),
-    school: text("school"),
+    school: text("school").references(() => sites.slug),
     role: roleEnum("role").notNull(),
     tokenHash: text("token_hash").notNull().unique(),
     invitedBy: text("invited_by").references(() => users.id, { onDelete: "set null" }),
@@ -202,7 +239,7 @@ export const invitations = pgTable(
       "invitations_school_matches_role",
       sql`(${t.role} = 'super_admin') = (${t.school} is null)`,
     ),
-    check("invitations_school", sql`${t.school} is null or ${t.school} in ('riverside', 'juviki')`),
+    check("invitations_school", sql`${t.school} <> 'group'`),
   ],
 );
 
@@ -333,7 +370,7 @@ export const siteSections = pgTable(
     content: jsonb("content").$type<JsonValue>(),
     updatedAt: updatedAt(),
   },
-  (t) => [siteScopeCheck("site_sections_school", t.school), unique().on(t.school, t.key)],
+  (t) => [unique().on(t.school, t.key)],
 );
 
 /**
@@ -342,23 +379,19 @@ export const siteSections = pgTable(
  * them point at `storagePath`. Visitors can load only the photos published content uses
  * (`livePhotoUses` in content.server.ts).
  */
-export const siteAssets = pgTable(
-  "site_assets",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    /** A school slug, or "group" for the main site. */
-    school: text("school").notNull(),
-    storagePath: text("storage_path").notNull().unique(),
-    contentType: text("content_type").notNull(),
-    /** What staff call it, to find it again; starts as the file's name. */
-    name: text("name").notNull().default(""),
-    /** Taken out of the library, but kept because an earlier version of something shows it. */
-    removedAt: timestamp("removed_at", { withTimezone: true }),
-    uploadedBy: text("uploaded_by").references(() => users.id, { onDelete: "set null" }),
-    createdAt: createdAt(),
-  },
-  (t) => [siteScopeCheck("site_assets_school", t.school)],
-);
+export const siteAssets = pgTable("site_assets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** A school slug, or "group" for the main site. */
+  school: schoolColumn(),
+  storagePath: text("storage_path").notNull().unique(),
+  contentType: text("content_type").notNull(),
+  /** What staff call it, to find it again; starts as the file's name. */
+  name: text("name").notNull().default(""),
+  /** Taken out of the library, but kept because an earlier version of something shows it. */
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+  uploadedBy: text("uploaded_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
 
 export const newsPosts = pgTable(
   "news_posts",
@@ -459,7 +492,6 @@ export const sitePages = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    siteScopeCheck("site_pages_school", t.school),
     check("site_pages_slug", sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
     unique().on(t.school, t.slug),
   ],
@@ -494,7 +526,6 @@ export const contentDrafts = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    siteScopeCheck("content_drafts_school", t.school),
     check("content_drafts_kind", sql`${t.kind} in (${sql.raw(quoted(DRAFT_KINDS))})`),
     unique().on(t.school, t.kind, t.key),
   ],
@@ -517,10 +548,7 @@ export const sectionVersions = pgTable(
     publishedByName: text("published_by_name"),
     publishedAt: timestamp("published_at", { withTimezone: true }),
   },
-  (t) => [
-    siteScopeCheck("section_versions_school", t.school),
-    index("section_versions_section_idx").on(t.school, t.key, t.id),
-  ],
+  (t) => [index("section_versions_section_idx").on(t.school, t.key, t.id)],
 );
 
 /**
@@ -531,7 +559,10 @@ export const activityLog = pgTable(
   "activity_log",
   {
     id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-    /** A school slug, "group" for the main site, or null for super admin roles. */
+    /**
+     * A school slug, "group" for the main site, or null for super admin roles. Not checked against
+     * `sites`, because the log outlives a school that is deleted.
+     */
     school: text("school"),
     action: text("action").$type<ActivityAction>().notNull(),
     kind: text("kind").$type<ActivityKind>().notNull(),
@@ -544,13 +575,7 @@ export const activityLog = pgTable(
     actorEmail: text("actor_email").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [
-    check(
-      "activity_log_school",
-      sql`${t.school} is null or ${t.school} in ('riverside', 'juviki', 'group')`,
-    ),
-    index("activity_log_school_id_idx").on(t.school, t.id),
-  ],
+  (t) => [index("activity_log_school_id_idx").on(t.school, t.id)],
 );
 
 export type { Role } from "../roles";

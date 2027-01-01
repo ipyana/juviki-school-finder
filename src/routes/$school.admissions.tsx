@@ -9,7 +9,7 @@ import { SectionHeading } from "@/components/site/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { useLang, type Text } from "@/lib/i18n";
 import { publicSchoolContentQuery } from "@/lib/public-content";
-import { getSchool, schoolHead, useSchool } from "@/lib/schools";
+import { schoolHead, useSchool } from "@/lib/schools";
 import { schoolPageLoader } from "@/lib/site-content";
 
 export const Route = createFileRoute("/$school/admissions")({

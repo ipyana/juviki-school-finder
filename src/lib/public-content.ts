@@ -1,14 +1,27 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { EMPTY_CONTENT, type GroupContent } from "@juviki/core/cms-types";
+import { BUILT_IN_SCHOOLS, type SchoolInfo, type SchoolSlug } from "@juviki/core/schools";
 import { PREVIEW_SLUG } from "@juviki/core/site-content/pages";
 import {
   getPublicGroupContent,
   getPublicPage,
   getPublicSchoolContent,
+  getPublicSchools,
 } from "@/lib/public-content.functions";
-import type { SchoolSlug } from "@/lib/schools";
 import type { SiteId } from "@/lib/site-host";
+
+/** The schools visitors can see. A hidden school isn't here, so its pages answer "not found". */
+export const schoolsQuery = queryOptions({
+  queryKey: ["public-schools"],
+  // If the database can't be reached, the first two schools' pages still render.
+  queryFn: () =>
+    getPublicSchools().catch((error: unknown): SchoolInfo[] => {
+      console.error("Could not load the schools", error);
+      return [...BUILT_IN_SCHOOLS];
+    }),
+  staleTime: 5 * 60 * 1000,
+});
 
 export const publicSchoolContentQuery = (school: SchoolSlug) =>
   queryOptions({

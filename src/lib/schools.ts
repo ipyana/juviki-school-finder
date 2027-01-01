@@ -1,11 +1,12 @@
+import { findSchool, type SchoolInfo, type SchoolSlug } from "@juviki/core/schools";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { notFound, useParams } from "@tanstack/react-router";
+import { useMemo } from "react";
 
-import makambakoImg from "@/assets/school-makambako.jpg";
-import riversideImg from "@/assets/school-riverside.jpg";
+import { resolveImages } from "@/content/images";
 
 import type { Text } from "./i18n";
-
-import { SCHOOL_INFO, SCHOOL_SLUGS, type SchoolInfo, type SchoolSlug } from "@juviki/core/schools";
+import { schoolsQuery } from "./public-content";
 
 export type { SchoolSlug };
 
@@ -14,21 +15,21 @@ export interface School extends SchoolInfo {
   image: string;
 }
 
-const IMAGES: Record<SchoolSlug, string> = { riverside: riversideImg, juviki: makambakoImg };
+export const toSchool = (info: SchoolInfo): School => ({
+  ...info,
+  image: resolveImages(info.imageRef),
+});
 
-export const SCHOOLS: School[] = SCHOOL_SLUGS.map((slug) => ({
-  ...SCHOOL_INFO[slug],
-  image: IMAGES[slug],
-}));
-
-export function getSchool(slug: string | undefined): School | undefined {
-  return SCHOOLS.find((s) => s.slug === slug);
+/** The schools visitors can see, in order. The root route loads them before any page shows. */
+export function useSchools(): School[] {
+  const { data } = useSuspenseQuery(schoolsQuery);
+  return useMemo(() => data.map(toSchool), [data]);
 }
 
 /** The school whose site the visitor is on; only for components under /$school. */
 export function useSchool(): School {
   const params = useParams({ strict: false });
-  const school = getSchool(params.school);
+  const school = findSchool(useSchools(), params.school);
   if (!school) throw notFound();
   return school;
 }

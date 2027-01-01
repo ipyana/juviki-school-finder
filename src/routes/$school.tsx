@@ -1,3 +1,4 @@
+import { findSchool } from "@juviki/core/schools";
 import {
   createFileRoute,
   Link,
@@ -11,7 +12,7 @@ import { SchoolHeader } from "@/components/site/SchoolHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { getSchoolSiteContent } from "@/content/school-site";
 import { publicSchoolContentQuery } from "@/lib/public-content";
-import { getSchool } from "@/lib/schools";
+import { toSchool } from "@/lib/schools";
 import { sharePreviewMeta } from "@/lib/share-preview";
 import { useSiteContent } from "@/lib/site-content";
 import { shownLinks } from "@/lib/site-links";
@@ -19,25 +20,28 @@ import { currentHost, MAIN_SITE_URL } from "@/lib/site-host";
 
 // Each school's whole site lives under /$school so it can later be served from its own subdomain.
 export const Route = createFileRoute("/$school")({
-  beforeLoad: () => ({ mainSiteUrl: currentHost().subdomainSchool ? MAIN_SITE_URL : null }),
+  beforeLoad: ({ context }) => ({
+    mainSiteUrl: currentHost(context.schools).subdomainSchool ? MAIN_SITE_URL : null,
+  }),
   loader: async ({ context, params }) => {
-    const school = getSchool(params.school);
+    const school = findSchool(context.schools, params.school);
     if (!school) throw notFound();
     // Section switches and saved wording are needed by the header, footer and every page.
     const cms = await context.queryClient.ensureQueryData(publicSchoolContentQuery(school.slug));
-    return { logo: getSchoolSiteContent(school, cms.sections).branding.logo };
+    return {
+      schools: [school],
+      logo: getSchoolSiteContent(toSchool(school), cms.sections).branding.logo,
+    };
   },
   // The logo card and address shown when any of the school's pages is shared; each page adds its
   // own title and description.
   head: ({ params, matches, loaderData }) => {
-    const school = getSchool(params.school);
-    if (!school || !loaderData) return {};
+    if (!loaderData) return {};
     return {
       meta: sharePreviewMeta({
-        site: school.slug,
-        siteName: school.name,
-        path: matches.at(-1)?.pathname ?? `/${school.slug}`,
-        logo: loaderData.logo,
+        site: params.school,
+        path: matches.at(-1)?.pathname ?? `/${params.school}`,
+        ...loaderData,
       }),
     };
   },
@@ -51,7 +55,7 @@ function SchoolLayout() {
   const { mainSiteUrl } = Route.useRouteContext();
   return (
     <div
-      data-school={school.slug}
+      data-color={school.color}
       className="flex min-h-screen flex-col bg-background text-foreground"
     >
       <SchoolHeader school={school} mainSiteUrl={mainSiteUrl} site={site} pages={cms.pages} />

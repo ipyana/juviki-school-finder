@@ -1,5 +1,6 @@
+import { BUILT_IN_SCHOOLS } from "@juviki/core/schools";
 import type { JsonValue } from "@juviki/core/site-content/fields";
-import { extraPageLink, LINK_TARGETS } from "@juviki/core/site-content/links";
+import { extraPageLink, LINK_TARGETS, schoolLink } from "@juviki/core/site-content/links";
 import { parsePageForm, slugify } from "@juviki/core/site-content/pages";
 import { parseSectionContent, sectionDef } from "@juviki/core/site-sections";
 import { describe, expect, it, vi } from "vitest";
@@ -45,6 +46,16 @@ describe("links staff choose", () => {
       shownMenu(menu, { site: "riverside", pages: known }).map((m) => m.label.en);
     expect(labels(pages)).toEqual(["Home", "More"]);
     expect(labels([])).toEqual(["Home"]);
+  });
+
+  it("drops links to schools that are hidden or deleted", () => {
+    const link = schoolLink("riverside");
+    const known = { site: "group", pages, schools: BUILT_IN_SCHOOLS };
+    expect(resolveLink(link, known)).toMatchObject({
+      route: { to: "/$school", params: { school: "riverside" } },
+    });
+    expect(resolveLink(schoolLink("mafinga"), known)).toBeNull();
+    expect(resolveLink(link, { ...known, schools: [] })).toBeNull();
   });
 
   it("refuses unsafe links in menus and never shows them", () => {

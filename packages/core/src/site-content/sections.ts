@@ -5,7 +5,9 @@
  *
  * Keys are stored in the database: never rename one.
  */
-import { SCHOOL_NAMES, SCHOOL_SLUGS } from "../schools";
+import { z } from "zod";
+
+import type { SchoolInfo } from "../schools";
 import { fillMissing, objectSchema, type Field, type JsonValue, type Text } from "./fields";
 import type { SiteScope } from "./links";
 
@@ -703,8 +705,8 @@ export const SITE_SECTIONS: SectionDef[] = [
     "contact",
     t("Contact details", "Mawasiliano"),
     t(
-      "Email, address, opening hours and social links, shown on the Contact page, header and footer.",
-      "Barua pepe, anwani, saa na mitandao ya kijamii.",
+      "Phone, email, address, opening hours and social links, shown on the Contact page, header and footer.",
+      "Simu, barua pepe, anwani, saa na mitandao ya kijamii.",
     ),
     [
       {
@@ -717,6 +719,17 @@ export const SITE_SECTIONS: SectionDef[] = [
             label: t("School email", "Barua pepe ya shule"),
             kind: "plain",
             format: "email",
+          },
+          {
+            key: "phone",
+            label: t("School phone", "Simu ya shule"),
+            help: t(
+              "With the country code, e.g. +255765408208. It changes everywhere on the website, the main JUVIKI page too. The WhatsApp link below is separate.",
+              "Pamoja na +255, mfano +255765408208. Hubadilika kila mahali kwenye tovuti, pamoja na ukurasa mkuu wa JUVIKI. Kiungo cha WhatsApp hapa chini hubadilishwa peke yake.",
+            ),
+            kind: "plain",
+            format: "phone",
+            required: true,
           },
           { key: "address", label: t("Address", "Anwani"), kind: "text", max: 300 },
           { key: "hours", label: t("Opening hours", "Saa za kazi"), kind: "text" },
@@ -932,15 +945,7 @@ export const SITE_SECTIONS: SectionDef[] = [
         item: [
           { key: "quote", label: t("Quote", "Nukuu"), kind: "longtext", max: 600 },
           { key: "name", label: t("Who said it", "Aliyesema"), kind: "text" },
-          {
-            key: "school",
-            label: t("School", "Shule"),
-            kind: "choice",
-            options: SCHOOL_SLUGS.map((slug) => ({
-              value: slug,
-              label: t(SCHOOL_NAMES[slug], SCHOOL_NAMES[slug]),
-            })),
-          },
+          { key: "school", label: t("School", "Shule"), kind: "school" },
         ],
       },
     ],
@@ -1078,6 +1083,21 @@ export function currentSectionContent(def: SectionDef, defaults: object, section
   );
   if (saved) return saved;
   return fillMissing(def.fields, defaults as { [key: string]: JsonValue });
+}
+
+/** An unfinished draft for the portal's form, with what was added to the section since filled in. */
+export const draftSectionContent = (def: SectionDef, defaults: object, draft: JsonValue) =>
+  fillMissing(def.fields, withDefaults(def.fields, draft, defaults as JsonValue));
+
+/** The school with the phone number its saved Contact section gives, if it has one. */
+export function withContactPhone<T extends SchoolInfo>(
+  school: T,
+  contactSection: JsonValue | null | undefined,
+): T {
+  const saved = z
+    .object({ contact: z.object({ phone: z.string().trim().min(1) }) })
+    .safeParse(contactSection);
+  return saved.success ? { ...school, phone: saved.data.contact.phone } : school;
 }
 
 /*

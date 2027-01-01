@@ -199,7 +199,7 @@ function About() {
         </section>
       ) : null}
 
-      {on("about.stats") ? (
+      {on("about.stats") && site.stats.length > 0 ? (
         <section className="bg-primary text-primary-foreground">
           <div className="mx-auto grid max-w-7xl grid-cols-2 gap-y-10 px-5 py-14 lg:grid-cols-4">
             {site.stats.map((s) => (

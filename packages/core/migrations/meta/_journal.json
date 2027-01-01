@@ -85,6 +85,13 @@
       "when": 1798844813043,
       "tag": "0011_photo_library",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798846277280,
+      "tag": "0012_schools_added_in_portal",
+      "breakpoints": true
     }
   ]
 }

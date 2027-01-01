@@ -129,7 +129,7 @@ export function SchoolHeader({
           <MenuBar
             items={menu}
             label={tr({ en: "School pages", sw: "Kurasa za shule" })}
-            school={school.slug}
+            color={school.color}
           />
 
           <div className="flex shrink-0 items-center gap-2">
@@ -154,7 +154,7 @@ export function SchoolHeader({
               </SheetTrigger>
               <SheetContent
                 side="right"
-                data-school={school.slug}
+                data-color={school.color}
                 className="w-[86vw] max-w-sm bg-background p-0 text-foreground"
               >
                 <SheetHeader className="border-b border-border p-5 text-left">

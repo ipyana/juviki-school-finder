@@ -1,3 +1,4 @@
+import type { SchoolColor } from "@juviki/core/schools";
 import useEmblaCarousel from "embla-carousel-react";
 import { ChevronLeft, ChevronRight, Quote } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -13,8 +14,8 @@ export interface SlideQuote {
   name: Text;
   /** Small line under the name, e.g. "Parent, Standard III" or "Riverside · Mbeya". */
   detail?: Text | undefined;
-  /** Colours the detail line in that school's colours. */
-  school?: string;
+  /** Colours the detail line in that school's colour. */
+  color?: SchoolColor | undefined;
 }
 
 /** Parents' quotes that rotate on their own, pause on hover or focus, and stay still for reduced motion. */
@@ -85,7 +86,7 @@ export function TestimonialSlider({ items }: { items: SlideQuote[] }) {
                   <span className="block font-bold">{tr(t.name)}</span>
                   {t.detail ? (
                     <span
-                      data-school={t.school}
+                      data-color={t.color}
                       className="mt-1 block text-sm font-bold uppercase tracking-widest text-primary"
                     >
                       {tr(t.detail)}

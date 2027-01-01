@@ -6,10 +6,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { ROLES } from "@juviki/core/roles";
-import { SCHOOL_SLUGS } from "@juviki/core/schools";
+
+import { schoolSlugSchema } from "./site-slugs";
 
 const roleInput = z
-  .object({ role: z.enum(ROLES), school: z.enum(SCHOOL_SLUGS).nullable() })
+  .object({ role: z.enum(ROLES), school: schoolSlugSchema.nullable() })
   .refine((v) => (v.role === "super_admin") === (v.school === null), "School doesn't match role");
 
 async function load() {

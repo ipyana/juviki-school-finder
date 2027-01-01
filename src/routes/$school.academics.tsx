@@ -10,6 +10,7 @@ import type { IconKey } from "@/content/school-site";
 import { useLang, type Text } from "@/lib/i18n";
 import { schoolHead } from "@/lib/schools";
 import { schoolPageLoader, useSiteContent } from "@/lib/site-content";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/$school/academics")({
   loader: schoolPageLoader("academics"),
@@ -20,6 +21,9 @@ export const Route = createFileRoute("/$school/academics")({
 function Academics() {
   const { tr } = useLang();
   const { site, on } = useSiteContent();
+  // A new school has neither until its staff fill them in.
+  const hasDay = site.routine.day.length > 0;
+  const hasBeyond = site.beyond.items.length > 0;
   const images = site.programmes.map((p) => p.image);
   return (
     <>
@@ -65,10 +69,15 @@ function Academics() {
         </section>
       ) : null}
 
-      {on("academics.routine") ? (
+      {on("academics.routine") && (hasDay || hasBeyond) ? (
         <section className="bg-secondary">
-          <div className="mx-auto grid max-w-7xl gap-14 px-5 py-20 lg:grid-cols-2 lg:py-28">
-            <div>
+          <div
+            className={cn(
+              "mx-auto grid max-w-7xl gap-14 px-5 py-20 lg:py-28",
+              hasDay && hasBeyond && "lg:grid-cols-2",
+            )}
+          >
+            <div className={hasDay ? "" : "hidden"}>
               <SectionHeading
                 align="left"
                 eyebrow={tr(site.routine.eyebrow)}
@@ -89,7 +98,7 @@ function Academics() {
                 ))}
               </ol>
             </div>
-            <div>
+            <div className={hasBeyond ? "" : "hidden"}>
               <SectionHeading
                 align="left"
                 eyebrow={tr(site.beyond.eyebrow)}

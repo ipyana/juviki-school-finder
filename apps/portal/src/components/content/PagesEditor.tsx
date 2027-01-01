@@ -13,7 +13,7 @@ import {
   type ExtraPage,
 } from "@juviki/core/site-content/pages";
 import { getSchoolDefaults } from "@juviki/core/site-content/school-defaults";
-import { SCHOOL_INFO } from "@juviki/core/schools";
+import type { SchoolInfo } from "@juviki/core/schools";
 import { currentSectionContent, sectionDef, type SiteSections } from "@juviki/core/site-sections";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ExternalLink, FilePlus2, Plus, Trash2 } from "lucide-react";
@@ -41,6 +41,7 @@ import { useLang } from "@/lib/i18n";
 import { deleteSitePage, saveSitePage, type DraftInfo } from "@/lib/portal.functions";
 import { extraPageUrl, pagePreview, type Preview } from "@/lib/preview";
 import { cmsContentQuery, sitePagesQuery } from "@/lib/queries";
+import { useSchoolScope } from "@/lib/school-scope";
 import { discard, savedMessage, useCmsAction } from "@/lib/use-cms";
 import { NEW_ITEM_ID, PREVIEW_FAILED } from "@/lib/use-preview";
 
@@ -63,8 +64,8 @@ interface PageForm {
 const titleOf = (values: Obj) => (values["title"] ?? { en: "", sw: "" }) as Text;
 
 /** Which of the site's menus link to a page. */
-function menusWith(scope: SiteScopeValue, sections: SiteSections) {
-  const defaults = scope === "group" ? GROUP_DEFAULTS : getSchoolDefaults(SCHOOL_INFO[scope]);
+function menusWith(scope: SiteScopeValue, school: SchoolInfo, sections: SiteSections) {
+  const defaults = scope === "group" ? GROUP_DEFAULTS : getSchoolDefaults(school);
   const prefix = scope === "group" ? "group" : "site";
   const contentOf = (key: string) =>
     JSON.stringify(currentSectionContent(sectionDef(`${prefix}.${key}`)!, defaults, sections));
@@ -80,11 +81,12 @@ function menusWith(scope: SiteScopeValue, sections: SiteSections) {
 export function PagesEditor({ scope, description }: { scope: SiteScopeValue; description: Text }) {
   const { tr } = useLang();
   const queryClient = useQueryClient();
+  const { details } = useSchoolScope();
   const run = useCmsAction(scope);
   const { data: pages } = useSuspenseQuery(sitePagesQuery(scope));
   const { data: sections } = useSuspenseQuery(siteSectionsQuery(scope));
   const rows = withDrafts(pages, useDrafts(scope, "page"));
-  const inMenus = menusWith(scope, sections);
+  const inMenus = menusWith(scope, details, sections);
   const [form, setForm] = useState<PageForm | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [saving, setSaving] = useState(false);
@@ -216,8 +218,8 @@ export function PagesEditor({ scope, description }: { scope: SiteScopeValue; des
     try {
       const all =
         scope === "group"
-          ? { site: scope, content: { sections, pages } }
-          : { site: scope, content: await queryClient.fetchQuery(cmsContentQuery(scope)) };
+          ? { school: null, content: { sections, pages } }
+          : { school: details, content: await queryClient.fetchQuery(cmsContentQuery(scope)) };
       setPreview(await pagePreview(all, page, note));
     } catch (error) {
       console.error(error);
@@ -289,13 +291,16 @@ export function PagesEditor({ scope, description }: { scope: SiteScopeValue; des
                       </button>
                       {live && item.is_published ? (
                         <a
-                          href={extraPageUrl(scope, item.slug)}
+                          href={extraPageUrl(scope === "group" ? null : details, item.slug)}
                           target="_blank"
                           rel="noreferrer"
                           onClick={(e) => e.stopPropagation()}
                           className="flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-primary hover:underline"
                         >
-                          {extraPageUrl(scope, item.slug).replace(/^https?:\/\//, "")}
+                          {extraPageUrl(scope === "group" ? null : details, item.slug).replace(
+                            /^https?:\/\//,
+                            "",
+                          )}
                           <ExternalLink className="size-3" aria-hidden="true" />
                         </a>
                       ) : null}

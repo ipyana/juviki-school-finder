@@ -1,5 +1,4 @@
 import { ACTIVITY_KINDS, type ActivityKind } from "@juviki/core/activity";
-import { SCHOOL_SLUGS } from "@juviki/core/schools";
 import { infiniteQueryOptions, useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { History } from "lucide-react";
@@ -19,12 +18,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ACTION_NAMES, KIND_NAMES, changeLabel, changeValue } from "@/lib/activity-labels";
-import { formatDateTime, schoolName } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { useLang, type Text } from "@/lib/i18n";
+import { useSchoolName } from "@/lib/school-scope";
 import { getActivity, type ActivityEntry } from "@/lib/portal.functions";
 
-const PLACES = [...SCHOOL_SLUGS, "group", "all-schools"] as const;
-type Place = (typeof PLACES)[number];
+/** A school's slug, "group" for the main site, or "all-schools" for super admin roles. */
+type Place = string;
 
 const activityQuery = (place: Place | null, kind: ActivityKind | null) =>
   infiniteQueryOptions({
@@ -43,11 +43,14 @@ export const Route = createFileRoute("/_app/settings/activity")({
   component: ActivityPage,
 });
 
-const placeName = (place: string | null): Text => {
-  if (place === "group") return { en: "Main site", sw: "Tovuti kuu" };
-  if (place === null || place === "all-schools") return { en: "All schools", sw: "Shule zote" };
-  return { en: schoolName(place), sw: schoolName(place) };
-};
+function usePlaceName() {
+  const schoolName = useSchoolName();
+  return (place: string | null): Text => {
+    if (place === "group") return { en: "Main site", sw: "Tovuti kuu" };
+    if (place === null || place === "all-schools") return { en: "All schools", sw: "Shule zote" };
+    return { en: schoolName(place), sw: schoolName(place) };
+  };
+}
 
 const selectClass = "h-9 rounded-md border border-input bg-background px-3 text-sm";
 
@@ -60,9 +63,11 @@ function ActivityPage() {
   const { data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useInfiniteQuery(activityQuery(place, kind));
   const entries = data?.pages.flatMap((p) => p.entries) ?? [];
-  const places = session.isSuperAdmin
-    ? PLACES
-    : PLACES.filter((p) => (session.userAdminSchools as string[]).includes(p));
+  const placeName = usePlaceName();
+  const places = [
+    ...session.userAdminSchools,
+    ...(session.isSuperAdmin ? ["group", "all-schools"] : []),
+  ];
 
   return (
     <div>

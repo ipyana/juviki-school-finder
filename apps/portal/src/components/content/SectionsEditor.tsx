@@ -1,15 +1,15 @@
-import { fillMissing, type JsonValue } from "@juviki/core/site-content/fields";
+import type { JsonValue } from "@juviki/core/site-content/fields";
 import { GROUP_DEFAULTS } from "@juviki/core/site-content/group-defaults";
 import { getSchoolDefaults } from "@juviki/core/site-content/school-defaults";
 import {
   PAGE_NAMES,
   SITE_PAGES,
   currentSectionContent,
+  draftSectionContent,
   isSectionOn,
   sectionsFor,
   type SectionDef,
 } from "@juviki/core/site-sections";
-import { SCHOOL_INFO } from "@juviki/core/schools";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -31,6 +31,7 @@ import {
 } from "@/lib/portal.functions";
 import { groupPreview, sectionPreview, type Preview } from "@/lib/preview";
 import { cmsContentQuery, sitePagesQuery } from "@/lib/queries";
+import { useSchoolScope } from "@/lib/school-scope";
 import { PREVIEW_FAILED } from "@/lib/use-preview";
 
 import { FieldsEditor, type SiteScopeValue } from "./FieldEditor";
@@ -59,8 +60,9 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
+  const { details } = useSchoolScope();
   const kind = scope === "group" ? "group" : "school";
-  const defaults = scope === "group" ? GROUP_DEFAULTS : getSchoolDefaults(SCHOOL_INFO[scope]);
+  const defaults = scope === "group" ? GROUP_DEFAULTS : getSchoolDefaults(details);
   const defs = sectionsFor(kind);
   const pages = SITE_PAGES.filter((p) => defs.some((d) => d.page === p));
 
@@ -173,7 +175,7 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
         return;
       }
       const all = await queryClient.fetchQuery(cmsContentQuery(scope));
-      setPreview(await sectionPreview(scope, all, page, { kind: "section", key, content }, note));
+      setPreview(await sectionPreview(details, all, page, { kind: "section", key, content }, note));
     } catch (error) {
       console.error(error);
       toast.error(tr(PREVIEW_FAILED));
@@ -268,7 +270,7 @@ export function SectionsEditor({ scope }: { scope: SiteScopeValue }) {
                               def,
                               // A draft may be unfinished, so it isn't checked here.
                               form: draft
-                                ? fillMissing(def.fields, draft.data)
+                                ? draftSectionContent(def, defaults, draft.data)
                                 : currentSectionContent(def, defaults, sections),
                               draft,
                             })

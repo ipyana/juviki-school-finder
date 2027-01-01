@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SchoolRouteImport } from './routes/$school'
+import { Route as SiteCheckRouteImport } from './routes/site-check'
 import { Route as SchoolIndexRouteImport } from './routes/$school.index'
 import { Route as SchoolPageRouteImport } from './routes/$school.$page'
 import { Route as SchoolAboutRouteImport } from './routes/$school.about'
@@ -30,6 +31,11 @@ const IndexRoute = IndexRouteImport.update({
 const SchoolRoute = SchoolRouteImport.update({
   id: '/$school',
   path: '/$school',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SiteCheckRoute = SiteCheckRouteImport.update({
+  id: '/site-check',
+  path: '/site-check',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SchoolIndexRoute = SchoolIndexRouteImport.update({
@@ -86,6 +92,7 @@ const ShareFileRoute = ShareFileRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$school': typeof SchoolRouteWithChildren
+  '/site-check': typeof SiteCheckRoute
   '/$school/$page': typeof SchoolPageRoute
   '/$school/about': typeof SchoolAboutRoute
   '/$school/academics': typeof SchoolAcademicsRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/site-check': typeof SiteCheckRoute
   '/$school/$page': typeof SchoolPageRoute
   '/$school/about': typeof SchoolAboutRoute
   '/$school/academics': typeof SchoolAcademicsRoute
@@ -114,6 +122,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$school': typeof SchoolRouteWithChildren
+  '/site-check': typeof SiteCheckRoute
   '/$school/$page': typeof SchoolPageRoute
   '/$school/about': typeof SchoolAboutRoute
   '/$school/academics': typeof SchoolAcademicsRoute
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$school'
+    | '/site-check'
     | '/$school/$page'
     | '/$school/about'
     | '/$school/academics'
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/site-check'
     | '/$school/$page'
     | '/$school/about'
     | '/$school/academics'
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$school'
+    | '/site-check'
     | '/$school/$page'
     | '/$school/about'
     | '/$school/academics'
@@ -172,6 +184,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SchoolRoute: typeof SchoolRouteWithChildren
+  SiteCheckRoute: typeof SiteCheckRoute
   MediaSplatRoute: typeof MediaSplatRoute
   PagesPageRoute: typeof PagesPageRoute
   ShareFileRoute: typeof ShareFileRoute
@@ -191,6 +204,13 @@ declare module '@tanstack/react-router' {
       path: '/$school'
       fullPath: '/$school'
       preLoaderRoute: typeof SchoolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/site-check': {
+      id: '/site-check'
+      path: '/site-check'
+      fullPath: '/site-check'
+      preLoaderRoute: typeof SiteCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$school/': {
@@ -292,6 +312,7 @@ const SchoolRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SchoolRoute: SchoolRouteWithChildren,
+  SiteCheckRoute: SiteCheckRoute,
   MediaSplatRoute: MediaSplatRoute,
   PagesPageRoute: PagesPageRoute,
   ShareFileRoute: ShareFileRoute,

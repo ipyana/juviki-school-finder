@@ -7,7 +7,7 @@ import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { schoolPageLoader, useSiteContent } from "@/lib/site-content";
 import { useLang } from "@/lib/i18n";
-import { formatPhone, SCHOOLS, schoolHead, useSchool } from "@/lib/schools";
+import { formatPhone, schoolHead, useSchool, useSchools } from "@/lib/schools";
 
 export const Route = createFileRoute("/$school/contact")({
   loader: schoolPageLoader("contact"),
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/$school/contact")({
 function Contact() {
   const school = useSchool();
   const { tr } = useLang();
-  const other = SCHOOLS.find((s) => s.slug !== school.slug);
+  const others = useSchools().filter((s) => s.slug !== school.slug);
   const { site } = useSiteContent();
   const { contact } = site;
   return (
@@ -100,8 +100,11 @@ function Contact() {
               className="aspect-4/3 w-full object-cover"
             />
           </div>
-          {other ? (
-            <div className="mt-6 rounded-2xl border-l-4 border-sun bg-secondary p-6">
+          {others.map((other) => (
+            <div
+              key={other.slug}
+              className="mt-6 rounded-2xl border-l-4 border-sun bg-secondary p-6"
+            >
               <h2 className="text-lg font-semibold">
                 {tr({ en: `Closer to ${other.town}?`, sw: `Uko karibu na ${other.town}?` })}
               </h2>
@@ -113,7 +116,7 @@ function Contact() {
                 {other.name}
               </Link>
             </div>
-          ) : null}
+          ))}
         </div>
         <div className="[&>form]:border-t-4 [&>form]:border-t-primary">
           <EnquiryForm school={school} />

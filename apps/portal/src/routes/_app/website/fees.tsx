@@ -53,7 +53,7 @@ function FeesPage() {
   const run = useCmsAction(school);
   const items = withDrafts(data.fees, useDrafts(school, "fee"));
   const [form, setForm] = useState<FeeForm | null>(null);
-  const { preview, showPreview, closePreview } = useItemPreview(school, data);
+  const { preview, showPreview, closePreview } = useItemPreview(data);
   const [saving, setSaving] = useState(false);
 
   const blank = (): FeeForm => ({

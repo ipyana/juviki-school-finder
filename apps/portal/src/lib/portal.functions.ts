@@ -12,27 +12,41 @@ import { extraPageId } from "@juviki/core/site-content/links";
 import type { ExtraPage } from "@juviki/core/site-content/pages";
 import type { SiteSections } from "@juviki/core/site-sections";
 import { PHOTO_MAX_BYTES, sniffImageType } from "@juviki/core/cms-validation";
-import { SCHOOL_SLUGS } from "@juviki/core/schools";
+import type { ManagedSchool } from "@juviki/core/schools";
 
-const ALL_SCHOOLS = [...SCHOOL_SLUGS];
-const schoolSlugSchema = z.enum(SCHOOL_SLUGS);
+import { schoolSlugSchema, siteScopeSchema } from "./site-slugs";
 
 async function server() {
-  const [session, permissions, db, drizzle] = await Promise.all([
+  const [session, permissions, db, drizzle, { loadManagedSchools }] = await Promise.all([
     import("@/server/session.server"),
     import("@juviki/core/permissions"),
     import("@juviki/core/db.server"),
     import("drizzle-orm"),
+    import("@juviki/core/sites.server"),
   ]);
-  return { ...session, ...permissions, db: db.getDb(), schema: db.schema, ...drizzle };
+  return {
+    ...session,
+    ...permissions,
+    db: db.getDb(),
+    schema: db.schema,
+    ...drizzle,
+    loadManagedSchools,
+    allSchools: async () => (await loadManagedSchools()).map((school) => school.slug),
+  };
 }
 
 /** Who is signed in and what they may do; null when nobody is. */
 export const getStaffSession = createServerFn({ method: "GET" }).handler(async () => {
-  const { getCurrentUser, contentSchools, admissionsSchools, userAdminSchools, isSuperAdmin } =
-    await server();
-  const user = await getCurrentUser();
+  const s = await server();
+  const user = await s.getCurrentUser();
   if (!user) return null;
+  const everySchool = await s.loadManagedSchools();
+  const slugs = everySchool.map((school) => school.slug);
+  const superAdmin = s.isSuperAdmin(user.memberships);
+  // The details of a school, a hidden one above all, are only for the people who work on it.
+  const schools: ManagedSchool[] = everySchool.filter(
+    ({ slug }) => superAdmin || user.memberships.some((m) => m.school === slug),
+  );
   const { backupCodesLeft } = await import("@/server/two-step.server");
   return {
     userId: user.id,
@@ -42,10 +56,11 @@ export const getStaffSession = createServerFn({ method: "GET" }).handler(async (
     },
     email: user.email,
     name: user.name,
-    contentSchools: contentSchools(user.memberships, ALL_SCHOOLS),
-    admissionsSchools: admissionsSchools(user.memberships, ALL_SCHOOLS),
-    userAdminSchools: userAdminSchools(user.memberships, ALL_SCHOOLS),
-    isSuperAdmin: isSuperAdmin(user.memberships),
+    schools,
+    contentSchools: s.contentSchools(user.memberships, slugs),
+    admissionsSchools: s.admissionsSchools(user.memberships, slugs),
+    userAdminSchools: s.userAdminSchools(user.memberships, slugs),
+    isSuperAdmin: superAdmin,
     memberships: user.memberships.map((m) => ({ role: m.role, school: m.school })),
   };
 });
@@ -82,7 +97,7 @@ async function saving(run: (drafts: typeof import("@/server/drafts.server")) => 
 export const listApplications = createServerFn({ method: "GET" }).handler(async () => {
   const s = await server();
   const user = await s.requireUser();
-  const schools = s.admissionsSchools(user.memberships, ALL_SCHOOLS);
+  const schools = s.admissionsSchools(user.memberships, await s.allSchools());
   if (schools.length === 0) return [];
   const rows = await s.db
     .select()
@@ -111,7 +126,7 @@ export const listApplications = createServerFn({ method: "GET" }).handler(async 
 export const listEnquiries = createServerFn({ method: "GET" }).handler(async () => {
   const s = await server();
   const user = await s.requireUser();
-  const schools = s.admissionsSchools(user.memberships, ALL_SCHOOLS);
+  const schools = s.admissionsSchools(user.memberships, await s.allSchools());
   if (schools.length === 0) return [];
   const rows = await s.db
     .select()
@@ -333,8 +348,9 @@ export const deletePhoto = createServerFn({ method: "POST" })
 export const getDashboard = createServerFn({ method: "GET" }).handler(async () => {
   const s = await server();
   const user = await s.requireUser();
-  const admissions = s.admissionsSchools(user.memberships, ALL_SCHOOLS);
-  const content = s.contentSchools(user.memberships, ALL_SCHOOLS);
+  const allSchools = await s.allSchools();
+  const admissions = s.admissionsSchools(user.memberships, allSchools);
+  const content = s.contentSchools(user.memberships, allSchools);
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const t = s.schema;
 
@@ -365,9 +381,6 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
 });
 
 /* ---------- Pages and sections ---------- */
-
-/** A school's site, or "group" for the main JUVIKI Schools site (super admins only). */
-const siteScopeSchema = z.enum([...SCHOOL_SLUGS, "group"]);
 
 export const getSiteSections = createServerFn({ method: "GET" })
   .validator(z.object({ scope: siteScopeSchema }))
@@ -685,7 +698,7 @@ export const getActivity = createServerFn({ method: "GET" })
   .validator(
     z.object({
       /** A site, "all-schools" for super admin roles, or null for everything. */
-      place: z.enum([...SCHOOL_SLUGS, "group", "all-schools"]).nullable(),
+      place: siteScopeSchema.nullable(),
       kind: z.enum(ACTIVITY_KINDS).nullable(),
       before: z.number().int().positive().nullable(),
     }),

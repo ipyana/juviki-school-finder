@@ -63,7 +63,7 @@ function NewsPage() {
   const items = withDrafts(data.news, useDrafts(school, "news"));
   const [query, setQuery] = useState("");
   const [form, setForm] = useState<NewsForm | null>(null);
-  const { preview, showPreview, closePreview } = useItemPreview(school, data);
+  const { preview, showPreview, closePreview } = useItemPreview(data);
   const [saving, setSaving] = useState(false);
 
   const rows = items.filter(({ edit: n }) => matches(query, n.title_en, n.title_sw, n.body_en));

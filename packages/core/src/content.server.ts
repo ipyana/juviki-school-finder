@@ -11,6 +11,7 @@ import {
   schoolContent,
   siteAssets,
   sitePages,
+  sites,
   siteSections,
   staffProfiles,
 } from "./db/schema";
@@ -181,8 +182,8 @@ export async function loadSchoolContent(
 /** Something that shows a library photo. */
 export interface PhotoUse {
   storagePath: string;
-  kind: "section" | "page" | "photo" | "staff";
-  /** The section's key, or the item's id. */
+  kind: "section" | "page" | "photo" | "staff" | "school";
+  /** The section's key, the item's id, or the school's slug. */
   key: string;
   school: string;
   /** What the item is called; a section has its name in SITE_SECTIONS. */
@@ -200,7 +201,7 @@ export const mediaUrlsSql = (content: AnyPgColumn) =>
  * every photo without `storagePath`.
  *
  * A switched-off section still counts as public: other pages can show its pictures (Academics shows
- * the home page's programme photos).
+ * the home page's programme photos). Nothing on the site of a hidden school is public.
  */
 export async function livePhotoUses(
   db: Pick<Db, "execute">,
@@ -222,6 +223,7 @@ export async function livePhotoUses(
     path: string | null;
     url: string | null;
   }>(sql`
+    with uses as (
     select 'photo' as kind, ${g.id}::text as key, ${g.school} as school,
       jsonb_build_object('en', ${g.captionEn}, 'sw', ${g.captionSw}) as label,
       ${g.isPublished} as is_public, ${g.storagePath} as path, null as url
@@ -240,6 +242,15 @@ export async function livePhotoUses(
       ${sitePages.content} -> 'title', ${sitePages.isPublished}, null, m[1]
     from ${sitePages} cross join lateral ${mediaUrlsSql(sitePages.content)}
     where ${mentions(sitePages.content)}
+    union all
+    select 'school', ${sites.slug}, ${sites.slug}, jsonb_build_object(
+      'en', ${sites.details} ->> 'name', 'sw', ${sites.details} ->> 'name'), true, null, m[1]
+    from ${sites} cross join lateral ${mediaUrlsSql(sites.details)}
+    where ${mentions(sites.details)}
+    )
+    select uses.kind, uses.key, uses.school, uses.label, uses.path, uses.url,
+      uses.is_public and ${sites.isPublished} as is_public
+    from uses join ${sites} on ${sites.slug} = uses.school
   `);
   return rows.flatMap((r) => {
     const path = r.path ?? mediaPath(r.url ?? "");

@@ -1,3 +1,4 @@
+import type { SchoolColor } from "@juviki/core/schools";
 import { ChevronDown } from "lucide-react";
 
 import {
@@ -20,12 +21,12 @@ const barLink =
 export function MenuBar({
   items,
   label,
-  school,
+  color,
 }: {
   items: ShownMenuItem[];
   label: string;
-  /** Gives the small menus the school's colours; they are drawn outside its page. */
-  school?: string;
+  /** Gives the small menus the school's colour; they are drawn outside its page. */
+  color?: SchoolColor;
 }) {
   const { tr } = useLang();
   return (
@@ -50,7 +51,7 @@ export function MenuBar({
               {tr(item.label)}
               <ChevronDown className="size-3.5" aria-hidden="true" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" data-school={school} className="min-w-48 p-1.5">
+            <DropdownMenuContent align="start" data-color={color} className="min-w-48 p-1.5">
               {[
                 ...(item.target ? [{ label: item.label, target: item.target }] : []),
                 ...item.children,

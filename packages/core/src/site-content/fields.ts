@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 
+import { SCHOOL_SLUG_MAX, SLUG_PATTERN } from "../schools";
 import { isSiteLink, type SiteScope } from "./links";
 
 export type Text = { en: string; sw: string };
@@ -46,6 +47,8 @@ export type Field =
       optional?: boolean;
       max?: number;
       format?: "url" | "email" | "phone" | "slug";
+      /** An email or phone number may be left empty unless this is set. */
+      required?: boolean;
     })
   /** Where a menu entry or button goes; see links.ts. */
   | (Base & { kind: "link"; scope: SiteScope; optional?: boolean })
@@ -55,6 +58,8 @@ export type Field =
   | (Base & { kind: "paragraphs" })
   /** One of a fixed set of values. */
   | (Base & { kind: "choice"; options: { value: string; label: Text }[] })
+  /** One of the schools, by its slug. It may be hidden or gone: whoever shows it must cope. */
+  | (Base & { kind: "school" })
   | (Base & { kind: "icon" })
   /** A picture address: an uploaded file ("/media/...") or a built-in picture ("builtin:..."). */
   | (Base & { kind: "image"; optional?: boolean })
@@ -133,19 +138,23 @@ export function fieldSchema(field: Field): z.ZodType<JsonValue> {
     case "plain": {
       const base = text(field.max ?? 300, field.optional);
       if (field.format === "url") return webUrl;
-      if (field.format === "email") return z.union([z.literal(""), z.email().max(200)]);
+      if (field.format === "email") {
+        const email = z.email().max(200);
+        return field.required ? email : z.union([z.literal(""), email]);
+      }
       if (field.format === "phone")
         return z
           .string()
           .trim()
+          .min(field.required ? 7 : 0)
           .max(30)
           .regex(/^\+?[0-9 ]*$/, "Digits only");
       if (field.format === "slug")
         return z
           .string()
           .trim()
-          .max(60)
-          .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Small letters, numbers and - only");
+          .max(field.max ?? 60)
+          .regex(SLUG_PATTERN, "Small letters, numbers and - only");
       return base;
     }
     case "link":
@@ -171,6 +180,10 @@ export function fieldSchema(field: Field): z.ZodType<JsonValue> {
         .max(12);
     case "choice":
       return z.enum(field.options.map((o) => o.value) as [string, ...string[]]);
+    case "school":
+      // Only the form is checked. If a school that is hidden or gone made the content invalid, the
+      // whole section would fall back to its built-in text.
+      return z.string().max(SCHOOL_SLUG_MAX).regex(SLUG_PATTERN, "Choose a school");
     case "icon":
       return z.enum(ICON_KEYS);
     case "image":
@@ -202,6 +215,7 @@ export function emptyValue(field: Field): JsonValue {
       return { en: "", sw: "" };
     case "plain":
     case "link":
+    case "school":
     case "image":
       return "";
     case "number":

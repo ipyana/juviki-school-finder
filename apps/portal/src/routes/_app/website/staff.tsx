@@ -72,7 +72,7 @@ function StaffPage() {
   const run = useCmsAction(school);
   const items = withDrafts(data.staff, useDrafts(school, "staff"));
   const [form, setForm] = useState<StaffForm | null>(null);
-  const { preview, showPreview, closePreview } = useItemPreview(school, data);
+  const { preview, showPreview, closePreview } = useItemPreview(data);
   const [saving, setSaving] = useState(false);
 
   const blank = (): StaffForm => ({

@@ -22,7 +22,7 @@ import type { JsonValue, Text } from "@juviki/core/site-content/fields";
 import { GROUP_DEFAULTS } from "@juviki/core/site-content/group-defaults";
 import { extraPageLink } from "@juviki/core/site-content/links";
 import { getSchoolDefaults } from "@juviki/core/site-content/school-defaults";
-import { SCHOOL_INFO, isSchoolSlug } from "@juviki/core/schools";
+import { loadManagedSchool } from "@juviki/core/sites.server";
 import { currentSectionContent, type SectionDef } from "@juviki/core/site-sections";
 import { and, desc, eq, ne } from "drizzle-orm";
 
@@ -386,6 +386,8 @@ export async function publishSection(
   const { scope, def, enabled, content } = input;
   const ref = { school: scope, kind: "section" as const, key: def.key };
   const t = siteSections;
+  const school = scope === "group" ? null : await loadManagedSchool(scope);
+  const defaults = school ? getSchoolDefaults(school) : GROUP_DEFAULTS;
   await getDb().transaction(async (tx) => {
     const draft = content === undefined ? null : await openDraft(tx, ref, input.seen);
     await usePhotos(tx, scope, mediaUrlsIn(content));
@@ -409,7 +411,6 @@ export async function publishSection(
     }
     if (content === undefined) return;
     // Compare what visitors saw with what they see now, built-in wording included.
-    const defaults = isSchoolSlug(scope) ? getSchoolDefaults(SCHOOL_INFO[scope]) : GROUP_DEFAULTS;
     const shown = (saved: JsonValue | null) =>
       currentSectionContent(def, defaults, { [def.key]: { enabled, content: saved } });
     const changes = listChanges(shown(before?.content ?? null), shown(content));

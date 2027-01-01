@@ -36,7 +36,7 @@ function AdmissionsForm({ onSaved }: { onSaved: () => void }) {
   // The draft this form was opened with; a colleague's newer one must not replace typed text.
   const [draft] = useState(stored);
   const [form, setForm] = useState({ ...EMPTY, ...data.admissions, ...draft?.data });
-  const { preview, showPreview, closePreview } = useItemPreview(school, data);
+  const { preview, showPreview, closePreview } = useItemPreview(data);
   const [saving, setSaving] = useState(false);
 
   async function save(asDraft: boolean) {

@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { listInWords, schoolTowns } from "@juviki/core/schools";
 import { currentPortalUrl } from "@/lib/site-host";
 import { Clock, MapPin, Phone } from "lucide-react";
 
@@ -7,14 +7,15 @@ import { SiteLink } from "@/components/site/SiteLink";
 import { useGroupContent } from "@/lib/site-content";
 import { useLang } from "@/lib/i18n";
 import { shownLinks } from "@/lib/site-links";
-import { formatPhone, SCHOOLS } from "@/lib/schools";
+import { formatPhone } from "@/lib/schools";
 
 import { SchoolLink } from "./SchoolLink";
 
 /** Footer of the main site only; the school sites keep their own footer. */
 export function GroupFooter({ external, onMainPage }: { external: boolean; onMainPage: boolean }) {
-  const { site, pages } = useGroupContent();
-  const links = shownLinks(site.footerLinks, { site: "group", pages, onMainPage });
+  const { site, schools, links: ctx } = useGroupContent();
+  const towns = listInWords(schoolTowns(schools));
+  const links = shownLinks(site.footerLinks, { ...ctx, onMainPage });
   const { tr } = useLang();
   return (
     <footer className="bg-foreground text-background">
@@ -29,8 +30,8 @@ export function GroupFooter({ external, onMainPage }: { external: boolean; onMai
           </div>
           <p className="mt-5 max-w-sm text-sm leading-6 opacity-75">
             {tr({
-              en: "A caring and supportive place where every child can do well. Pre-primary and primary education for families in Mbeya and Makambako, Tanzania.",
-              sw: "Mahali penye upendo na msaada ambapo kila mtoto anaweza kufanya vizuri. Elimu ya awali na ya msingi kwa familia za Mbeya na Makambako, Tanzania.",
+              en: `A caring and supportive place where every child can do well. Pre-primary and primary education for families in ${towns.en}, Tanzania.`,
+              sw: `Mahali penye upendo na msaada ambapo kila mtoto anaweza kufanya vizuri. Elimu ya awali na ya msingi kwa familia za ${towns.sw}, Tanzania.`,
             })}
           </p>
           <p className="mt-5 inline-flex items-center gap-2 text-sm opacity-75">
@@ -58,10 +59,10 @@ export function GroupFooter({ external, onMainPage }: { external: boolean; onMai
         <div>
           <FooterHeading>{tr({ en: "Our schools", sw: "Shule zetu" })}</FooterHeading>
           <ul className="mt-5 grid gap-6 text-sm sm:grid-cols-2">
-            {SCHOOLS.map((s) => (
+            {schools.map((s) => (
               <li key={s.slug} className="space-y-2">
                 <SchoolLink
-                  school={s.slug}
+                  school={s}
                   external={external}
                   className="block font-bold hover:text-sun"
                 >

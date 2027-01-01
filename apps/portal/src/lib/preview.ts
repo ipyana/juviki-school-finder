@@ -6,12 +6,18 @@ import {
   type PreviewContent,
   type PreviewEdit,
 } from "@juviki/core/preview";
-import { ROOT_DOMAIN, type SchoolSlug } from "@juviki/core/schools";
+import {
+  ROOT_DOMAIN,
+  schoolOrigin,
+  type ManagedSchool,
+  type SchoolInfo,
+  type SchoolSlug,
+} from "@juviki/core/schools";
 import { PREVIEW_SLUG, type ExtraPage } from "@juviki/core/site-content/pages";
-import type { SitePage, SiteSections } from "@juviki/core/site-sections";
+import { withContactPhone, type SitePage, type SiteSections } from "@juviki/core/site-sections";
 
 import type { Text } from "@/lib/i18n";
-import { getHiddenPhotos } from "@/lib/portal.functions";
+import { getHiddenPhotos, getSitePages } from "@/lib/portal.functions";
 
 /** Everything the preview window needs: which page to open and what to show on it. */
 export interface Preview {
@@ -23,19 +29,27 @@ export interface Preview {
   note: Text | null;
 }
 
-/** A page of the public website: the live one, or the one running on this computer. */
-function pageUrl(site: SchoolSlug | "group", page = ""): string {
+/**
+ * A page of the public website: the live one, or the one running on this computer. Null for the
+ * main site.
+ */
+function pageUrl(school: SchoolInfo | null, page = ""): string {
   const { hostname, protocol } = window.location;
   const live = hostname === ROOT_DOMAIN || hostname.endsWith(`.${ROOT_DOMAIN}`);
   const origin = live
-    ? `https://${site === "group" ? "" : `${site}.`}${ROOT_DOMAIN}`
+    ? school
+      ? schoolOrigin(school)
+      : `https://${ROOT_DOMAIN}`
     : `${protocol}//${hostname}:8080`;
-  return site === "group" ? `${origin}${page || "/"}` : `${origin}/${site}${page}`;
+  return school ? `${origin}/${school.slug}${page}` : `${origin}${page || "/"}`;
 }
 
 /** The address of an extra page on the public website. */
-export const extraPageUrl = (site: SchoolSlug | "group", slug: string) =>
-  pageUrl(site, site === "group" ? `/pages/${slug}` : `/${slug}`);
+export const extraPageUrl = (school: SchoolInfo | null, slug: string) =>
+  pageUrl(school, school ? `/${slug}` : `/pages/${slug}`);
+
+/** The home page of a school's site. */
+export const schoolUrl = (school: SchoolInfo) => pageUrl(school);
 
 const SECTION_PAGES: Record<SitePage, string> = {
   home: "",
@@ -65,7 +79,7 @@ export async function groupPreview(
   note: Text | null,
 ): Promise<Preview> {
   return {
-    url: pageUrl("group"),
+    url: pageUrl(null),
     content: {
       site: "group",
       content: {
@@ -79,7 +93,7 @@ export async function groupPreview(
 }
 
 export async function sectionPreview(
-  school: SchoolSlug,
+  school: ManagedSchool,
   all: SchoolContent,
   page: SitePage,
   edit: Extract<PreviewEdit, { kind: "section" }>,
@@ -87,43 +101,83 @@ export async function sectionPreview(
 ): Promise<Preview> {
   return {
     url: pageUrl(school, SECTION_PAGES[page]),
-    content: { site: school, content: previewSchoolContent(all, edit) },
-    photos: await loadHiddenPhotos(school, edit.content),
+    ...(await schoolPreview(school, previewSchoolContent(all, edit), edit.content)),
     note,
   };
 }
 
 /** An extra page being edited, on an address of its own: the page may not be published yet. */
 export async function pagePreview(
-  all: { site: "group"; content: GroupContent } | { site: SchoolSlug; content: SchoolContent },
+  all: { school: null; content: GroupContent } | { school: ManagedSchool; content: SchoolContent },
   page: ExtraPage,
   note: Text | null,
 ): Promise<Preview> {
+  const url = extraPageUrl(all.school, PREVIEW_SLUG);
+  if (!all.school) {
+    const content = { ...all.content, pages: previewPages(all.content.pages, page) };
+    return {
+      url,
+      content: { site: "group", content, page },
+      photos: await loadHiddenPhotos("group", page),
+      note,
+    };
+  }
+  const content = previewSchoolContent(all.content, { kind: "page", item: page });
+  const preview = await schoolPreview(all.school, content, page);
+  return { ...preview, url, content: { ...preview.content, page }, note };
+}
+
+/** A school's whole site, with changed details if it has any. */
+export async function sitePreview(
+  school: ManagedSchool,
+  all: SchoolContent,
+  note: Text | null,
+): Promise<Preview> {
+  // No page to edit: this only leaves out everything hidden.
+  const content = previewSchoolContent(all, { kind: "section", key: "", content: null });
+  return { url: pageUrl(school), ...(await schoolPreview(school, content, school)), note };
+}
+
+/** How many gallery photos the home page shows. */
+const SHOWN_PHOTOS = 5;
+
+/**
+ * What the website needs to show a school with some edited content. The website serves nothing of a
+ * hidden school, so then all its pages and photos come along.
+ */
+async function schoolPreview(
+  managed: ManagedSchool,
+  content: SchoolContent,
+  edited: unknown,
+): Promise<Pick<Preview, "content" | "photos">> {
+  const { isPublished, wasPublished: _wasPublished, ...info } = managed;
+  const school = withContactPhone(info, content.sections["site.contact"]?.content);
+  const site = "school" as const;
+  if (isPublished) {
+    return {
+      content: { site, school, content },
+      photos: await loadHiddenPhotos(school.slug, [edited, school.imageRef]),
+    };
+  }
+  const pages = (await getSitePages({ data: { scope: school.slug } })).filter(
+    (p) => p.is_published,
+  );
+  const shown = { ...content, photos: content.photos.slice(0, SHOWN_PHOTOS) };
   return {
-    url: extraPageUrl(all.site, PREVIEW_SLUG),
-    content:
-      all.site === "group"
-        ? {
-            site: "group",
-            content: { ...all.content, pages: previewPages(all.content.pages, page) },
-            page,
-          }
-        : {
-            site: all.site,
-            content: previewSchoolContent(all.content, { kind: "page", item: page }),
-            page,
-          },
-    photos: await loadHiddenPhotos(all.site, page),
-    note,
+    content: { site, school, content, pages },
+    photos: await loadHiddenPhotos(school.slug, [edited, school.imageRef, shown, pages]),
   };
 }
+
+/** What `getHiddenPhotos` takes at once. */
+const MAX_PHOTOS = 200;
 
 /** Fetches the photos in some content that only the portal serves, because nothing published uses them. */
 async function loadHiddenPhotos(
   scope: SchoolSlug | "group",
   content: unknown,
 ): Promise<Record<string, Blob>> {
-  const urls = mediaUrlsIn(content);
+  const urls = mediaUrlsIn(content).slice(0, MAX_PHOTOS);
   if (urls.length === 0) return {};
   const hidden = await getHiddenPhotos({ data: { scope, urls } });
   const loaded = await Promise.all(
@@ -137,15 +191,14 @@ async function loadHiddenPhotos(
 
 /** Previews a news item, fee, photo, staff profile or the admissions text being edited. */
 export async function itemPreview(
-  school: SchoolSlug,
+  school: ManagedSchool,
   all: SchoolContent,
   edit: ItemEdit,
 ): Promise<Preview> {
   const content = previewSchoolContent(all, edit);
   return {
     url: pageUrl(school, ITEM_PAGES[edit.kind]),
-    content: { site: school, content },
-    photos: await loadHiddenPhotos(school, edit.item),
+    ...(await schoolPreview(school, content, edit.item)),
     note: itemNote(edit, content),
   };
 }

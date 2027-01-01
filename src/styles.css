@@ -117,17 +117,44 @@
   --sidebar-ring: oklch(0.704 0.04 256.788);
 }
 
-/* Each school's site re-colours the shared design through this attribute. */
-[data-school="riverside"] {
+/*
+ * Each school's site re-colours the shared design through this attribute. The names, and the same
+ * main colours as hex codes, are SCHOOL_COLORS in @juviki/core/schools.
+ */
+[data-color="blue"] {
   --primary: oklch(0.44 0.1 236);
   --ring: oklch(0.44 0.1 236);
   --foreground: oklch(0.25 0.04 240);
 }
 
-[data-school="juviki"] {
+[data-color="maroon"] {
   --primary: oklch(0.42 0.13 22);
   --ring: oklch(0.42 0.13 22);
   --foreground: oklch(0.26 0.04 30);
+}
+
+[data-color="green"] {
+  --primary: oklch(0.43 0.1 158);
+  --ring: oklch(0.43 0.1 158);
+  --foreground: oklch(0.24 0.035 160);
+}
+
+[data-color="purple"] {
+  --primary: oklch(0.42 0.13 295);
+  --ring: oklch(0.42 0.13 295);
+  --foreground: oklch(0.25 0.04 295);
+}
+
+[data-color="teal"] {
+  --primary: oklch(0.43 0.08 200);
+  --ring: oklch(0.43 0.08 200);
+  --foreground: oklch(0.25 0.04 200);
+}
+
+[data-color="brown"] {
+  --primary: oklch(0.43 0.1 50);
+  --ring: oklch(0.43 0.1 50);
+  --foreground: oklch(0.26 0.04 50);
 }
 
 .dark {

@@ -1,4 +1,3 @@
-import { isSchoolSlug, SCHOOL_SLUGS } from "@juviki/core/schools";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 import { AppShell } from "@/components/shell/AppShell";
@@ -18,11 +17,8 @@ export const Route = createFileRoute("/_app")({
 
 function AppLayout() {
   const { session } = Route.useRouteContext();
-  // Schools the person can pick in the top bar: any school where they hold a role.
-  const held = new Set([...session.contentSchools, ...session.admissionsSchools]);
-  const schools = SCHOOL_SLUGS.filter((s) => held.has(s) && isSchoolSlug(s));
   return (
-    <SchoolScopeProvider schools={schools}>
+    <SchoolScopeProvider schools={session.schools}>
       <AppShell session={session}>
         <Outlet />
       </AppShell>

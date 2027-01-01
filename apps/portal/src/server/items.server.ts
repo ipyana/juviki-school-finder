@@ -10,7 +10,11 @@ export type SaveProblemCode =
   /** The form shows a photo that is no longer in the library. */
   | "photo-missing"
   /** The photo can't leave the library while something shows it. */
-  | "photo-in-use";
+  | "photo-in-use"
+  /** The school has content, staff or forms, or has been public. */
+  | "school-in-use"
+  /** The school's own web address doesn't open the website yet. */
+  | "address-not-ready";
 
 /** A problem the page can explain: someone else got there first, or the item is gone, say. */
 export class SaveProblem extends Error {

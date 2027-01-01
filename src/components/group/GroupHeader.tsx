@@ -1,3 +1,4 @@
+import { schoolTowns } from "@juviki/core/schools";
 import { Clock, MapPin, Menu, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -16,13 +17,14 @@ import {
 } from "@/components/ui/sheet";
 import { useGroupContent } from "@/lib/site-content";
 import { useLang } from "@/lib/i18n";
-import { formatPhone, SCHOOLS } from "@/lib/schools";
+import { formatPhone } from "@/lib/schools";
 import { menuWidths, resolveLink, shownLinks, shownMenu } from "@/lib/site-links";
 import { cn } from "@/lib/utils";
 
 /** `onMainPage`: on the main page itself, where the menu only scrolls. */
 export function GroupHeader({ onMainPage }: { onMainPage: boolean }) {
-  const { site, pages } = useGroupContent();
+  const { site, schools, links: ctx } = useGroupContent();
+  const towns = schoolTowns(schools).join(" · ");
   const { tr } = useLang();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -34,7 +36,7 @@ export function GroupHeader({ onMainPage }: { onMainPage: boolean }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const links = { site: "group" as const, pages, onMainPage };
+  const links = { ...ctx, onMainPage };
   const menu = shownMenu(site.menu, links);
   const button = shownLinks([site.menuButton], links)[0];
   const top = resolveLink("site:home", links)!;
@@ -44,7 +46,8 @@ export function GroupHeader({ onMainPage }: { onMainPage: boolean }) {
       <div className="bg-primary text-primary-foreground">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-2 text-xs font-semibold">
           <div className="flex min-w-0 items-center gap-5">
-            {SCHOOLS.map((s) => (
+            {/* Only two fit beside the rest; every school's number is in the menu and the footer. */}
+            {schools.slice(0, 2).map((s) => (
               <a
                 key={s.slug}
                 href={`tel:${s.phone}`}
@@ -54,9 +57,9 @@ export function GroupHeader({ onMainPage }: { onMainPage: boolean }) {
                 <span className="opacity-80">{s.shortName}:</span> {formatPhone(s.phone)}
               </a>
             ))}
-            <span className="inline-flex items-center gap-1.5 sm:hidden">
-              <MapPin className="size-3.5" />
-              Mbeya · Makambako
+            <span className="inline-flex min-w-0 items-center gap-1.5 sm:hidden">
+              <MapPin className="size-3.5 shrink-0" />
+              <span className="truncate">{towns}</span>
             </span>
             <span className="hidden items-center gap-1.5 opacity-85 xl:inline-flex">
               <Clock className="size-3.5" />
@@ -89,7 +92,7 @@ export function GroupHeader({ onMainPage }: { onMainPage: boolean }) {
                 JUVIKI Schools
               </span>
               <span className="block truncate text-[0.7rem] font-bold uppercase tracking-[0.18em] text-primary">
-                Mbeya · Makambako
+                {towns}
               </span>
             </span>
           </SiteLink>
@@ -141,7 +144,7 @@ export function GroupHeader({ onMainPage }: { onMainPage: boolean }) {
                       </Button>
                     </SheetClose>
                   ) : null}
-                  {SCHOOLS.map((s) => (
+                  {schools.map((s) => (
                     <a
                       key={s.slug}
                       href={`tel:${s.phone}`}

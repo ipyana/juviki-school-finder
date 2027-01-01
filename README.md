@@ -32,19 +32,19 @@ npm run dev
 
 Two apps share one PostgreSQL database, all on your own server:
 
-| Folder | App | Address |
-| --- | --- | --- |
-| `src/` (top level) | Public website: school pages and the enquiry and application forms. No sign-in. | juvikischools.ac.tz, riverside., juviki. |
-| `apps/portal/` | Staff portal: website content, applications, enquiries; staff profiles, users and school records next. | portal.juvikischools.ac.tz |
-| `packages/core/` | Shared by both: database tables and migrations, roles, login settings, photo storage. | |
+| Folder             | App                                                                                                    | Address                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| `src/` (top level) | Public website: school pages and the enquiry and application forms. No sign-in.                        | juvikischools.ac.tz, riverside., juviki. |
+| `apps/portal/`     | Staff portal: website content, applications, enquiries; staff profiles, users and school records next. | portal.juvikischools.ac.tz               |
+| `packages/core/`   | Shared by both: database tables and migrations, roles, login settings, photo storage.                  |                                          |
 
-| Piece | What |
-| --- | --- |
-| Database | PostgreSQL 17; tables in `packages/core/src/db/schema.ts`, migrations in `packages/core/migrations/` |
-| Logins | Better Auth, in the portal only (staff accounts; no self sign-up) |
-| Photos | Files in the `uploads` volume: the portal uploads them into each site's photo library, the website serves the ones published content uses at `/media/...` |
-| HTTPS | Traefik on the VPS (see `deploy/vps/`), or Caddy elsewhere |
-| Backups | A nightly database dump into `./backups`, kept 30 days; and, once set up, an encrypted nightly copy of the database and photos outside the server (`deploy/offsite-backup/`) |
+| Piece    | What                                                                                                                                                                         |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database | PostgreSQL 17; tables in `packages/core/src/db/schema.ts`, migrations in `packages/core/migrations/`                                                                         |
+| Logins   | Better Auth, in the portal only (staff accounts; no self sign-up)                                                                                                            |
+| Photos   | Files in the `uploads` volume: the portal uploads them into each site's photo library, the website serves the ones published content uses at `/media/...`                    |
+| HTTPS    | Traefik on the VPS (see `deploy/vps/`), or Caddy elsewhere                                                                                                                   |
+| Backups  | A nightly database dump into `./backups`, kept 30 days; and, once set up, an encrypted nightly copy of the database and photos outside the server (`deploy/offsite-backup/`) |
 
 ## Run it on your own PC with Docker
 
@@ -95,6 +95,12 @@ docker compose run --rm --build tools bun run admin:two-step-off -- --email you@
 
 The backup codes are encrypted with a key made from `BETTER_AUTH_SECRET`: if that changes, make new
 ones, or use the command above.
+
+**Adding a school:** a super admin adds it in the portal under Website › Schools, fills in its
+website, previews it and publishes it; until then visitors can't see any of it. It works at
+`juvikischools.ac.tz/<school>` with no change on the server. Its own address,
+`<school>.juvikischools.ac.tz`, is optional and needs one DNS record and one Traefik router: the
+steps are in the portal, in that school's panel, and in [deploy/vps/README.md](deploy/vps/README.md).
 
 School admins can invite and manage staff of their own school; only super admins can make super
 admins.

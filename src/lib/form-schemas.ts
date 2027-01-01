@@ -1,8 +1,10 @@
-import { SCHOOL_SLUGS } from "@juviki/core/schools";
+import { SCHOOL_SLUG_MAX, SLUG_PATTERN } from "@juviki/core/schools";
 import { z } from "zod";
 
-/** The schools that can receive forms; matches the database check. */
-export const schoolSlugSchema = z.enum(SCHOOL_SLUGS);
+/** What a site's short name looks like. Server functions still check that the site is public. */
+export const siteSlugSchema = z.string().max(SCHOOL_SLUG_MAX).regex(SLUG_PATTERN);
+/** The same for a school: the main site isn't one. */
+export const schoolSlugSchema = siteSlugSchema.refine((slug) => slug !== "group");
 
 const optionalEmail = z.union([z.literal(""), z.email().max(255)]);
 

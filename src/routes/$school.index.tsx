@@ -1,3 +1,4 @@
+import { BUILT_IN_SCHOOLS, findSchool } from "@juviki/core/schools";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -23,8 +24,9 @@ import { Button } from "@/components/ui/button";
 import type { GalleryPhoto, NewsItem } from "@/content/school-site";
 import { useLang, type Lang } from "@/lib/i18n";
 import { publicSchoolContentQuery } from "@/lib/public-content";
-import { formatPhone, getSchool, schoolHead } from "@/lib/schools";
+import { formatPhone, schoolHead } from "@/lib/schools";
 import { schoolPageLoader, useSiteContent } from "@/lib/site-content";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/$school/")({
   loader: schoolPageLoader("home"),
@@ -59,6 +61,13 @@ function SchoolHome() {
           caption: { en: p.caption_en, sw: p.caption_sw },
         }))
       : site.gallery.slice(0, 5).map((g, i) => ({ ...g, id: `sample-${i}` }));
+
+  // The third figure is the first two schools' age. On other sites it may count anything else.
+  const third = site.stats[2];
+  const years =
+    findSchool(BUILT_IN_SCHOOLS, school.slug) || /\byears?\b/i.test(third?.label.en ?? "")
+      ? third
+      : undefined;
 
   const quickLinks = [
     {
@@ -152,14 +161,16 @@ function SchoolHome() {
                     {formatPhone(school.phone)}
                   </span>
                 </a>
-                <div className="absolute -bottom-6 right-6 rounded-2xl bg-primary px-6 py-4 text-primary-foreground shadow-lg">
-                  <span className="block font-display text-4xl font-semibold leading-none">
-                    <CountUp value={site.stats[2]?.value ?? 0} />+
-                  </span>
-                  <span className="mt-1 block text-xs font-bold uppercase tracking-widest opacity-85">
-                    {tr({ en: "Years of excellence", sw: "Miaka ya ubora" })}
-                  </span>
-                </div>
+                {years ? (
+                  <div className="absolute -bottom-6 right-6 rounded-2xl bg-primary px-6 py-4 text-primary-foreground shadow-lg">
+                    <span className="block font-display text-4xl font-semibold leading-none">
+                      <CountUp value={years.value} />+
+                    </span>
+                    <span className="mt-1 block text-xs font-bold uppercase tracking-widest opacity-85">
+                      {tr({ en: "Years of excellence", sw: "Miaka ya ubora" })}
+                    </span>
+                  </div>
+                ) : null}
               </Reveal>
               <Reveal delay={120}>
                 <SectionHeading
@@ -192,7 +203,7 @@ function SchoolHome() {
       ) : null}
 
       {/* Stats band */}
-      {on("home.stats") ? (
+      {on("home.stats") && site.stats.length > 0 ? (
         <>
           <section className="relative overflow-hidden bg-primary text-primary-foreground">
             <div className="pattern-dots absolute inset-0 opacity-15" aria-hidden="true" />
@@ -296,7 +307,7 @@ function SchoolHome() {
       ) : null}
 
       {/* News and events */}
-      {on("home.news_events") ? (
+      {on("home.news_events") && news.length + site.events.length > 0 ? (
         <>
           <section className="mx-auto max-w-7xl px-5 py-20 lg:py-28">
             <div className="flex flex-wrap items-end justify-between gap-6">
@@ -306,8 +317,13 @@ function SchoolHome() {
                 title={tr(site.newsHeading.title)}
               />
             </div>
-            <div className="mt-12 grid gap-10 lg:grid-cols-[2fr_1fr]">
-              <div className="grid gap-6 sm:grid-cols-2">
+            <div
+              className={cn(
+                "mt-12 grid gap-10",
+                news.length > 0 && site.events.length > 0 && "lg:grid-cols-[2fr_1fr]",
+              )}
+            >
+              <div className={cn("grid gap-6 sm:grid-cols-2", news.length === 0 && "hidden")}>
                 {news.slice(0, 3).map((n, i) => (
                   <Reveal
                     key={n.id}
@@ -350,7 +366,13 @@ function SchoolHome() {
                 ))}
               </div>
 
-              <Reveal delay={150} className="rounded-2xl bg-foreground p-7 text-background">
+              <Reveal
+                delay={150}
+                className={cn(
+                  "rounded-2xl bg-foreground p-7 text-background",
+                  site.events.length === 0 && "hidden",
+                )}
+              >
                 <h3 className="flex items-center gap-2 text-2xl font-semibold">
                   <CalendarDays className="size-6 text-sun" />
                   {tr(site.newsHeading.eventsTitle)}
@@ -385,7 +407,7 @@ function SchoolHome() {
       ) : null}
 
       {/* Gallery */}
-      {on("home.gallery") ? (
+      {on("home.gallery") && gallery.length > 0 ? (
         <>
           <section className="bg-secondary">
             <div className="mx-auto max-w-7xl px-5 py-20 lg:py-28">
@@ -430,7 +452,7 @@ function SchoolHome() {
       ) : null}
 
       {/* Testimonials: the rotating slider from the main page */}
-      {on("home.testimonials") ? (
+      {on("home.testimonials") && site.testimonials.length > 0 ? (
         <>
           <section className="border-y border-border bg-card">
             <div className="mx-auto max-w-7xl px-5 py-20 lg:py-28">

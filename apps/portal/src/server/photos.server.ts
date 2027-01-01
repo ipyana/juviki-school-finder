@@ -3,7 +3,7 @@
  * that shows a photo points at the library, so saving checks the photo is there (`usePhotos`) and
  * removing one checks nothing shows it. Callers check the person's role first.
  */
-import type { DraftKind } from "@juviki/core/activity";
+import type { ActivityKind, DraftKind } from "@juviki/core/activity";
 import { mediaPath, mediaUrl } from "@juviki/core/cms-types";
 import { livePhotoUses, mediaUrlsSql } from "@juviki/core/content.server";
 import { getDb } from "@juviki/core/db.server";
@@ -19,7 +19,7 @@ const t = siteAssets;
 
 /** Somewhere a photo is used, as the library lists it. */
 export interface LibraryUse {
-  kind: DraftKind;
+  kind: ActivityKind;
   school: string;
   label: Text;
   /** Visitors see it there; otherwise it is hidden or a draft. */

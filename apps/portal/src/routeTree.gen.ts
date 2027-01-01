@@ -36,6 +36,7 @@ import { Route as AppWebsiteMainSiteRouteImport } from './routes/_app/website/ma
 import { Route as AppWebsiteNewsRouteImport } from './routes/_app/website/news'
 import { Route as AppWebsitePagesRouteImport } from './routes/_app/website/pages'
 import { Route as AppWebsitePhotosRouteImport } from './routes/_app/website/photos'
+import { Route as AppWebsiteSchoolsRouteImport } from './routes/_app/website/schools'
 import { Route as AppWebsiteSectionsRouteImport } from './routes/_app/website/sections'
 import { Route as AppWebsiteStaffRouteImport } from './routes/_app/website/staff'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -177,6 +178,11 @@ const AppWebsitePhotosRoute = AppWebsitePhotosRouteImport.update({
   path: '/photos',
   getParentRoute: () => AppWebsiteRoute,
 } as any)
+const AppWebsiteSchoolsRoute = AppWebsiteSchoolsRouteImport.update({
+  id: '/schools',
+  path: '/schools',
+  getParentRoute: () => AppWebsiteRoute,
+} as any)
 const AppWebsiteSectionsRoute = AppWebsiteSectionsRouteImport.update({
   id: '/sections',
   path: '/sections',
@@ -220,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/website/news': typeof AppWebsiteNewsRoute
   '/website/pages': typeof AppWebsitePagesRoute
   '/website/photos': typeof AppWebsitePhotosRoute
+  '/website/schools': typeof AppWebsiteSchoolsRoute
   '/website/sections': typeof AppWebsiteSectionsRoute
   '/website/staff': typeof AppWebsiteStaffRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -251,6 +258,7 @@ export interface FileRoutesByTo {
   '/website/news': typeof AppWebsiteNewsRoute
   '/website/pages': typeof AppWebsitePagesRoute
   '/website/photos': typeof AppWebsitePhotosRoute
+  '/website/schools': typeof AppWebsiteSchoolsRoute
   '/website/sections': typeof AppWebsiteSectionsRoute
   '/website/staff': typeof AppWebsiteStaffRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -284,6 +292,7 @@ export interface FileRoutesById {
   '/_app/website/news': typeof AppWebsiteNewsRoute
   '/_app/website/pages': typeof AppWebsitePagesRoute
   '/_app/website/photos': typeof AppWebsitePhotosRoute
+  '/_app/website/schools': typeof AppWebsiteSchoolsRoute
   '/_app/website/sections': typeof AppWebsiteSectionsRoute
   '/_app/website/staff': typeof AppWebsiteStaffRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -317,6 +326,7 @@ export interface FileRouteTypes {
     | '/website/news'
     | '/website/pages'
     | '/website/photos'
+    | '/website/schools'
     | '/website/sections'
     | '/website/staff'
     | '/api/auth/$'
@@ -348,6 +358,7 @@ export interface FileRouteTypes {
     | '/website/news'
     | '/website/pages'
     | '/website/photos'
+    | '/website/schools'
     | '/website/sections'
     | '/website/staff'
     | '/api/auth/$'
@@ -380,6 +391,7 @@ export interface FileRouteTypes {
     | '/_app/website/news'
     | '/_app/website/pages'
     | '/_app/website/photos'
+    | '/_app/website/schools'
     | '/_app/website/sections'
     | '/_app/website/staff'
     | '/api/auth/$'
@@ -587,6 +599,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWebsitePhotosRouteImport
       parentRoute: typeof AppWebsiteRoute
     }
+    '/_app/website/schools': {
+      id: '/_app/website/schools'
+      path: '/schools'
+      fullPath: '/website/schools'
+      preLoaderRoute: typeof AppWebsiteSchoolsRouteImport
+      parentRoute: typeof AppWebsiteRoute
+    }
     '/_app/website/sections': {
       id: '/_app/website/sections'
       path: '/sections'
@@ -649,6 +668,7 @@ interface AppWebsiteRouteChildren {
   AppWebsiteNewsRoute: typeof AppWebsiteNewsRoute
   AppWebsitePagesRoute: typeof AppWebsitePagesRoute
   AppWebsitePhotosRoute: typeof AppWebsitePhotosRoute
+  AppWebsiteSchoolsRoute: typeof AppWebsiteSchoolsRoute
   AppWebsiteSectionsRoute: typeof AppWebsiteSectionsRoute
   AppWebsiteStaffRoute: typeof AppWebsiteStaffRoute
 }
@@ -663,6 +683,7 @@ const AppWebsiteRouteChildren: AppWebsiteRouteChildren = {
   AppWebsiteNewsRoute: AppWebsiteNewsRoute,
   AppWebsitePagesRoute: AppWebsitePagesRoute,
   AppWebsitePhotosRoute: AppWebsitePhotosRoute,
+  AppWebsiteSchoolsRoute: AppWebsiteSchoolsRoute,
   AppWebsiteSectionsRoute: AppWebsiteSectionsRoute,
   AppWebsiteStaffRoute: AppWebsiteStaffRoute,
 }

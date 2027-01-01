@@ -13,7 +13,8 @@ import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { TestimonialSlider } from "@/components/site/TestimonialSlider";
 import { Button } from "@/components/ui/button";
-import { GROUP_SITE } from "@/content/group-site";
+import { publicGroupSectionsQuery } from "@/lib/public-content";
+import { useGroupContent } from "@/lib/site-content";
 import { useLang } from "@/lib/i18n";
 import { formatPhone, getSchool, SCHOOLS } from "@/lib/schools";
 import { currentHost } from "@/lib/site-host";
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/")({
       throw redirect({ to: "/$school", params: { school: host.subdomainSchool } });
     return { onOwnDomain: host.onOwnDomain };
   },
+  loader: ({ context }) => context.queryClient.ensureQueryData(publicGroupSectionsQuery),
   head: () => ({
     meta: [
       { title: TITLE },
@@ -45,23 +47,22 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const C = GROUP_SITE;
-
 function Index() {
   const { onOwnDomain } = Route.useRouteContext();
+  const { on } = useGroupContent();
   return (
     <div id="top" className="min-h-screen bg-background text-foreground">
       <GroupHeader />
       <main>
-        <Hero />
-        <Facts />
-        <Why />
-        <Schools external={onOwnDomain} />
-        <About />
-        <Promise />
-        <Director />
-        <Parents />
-        <Contact external={onOwnDomain} />
+        {on("group.hero") ? <Hero /> : null}
+        {on("group.facts") ? <Facts /> : null}
+        {on("group.features") ? <Why /> : null}
+        {on("group.schools") ? <Schools external={onOwnDomain} /> : null}
+        {on("group.about") ? <About /> : null}
+        {on("group.promise") ? <Promise /> : null}
+        {on("group.director") ? <Director /> : null}
+        {on("group.testimonials") ? <Parents /> : null}
+        {on("group.contact") ? <Contact external={onOwnDomain} /> : null}
       </main>
       <GroupFooter external={onOwnDomain} />
     </div>
@@ -69,6 +70,7 @@ function Index() {
 }
 
 function Hero() {
+  const { site: C } = useGroupContent();
   const { tr } = useLang();
   return (
     <section className="relative isolate overflow-hidden">
@@ -143,7 +145,7 @@ function PhotoCluster() {
           eager
           photo={{
             kind: "photo",
-            key: "riverside",
+            src: "builtin:riverside",
             alt: { en: "Riverside school, Mbeya", sw: "Shule ya Riverside, Mbeya" },
           }}
         />
@@ -153,7 +155,7 @@ function PhotoCluster() {
           eager
           photo={{
             kind: "photo",
-            key: "makambako",
+            src: "builtin:makambako",
             alt: { en: "A classroom in Makambako", sw: "Darasa mjini Makambako" },
           }}
         />
@@ -177,6 +179,7 @@ function PhotoCluster() {
 }
 
 function Facts() {
+  const { site: C } = useGroupContent();
   const { tr } = useLang();
   return (
     <section className="relative z-10 mx-auto -mt-6 max-w-6xl px-5">
@@ -198,16 +201,14 @@ function Facts() {
 }
 
 function Why() {
+  const { site: C } = useGroupContent();
   const { tr } = useLang();
   return (
     <section id="why" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 sm:py-28">
       <SectionHeading
-        eyebrow={tr({ en: "Why JUVIKI", sw: "Kwa nini JUVIKI" })}
-        title={tr({ en: "Welcome to JUVIKI Schools", sw: "Karibu JUVIKI Schools" })}
-        lead={tr({
-          en: "What every JUVIKI child receives, in Mbeya and in Makambako.",
-          sw: "Anachopata kila mtoto wa JUVIKI, Mbeya na Makambako.",
-        })}
+        eyebrow={tr(C.featuresHeading.eyebrow)}
+        title={tr(C.featuresHeading.title)}
+        {...(C.featuresHeading.lead ? { lead: tr(C.featuresHeading.lead) } : {})}
       />
       <div className="mt-14 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
         {C.features.map((f, i) => {
@@ -233,16 +234,14 @@ function Why() {
 
 function Schools({ external }: { external: boolean }) {
   const { tr } = useLang();
+  const { site: C } = useGroupContent();
   return (
     <section id="schools" className="scroll-mt-20 bg-secondary">
       <div className="mx-auto max-w-7xl px-5 py-20 sm:py-28">
         <SectionHeading
-          eyebrow={tr({ en: "Our schools", sw: "Shule zetu" })}
-          title={tr({ en: "Choose your school", sw: "Chagua shule yako" })}
-          lead={tr({
-            en: "Each school has its own site with information, admissions and an online application form.",
-            sw: "Kila shule ina tovuti yake yenye taarifa, udahili na fomu ya maombi mtandaoni.",
-          })}
+          eyebrow={tr(C.schoolsHeading.eyebrow)}
+          title={tr(C.schoolsHeading.title)}
+          {...(C.schoolsHeading.lead ? { lead: tr(C.schoolsHeading.lead) } : {})}
         />
         <div className="mt-14 grid gap-10 md:grid-cols-2">
           {SCHOOLS.map((s, i) => (
@@ -307,6 +306,7 @@ function Schools({ external }: { external: boolean }) {
 }
 
 function About() {
+  const { site: C } = useGroupContent();
   const { tr } = useLang();
   return (
     <section
@@ -364,6 +364,7 @@ function About() {
 }
 
 function Promise() {
+  const { site: C } = useGroupContent();
   const { tr } = useLang();
   const offsets = ["lg:mt-0", "lg:mt-14", "lg:mt-14", "lg:mt-0"];
   return (
@@ -398,6 +399,7 @@ function Promise() {
 }
 
 function Director() {
+  const { site: C } = useGroupContent();
   const { tr } = useLang();
   const d = C.director;
   return (
@@ -409,14 +411,7 @@ function Director() {
             aria-hidden="true"
           />
           <div className="relative aspect-4/5 overflow-hidden rounded-[2rem] shadow-2xl">
-            <ContentPhoto
-              photo={{
-                kind: "mock",
-                icon: "users",
-                tone: "primary",
-                alt: { en: "Photo of the director", sw: "Picha ya mkurugenzi" },
-              }}
-            />
+            <ContentPhoto photo={d.photo} />
           </div>
           <div className="absolute -left-4 bottom-10 rounded-2xl bg-card px-6 py-4 shadow-xl sm:-left-10">
             <p className="text-xs font-bold uppercase tracking-widest text-primary">
@@ -436,11 +431,7 @@ function Director() {
           </a>
         </Reveal>
         <Reveal delay={120}>
-          <SectionHeading
-            align="left"
-            eyebrow={tr({ en: "A word from our director", sw: "Neno kutoka kwa mkurugenzi" })}
-            title={tr(d.name)}
-          />
+          <SectionHeading align="left" eyebrow={tr(C.directorHeading.eyebrow)} title={tr(d.name)} />
           <p className="mt-2 font-bold text-primary">{tr(d.role)}</p>
           <div className="mt-8">
             <Quote className="size-10 fill-sun/40 text-sun/40" aria-hidden="true" />
@@ -456,16 +447,14 @@ function Director() {
 }
 
 function Parents() {
+  const { site: C } = useGroupContent();
   const { tr } = useLang();
   return (
     <section id="parents" className="scroll-mt-20 border-y border-border bg-card">
       <div className="mx-auto max-w-7xl px-5 py-20 sm:py-28">
         <SectionHeading
-          eyebrow={tr({ en: "Parents' words", sw: "Maneno ya wazazi" })}
-          title={tr({
-            en: "Happy parents, happy children",
-            sw: "Wazazi wenye furaha, watoto wenye furaha",
-          })}
+          eyebrow={tr(C.testimonialsHeading.eyebrow)}
+          title={tr(C.testimonialsHeading.title)}
         />
         <div className="mt-12">
           <TestimonialSlider
@@ -492,6 +481,7 @@ function Parents() {
 
 function Contact({ external }: { external: boolean }) {
   const { tr } = useLang();
+  const { site: C } = useGroupContent();
   return (
     <section id="contact" className="scroll-mt-20 bg-primary text-primary-foreground">
       <div className="relative mx-auto max-w-7xl overflow-hidden px-5 py-20 sm:py-24">
@@ -501,15 +491,9 @@ function Contact({ external }: { external: boolean }) {
         />
         <SectionHeading
           tone="inverse"
-          eyebrow={tr({ en: "Visit or call us", sw: "Tutembelee au utupigie" })}
-          title={tr({
-            en: "We would love to welcome your family",
-            sw: "Tungependa kuikaribisha familia yako",
-          })}
-          lead={tr({
-            en: "Book a visit, ask about fees or start an application at the school nearest you.",
-            sw: "Panga ziara, uliza kuhusu ada au anza maombi katika shule iliyo karibu nawe.",
-          })}
+          eyebrow={tr(C.contactHeading.eyebrow)}
+          title={tr(C.contactHeading.title)}
+          {...(C.contactHeading.lead ? { lead: tr(C.contactHeading.lead) } : {})}
         />
         <div className="relative mt-12 grid gap-6 md:grid-cols-2">
           {SCHOOLS.map((s) => (

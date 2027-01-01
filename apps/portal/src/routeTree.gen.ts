@@ -23,6 +23,7 @@ import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/a
 import { Route as AppSettingsUsersRouteImport } from './routes/_app/settings/users'
 import { Route as AppWebsiteAdmissionsTextRouteImport } from './routes/_app/website/admissions-text'
 import { Route as AppWebsiteFeesRouteImport } from './routes/_app/website/fees'
+import { Route as AppWebsiteMainSiteRouteImport } from './routes/_app/website/main-site'
 import { Route as AppWebsiteNewsRouteImport } from './routes/_app/website/news'
 import { Route as AppWebsitePhotosRouteImport } from './routes/_app/website/photos'
 import { Route as AppWebsiteSectionsRouteImport } from './routes/_app/website/sections'
@@ -100,6 +101,11 @@ const AppWebsiteFeesRoute = AppWebsiteFeesRouteImport.update({
   path: '/fees',
   getParentRoute: () => AppWebsiteRoute,
 } as any)
+const AppWebsiteMainSiteRoute = AppWebsiteMainSiteRouteImport.update({
+  id: '/main-site',
+  path: '/main-site',
+  getParentRoute: () => AppWebsiteRoute,
+} as any)
 const AppWebsiteNewsRoute = AppWebsiteNewsRouteImport.update({
   id: '/news',
   path: '/news',
@@ -140,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/settings/users': typeof AppSettingsUsersRoute
   '/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
   '/website/fees': typeof AppWebsiteFeesRoute
+  '/website/main-site': typeof AppWebsiteMainSiteRoute
   '/website/news': typeof AppWebsiteNewsRoute
   '/website/photos': typeof AppWebsitePhotosRoute
   '/website/sections': typeof AppWebsiteSectionsRoute
@@ -160,6 +167,7 @@ export interface FileRoutesByTo {
   '/settings/users': typeof AppSettingsUsersRoute
   '/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
   '/website/fees': typeof AppWebsiteFeesRoute
+  '/website/main-site': typeof AppWebsiteMainSiteRoute
   '/website/news': typeof AppWebsiteNewsRoute
   '/website/photos': typeof AppWebsitePhotosRoute
   '/website/sections': typeof AppWebsiteSectionsRoute
@@ -182,6 +190,7 @@ export interface FileRoutesById {
   '/_app/settings/users': typeof AppSettingsUsersRoute
   '/_app/website/admissions-text': typeof AppWebsiteAdmissionsTextRoute
   '/_app/website/fees': typeof AppWebsiteFeesRoute
+  '/_app/website/main-site': typeof AppWebsiteMainSiteRoute
   '/_app/website/news': typeof AppWebsiteNewsRoute
   '/_app/website/photos': typeof AppWebsitePhotosRoute
   '/_app/website/sections': typeof AppWebsiteSectionsRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/website/admissions-text'
     | '/website/fees'
+    | '/website/main-site'
     | '/website/news'
     | '/website/photos'
     | '/website/sections'
@@ -224,6 +234,7 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/website/admissions-text'
     | '/website/fees'
+    | '/website/main-site'
     | '/website/news'
     | '/website/photos'
     | '/website/sections'
@@ -245,6 +256,7 @@ export interface FileRouteTypes {
     | '/_app/settings/users'
     | '/_app/website/admissions-text'
     | '/_app/website/fees'
+    | '/_app/website/main-site'
     | '/_app/website/news'
     | '/_app/website/photos'
     | '/_app/website/sections'
@@ -361,6 +373,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWebsiteFeesRouteImport
       parentRoute: typeof AppWebsiteRoute
     }
+    '/_app/website/main-site': {
+      id: '/_app/website/main-site'
+      path: '/main-site'
+      fullPath: '/website/main-site'
+      preLoaderRoute: typeof AppWebsiteMainSiteRouteImport
+      parentRoute: typeof AppWebsiteRoute
+    }
     '/_app/website/news': {
       id: '/_app/website/news'
       path: '/news'
@@ -416,6 +435,7 @@ const AppAdmissionsRouteWithChildren = AppAdmissionsRoute._addFileChildren(
 interface AppWebsiteRouteChildren {
   AppWebsiteAdmissionsTextRoute: typeof AppWebsiteAdmissionsTextRoute
   AppWebsiteFeesRoute: typeof AppWebsiteFeesRoute
+  AppWebsiteMainSiteRoute: typeof AppWebsiteMainSiteRoute
   AppWebsiteNewsRoute: typeof AppWebsiteNewsRoute
   AppWebsitePhotosRoute: typeof AppWebsitePhotosRoute
   AppWebsiteSectionsRoute: typeof AppWebsiteSectionsRoute
@@ -425,6 +445,7 @@ interface AppWebsiteRouteChildren {
 const AppWebsiteRouteChildren: AppWebsiteRouteChildren = {
   AppWebsiteAdmissionsTextRoute: AppWebsiteAdmissionsTextRoute,
   AppWebsiteFeesRoute: AppWebsiteFeesRoute,
+  AppWebsiteMainSiteRoute: AppWebsiteMainSiteRoute,
   AppWebsiteNewsRoute: AppWebsiteNewsRoute,
   AppWebsitePhotosRoute: AppWebsitePhotosRoute,
   AppWebsiteSectionsRoute: AppWebsiteSectionsRoute,

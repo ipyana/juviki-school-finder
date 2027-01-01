@@ -73,29 +73,22 @@ function SchoolHome() {
     {
       to: "/$school/admissions" as const,
       Icon: SchoolIcon,
-      title: { en: "Admissions", sw: "Udahili" },
-      body: {
-        en: "How to join, steps and requirements.",
-        sw: "Jinsi ya kujiunga, hatua na mahitaji.",
-      },
+      ...site.quickLinks.admissions,
     },
     {
       to: "/$school/academics" as const,
       Icon: BookOpenCheck,
-      title: { en: "Academics", sw: "Taaluma" },
-      body: { en: "What children learn at each stage.", sw: "Watoto wanachojifunza kila hatua." },
+      ...site.quickLinks.academics,
     },
     {
       to: "/$school/apply" as const,
       Icon: FileText,
-      title: { en: "Apply online", sw: "Omba mtandaoni" },
-      body: { en: "Send an application in minutes.", sw: "Tuma maombi kwa dakika chache." },
+      ...site.quickLinks.apply,
     },
     {
       to: "/$school/contact" as const,
       Icon: MapPin,
-      title: { en: "Visit us", sw: "Tutembelee" },
-      body: { en: "Find us and book a school visit.", sw: "Tupate na upange kutembelea shule." },
+      ...site.quickLinks.visit,
     },
   ];
 
@@ -180,8 +173,8 @@ function SchoolHome() {
               <Reveal delay={120}>
                 <SectionHeading
                   align="left"
-                  eyebrow={tr({ en: "Welcome message", sw: "Neno la ukaribisho" })}
-                  title={tr({ en: `Welcome to ${school.name}`, sw: `Karibu ${school.name}` })}
+                  eyebrow={tr(site.welcomeHeading.eyebrow)}
+                  title={tr(site.welcomeHeading.title)}
                 />
                 <Quote className="mt-8 size-10 fill-sun/40 text-sun/40" aria-hidden="true" />
                 <div className="mt-3 space-y-4 text-lg leading-8 text-muted-foreground">
@@ -237,12 +230,9 @@ function SchoolHome() {
         <>
           <section className="mx-auto max-w-7xl px-5 py-20 lg:py-28">
             <SectionHeading
-              eyebrow={tr({ en: "Our programmes", sw: "Programu zetu" })}
-              title={tr({ en: "Learning at every stage", sw: "Kujifunza katika kila hatua" })}
-              lead={tr({
-                en: "From the first day of Baby Class to the Standard VII exams, every stage builds on the last.",
-                sw: "Kuanzia siku ya kwanza ya Baby Class hadi mitihani ya Darasa la Saba, kila hatua hujenga juu ya iliyotangulia.",
-              })}
+              eyebrow={tr(site.programmesHeading.eyebrow)}
+              title={tr(site.programmesHeading.title)}
+              {...(site.programmesHeading.lead ? { lead: tr(site.programmesHeading.lead) } : {})}
             />
             <div className="mt-14 grid gap-8 md:grid-cols-3">
               {site.programmes.map((p, i) => (
@@ -288,11 +278,8 @@ function SchoolHome() {
           <section className="bg-secondary">
             <div className="mx-auto max-w-7xl px-5 py-20 lg:py-28">
               <SectionHeading
-                eyebrow={tr({ en: "Why choose us", sw: "Kwa nini sisi" })}
-                title={tr({
-                  en: `Why families choose ${school.shortName}`,
-                  sw: `Kwa nini familia huchagua ${school.shortName}`,
-                })}
+                eyebrow={tr(site.featuresHeading.eyebrow)}
+                title={tr(site.featuresHeading.title)}
               />
               <div className="mt-14 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
                 {site.features.map((f, i) => {
@@ -324,8 +311,8 @@ function SchoolHome() {
             <div className="flex flex-wrap items-end justify-between gap-6">
               <SectionHeading
                 align="left"
-                eyebrow={tr({ en: "News & events", sw: "Habari na matukio" })}
-                title={tr({ en: "What's happening at school", sw: "Yanayoendelea shuleni" })}
+                eyebrow={tr(site.newsHeading.eyebrow)}
+                title={tr(site.newsHeading.title)}
               />
             </div>
             <div className="mt-12 grid gap-10 lg:grid-cols-[2fr_1fr]">
@@ -375,7 +362,7 @@ function SchoolHome() {
               <Reveal delay={150} className="rounded-2xl bg-foreground p-7 text-background">
                 <h3 className="flex items-center gap-2 text-2xl font-semibold">
                   <CalendarDays className="size-6 text-sun" />
-                  {tr({ en: "Upcoming events", sw: "Matukio yajayo" })}
+                  {tr(site.newsHeading.eventsTitle)}
                 </h3>
                 <ul className="mt-6 divide-y divide-background/15">
                   {site.events.map((e) => (
@@ -412,8 +399,8 @@ function SchoolHome() {
           <section className="bg-secondary">
             <div className="mx-auto max-w-7xl px-5 py-20 lg:py-28">
               <SectionHeading
-                eyebrow={tr({ en: "Gallery", sw: "Picha" })}
-                title={tr({ en: "Life at our school", sw: "Maisha shuleni kwetu" })}
+                eyebrow={tr(site.galleryHeading.eyebrow)}
+                title={tr(site.galleryHeading.title)}
               />
               <div className="mt-12 grid auto-rows-[180px] grid-cols-2 gap-4 md:auto-rows-[220px] md:grid-cols-4">
                 {gallery.map((g, i) => (
@@ -457,8 +444,8 @@ function SchoolHome() {
           <section className="border-y border-border bg-card">
             <div className="mx-auto max-w-7xl px-5 py-20 lg:py-28">
               <SectionHeading
-                eyebrow={tr({ en: "Testimonials", sw: "Shuhuda" })}
-                title={tr({ en: "What parents say", sw: "Wazazi wanasema nini" })}
+                eyebrow={tr(site.testimonialsHeading.eyebrow)}
+                title={tr(site.testimonialsHeading.title)}
               />
               <div className="mt-12">
                 <TestimonialSlider
@@ -490,20 +477,12 @@ function SchoolHome() {
               <Reveal className="max-w-2xl">
                 <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-sun">
                   <GraduationCap className="size-4" />
-                  {tr({ en: "Admissions 2027", sw: "Udahili 2027" })}
+                  {tr(site.cta.eyebrow)}
                 </p>
                 <h2 className="mt-3 text-3xl font-semibold leading-tight sm:text-5xl">
-                  {tr({
-                    en: "Places are open for the new school year",
-                    sw: "Nafasi ziko wazi kwa mwaka mpya wa masomo",
-                  })}
+                  {tr(site.cta.title)}
                 </h2>
-                <p className="mt-4 text-lg opacity-90">
-                  {tr({
-                    en: "Apply online in a few minutes. We will call you back.",
-                    sw: "Omba mtandaoni kwa dakika chache. Tutakupigia.",
-                  })}
-                </p>
+                <p className="mt-4 text-lg opacity-90">{tr(site.cta.body)}</p>
               </Reveal>
               <div className="flex shrink-0 flex-wrap gap-3">
                 <Button
@@ -512,7 +491,7 @@ function SchoolHome() {
                   className="h-12 rounded-full bg-sun px-7 text-sun-foreground hover:bg-sun/90"
                 >
                   <Link to="/$school/apply" params={{ school: school.slug }}>
-                    {tr({ en: "Start an application", sw: "Anza maombi" })}
+                    {tr(site.cta.applyLabel)}
                     <ArrowRight />
                   </Link>
                 </Button>
@@ -523,7 +502,7 @@ function SchoolHome() {
                   className="h-12 rounded-full border-white/70 bg-transparent px-7 text-white hover:bg-white hover:text-foreground"
                 >
                   <Link to="/$school/contact" params={{ school: school.slug }}>
-                    {tr({ en: "Book a visit", sw: "Panga kutembelea" })}
+                    {tr(site.cta.visitLabel)}
                   </Link>
                 </Button>
               </div>

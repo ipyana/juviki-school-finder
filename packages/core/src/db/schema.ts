@@ -20,6 +20,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { ROLES } from "../roles";
+import type { JsonValue } from "../site-content/fields";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () =>
@@ -32,6 +33,9 @@ const updatedAt = () =>
 const schoolColumn = () => text("school").notNull();
 const schoolCheck = (name: string, column: Parameters<typeof sql>[1]) =>
   check(name, sql`${column} in ('riverside', 'juviki')`);
+/** Website content can also belong to the main JUVIKI Schools site ("group"). */
+const siteScopeCheck = (name: string, column: Parameters<typeof sql>[1]) =>
+  check(name, sql`${column} in ('riverside', 'juviki', 'group')`);
 
 /* ---------- Logins (Better Auth's own tables) ---------- */
 
@@ -232,10 +236,28 @@ export const siteSections = pgTable(
     school: schoolColumn(),
     key: text("key").notNull(),
     enabled: boolean("enabled").notNull().default(true),
-    content: jsonb("content").$type<Record<string, string | number | boolean | null>>(),
+    content: jsonb("content").$type<JsonValue>(),
     updatedAt: updatedAt(),
   },
-  (t) => [schoolCheck("site_sections_school", t.school), unique().on(t.school, t.key)],
+  (t) => [siteScopeCheck("site_sections_school", t.school), unique().on(t.school, t.key)],
+);
+
+/**
+ * Pictures uploaded for website sections (hero slides, programmes, logos, director's photo…).
+ * Always public: they are only used on the public sites.
+ */
+export const siteAssets = pgTable(
+  "site_assets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** A school slug, or "group" for the main site. */
+    school: text("school").notNull(),
+    storagePath: text("storage_path").notNull().unique(),
+    contentType: text("content_type").notNull(),
+    uploadedBy: text("uploaded_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [siteScopeCheck("site_assets_school", t.school)],
 );
 
 export const newsPosts = pgTable(
@@ -323,6 +345,7 @@ export type Enquiry = typeof enquiries.$inferSelect;
 export type Application = typeof applications.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;
 export type StaffProfile = typeof staffProfiles.$inferSelect;
+export type SiteAsset = typeof siteAssets.$inferSelect;
 export type SiteSectionRow = typeof siteSections.$inferSelect;
 export type SchoolContentRow = typeof schoolContent.$inferSelect;
 export type NewsPost = typeof newsPosts.$inferSelect;

@@ -1,3 +1,4 @@
+import { safeWebUrl } from "@juviki/core/site-content/fields";
 import { Link } from "@tanstack/react-router";
 import { currentPortalUrl } from "@/lib/site-host";
 import {
@@ -15,24 +16,26 @@ import type { SchoolSiteContent } from "@/content/school-site";
 import { useLang } from "@/lib/i18n";
 import { formatPhone, SCHOOLS, type School } from "@/lib/schools";
 
-import { Crest } from "./Crest";
+import { Logo } from "./Logo";
 import { SCHOOL_NAV } from "./SchoolHeader";
 
 /** Site footer; pass `school` on a school's own site to show its links and contact details. */
 export function SiteFooter({
   school,
   contact = null,
+  logo = "",
 }: {
   school?: School;
   contact?: SchoolSiteContent["contact"] | null;
+  logo?: string;
 }) {
   const { tr } = useLang();
   const social = contact
     ? [
-        { href: contact.social.facebook, label: "Facebook", Icon: Facebook },
-        { href: contact.social.instagram, label: "Instagram", Icon: Instagram },
-        { href: contact.social.youtube, label: "YouTube", Icon: Youtube },
-        { href: contact.social.whatsapp, label: "WhatsApp", Icon: MessageCircle },
+        { href: safeWebUrl(contact.social.facebook), label: "Facebook", Icon: Facebook },
+        { href: safeWebUrl(contact.social.instagram), label: "Instagram", Icon: Instagram },
+        { href: safeWebUrl(contact.social.youtube), label: "YouTube", Icon: Youtube },
+        { href: safeWebUrl(contact.social.whatsapp), label: "WhatsApp", Icon: MessageCircle },
       ].filter((s) => s.href)
     : [];
 
@@ -49,7 +52,7 @@ export function SiteFooter({
         <div>
           <div className="flex items-center gap-3">
             <span className="rounded-full bg-background p-1.5">
-              <Crest className="size-9" />
+              <Logo src={logo} className="size-9" />
             </span>
             <span className="font-display text-xl font-semibold">
               {school ? school.shortName : "JUVIKI Schools"}

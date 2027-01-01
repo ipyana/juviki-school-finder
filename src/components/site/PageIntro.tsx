@@ -1,9 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 
-import { getSchoolSiteContent } from "@/content/school-site";
 import { useLang } from "@/lib/i18n";
-import { useSchool } from "@/lib/schools";
+import { useSiteContent } from "@/lib/site-content";
 
 /** Photo banner with breadcrumb at the top of each inner school page. */
 export function PageIntro({
@@ -15,9 +14,9 @@ export function PageIntro({
   title: string;
   lead: string;
 }) {
-  const school = useSchool();
+  const { school, site } = useSiteContent();
   const { tr } = useLang();
-  const image = getSchoolSiteContent(school).bannerImage;
+  const image = site.bannerImage;
   return (
     <section className="relative isolate overflow-hidden bg-foreground text-white">
       <img

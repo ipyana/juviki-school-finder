@@ -37,11 +37,16 @@ function SchoolLayout() {
       data-school={school.slug}
       className="flex min-h-screen flex-col bg-background text-foreground"
     >
-      <SchoolHeader school={school} mainSiteUrl={mainSiteUrl} contact={site.contact} />
+      <SchoolHeader
+        school={school}
+        mainSiteUrl={mainSiteUrl}
+        contact={site.contact}
+        logo={site.branding.logo}
+      />
       <main className="flex-1">
         <Outlet />
       </main>
-      <SiteFooter school={school} contact={site.contact} />
+      <SiteFooter school={school} contact={site.contact} logo={site.branding.logo} />
     </div>
   );
 }

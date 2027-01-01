@@ -6,6 +6,7 @@ import type { StaffSession } from "@/lib/portal.functions";
 export type PortalPath =
   | "/dashboard"
   | "/website/sections"
+  | "/website/main-site"
   | "/website/staff"
   | "/website/news"
   | "/website/photos"
@@ -65,6 +66,16 @@ export const PRODUCTS: Product[] = [
           {
             to: "/website/sections",
             label: { en: "Pages and sections", sw: "Kurasa na sehemu" },
+          },
+        ],
+      },
+      {
+        title: { en: "Main site", sw: "Tovuti kuu" },
+        visible: (s) => s.isSuperAdmin,
+        links: [
+          {
+            to: "/website/main-site",
+            label: { en: "JUVIKI Schools page", sw: "Ukurasa wa JUVIKI Schools" },
           },
         ],
       },

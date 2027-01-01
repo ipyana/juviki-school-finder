@@ -3,7 +3,8 @@
  *
  *   bun run admin:create -- --email you@example.com --name "Your Name" --password '...'
  *
- * Until invitations arrive in phase 2, this is also how staff passwords are reset.
+ * Staff are invited from the portal; this script is for the first super admin and for resetting a
+ * password by hand.
  */
 import { betterAuth } from "better-auth";
 import { and, eq, isNull } from "drizzle-orm";

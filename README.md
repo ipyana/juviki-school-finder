@@ -75,8 +75,14 @@ Then sign in at http://localhost:8081. Run the same command again to reset a pas
    SSL mode to **Full (strict)**.
 4. Open ports 80 and 443 on the server's firewall.
 5. Start everything: `docker compose --profile server up -d --build`
-6. Create the super admin accounts with the `admin:create` command above.
+6. Create the first super admin with the `admin:create` command above. Everyone else is invited
+   from the portal (Settings › Users and roles).
 7. Copy the old data across (next section).
+
+**Staff invitations by email:** set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and
+`MAIL_FROM` in `.env` with the details from your mail provider (promail.maxnate.com), then restart
+the portal. Until then, inviting someone shows a link to send them yourself. School admins can
+invite and manage staff of their own school; only super admins can make super admins.
 
 To update after new code is merged: `git pull && docker compose --profile server up -d --build`.
 New database migrations run automatically before the site starts.

@@ -5,7 +5,7 @@ import { EnquiryForm } from "@/components/site/EnquiryForm";
 import { PageIntro } from "@/components/site/PageIntro";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHeading } from "@/components/site/SectionHeading";
-import { getSchoolSiteContent } from "@/content/school-site";
+import { useSiteContent } from "@/lib/site-content";
 import { useLang } from "@/lib/i18n";
 import { formatPhone, SCHOOLS, schoolHead, useSchool } from "@/lib/schools";
 
@@ -23,7 +23,7 @@ function Contact() {
   const school = useSchool();
   const { tr } = useLang();
   const other = SCHOOLS.find((s) => s.slug !== school.slug);
-  const contact = getSchoolSiteContent(school).contact;
+  const contact = useSiteContent().site.contact;
   return (
     <>
       <PageIntro

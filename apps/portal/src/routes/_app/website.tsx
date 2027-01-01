@@ -1,28 +1,27 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import type { SchoolSlug } from "@juviki/core/schools";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
-import { WebsiteEditor } from "@/components/website/WebsiteEditor";
-import { useLang } from "@/lib/i18n";
+import { SchoolGuard } from "@/components/data/SchoolGuard";
+import type { StaffSession } from "@/lib/portal.functions";
+
+/** Website pages need a content role at one school or more. */
+export function requireContentRole({ context }: { context: { session: StaffSession } }) {
+  if (context.session.contentSchools.length === 0) throw redirect({ to: "/dashboard" });
+}
 
 export const Route = createFileRoute("/_app/website")({
-  head: () => ({ meta: [{ title: "Website | JUVIKI Portal" }] }),
-  beforeLoad: ({ context }) => {
-    if (context.session.contentSchools.length === 0) throw redirect({ to: "/dashboard" });
+  beforeLoad: ({ context, location }) => {
+    requireContentRole({ context });
+    if (location.pathname.replace(/\/$/, "") === "/website")
+      throw redirect({ to: "/website/sections" });
   },
-  component: Website,
+  component: WebsiteLayout,
 });
 
-function Website() {
-  const { tr } = useLang();
+function WebsiteLayout() {
   const { session } = Route.useRouteContext();
   return (
-    <div>
-      <h1 className="text-3xl font-semibold">
-        {tr({ en: "Website content", sw: "Taarifa za tovuti" })}
-      </h1>
-      <div className="mt-4">
-        <WebsiteEditor schools={session.contentSchools as SchoolSlug[]} />
-      </div>
-    </div>
+    <SchoolGuard allowed={session.contentSchools}>
+      <Outlet />
+    </SchoolGuard>
   );
 }

@@ -12,7 +12,10 @@
     "./content.server": "./src/content.server.ts",
     "./cms-types": "./src/cms-types.ts",
     "./schools": "./src/schools.ts",
-    "./cms-validation": "./src/cms-validation.ts"
+    "./cms-validation": "./src/cms-validation.ts",
+    "./site-sections": "./src/site-sections.ts",
+    "./mail.server": "./src/mail.server.ts",
+    "./roles": "./src/roles.ts"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate"
@@ -20,9 +23,12 @@
   "dependencies": {
     "better-auth": "^1.7.31",
     "drizzle-orm": "^0.45.4",
-    "postgres": "^4.3.0"
+    "nodemailer": "^11.4.1",
+    "postgres": "^4.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/nodemailer": "^8.0.2",
     "csv-parse": "^7.0.3",
     "drizzle-kit": "^0.31.11"
   }

@@ -8,6 +8,8 @@ const rootDir = path.resolve(import.meta.dirname, "../..");
 for (const [key, value] of Object.entries(loadEnv("development", rootDir, ""))) {
   process.env[key] ??= value;
 }
+// Keep uploads in the repository's data/uploads, where the website reads them, not under apps/portal.
+process.env["UPLOAD_DIR"] ??= path.join(rootDir, "data/uploads");
 
 export default defineConfig({
   vite: { server: { port: 8081 } },

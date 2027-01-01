@@ -26,8 +26,8 @@ export function authOptions(db: Db) {
     // Staff sign in on the portal.
     baseURL: process.env["PORTAL_URL"] ?? `https://portal.${ROOT_DOMAIN}`,
     trustedOrigins: trustedOrigins(),
-    // Staff accounts are made by a super admin (scripts/create-admin.ts now, invitations in
-    // phase 2); nobody can sign themselves up.
+    // Staff join by invitation from the portal (or scripts/create-admin.ts for the first super
+    // admin); nobody can sign themselves up.
     emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 8 },
     session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
     rateLimit: { enabled: true, storage: "memory" },

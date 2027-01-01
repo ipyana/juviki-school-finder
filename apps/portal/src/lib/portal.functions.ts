@@ -24,7 +24,8 @@ async function server() {
 
 /** Who is signed in and what they may do; null when nobody is. */
 export const getStaffSession = createServerFn({ method: "GET" }).handler(async () => {
-  const { getCurrentUser, contentSchools, admissionsSchools } = await server();
+  const { getCurrentUser, contentSchools, admissionsSchools, userAdminSchools, isSuperAdmin } =
+    await server();
   const user = await getCurrentUser();
   if (!user) return null;
   return {
@@ -33,6 +34,9 @@ export const getStaffSession = createServerFn({ method: "GET" }).handler(async (
     name: user.name,
     contentSchools: contentSchools(user.memberships, ALL_SCHOOLS),
     admissionsSchools: admissionsSchools(user.memberships, ALL_SCHOOLS),
+    userAdminSchools: userAdminSchools(user.memberships, ALL_SCHOOLS),
+    isSuperAdmin: isSuperAdmin(user.memberships),
+    memberships: user.memberships.map((m) => ({ role: m.role, school: m.school })),
   };
 });
 
@@ -353,3 +357,160 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
   ]);
   return { applications, enquiries, news, photos };
 });
+
+/* ---------- Pages and sections ---------- */
+
+/**
+ * Switches a website section on or off and, for sections with an editor, saves its wording.
+ * `content` undefined keeps the saved wording; null clears it (back to the built-in text).
+ */
+export const saveSiteSection = createServerFn({ method: "POST" })
+  .validator(
+    schoolInput.extend({
+      key: z.string().max(60),
+      enabled: z.boolean(),
+      content: z
+        .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
+        .nullable()
+        .optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const s = await requireContentAccess(data.school);
+    const { EDITOR_SCHEMAS, sectionDef } = await import("@juviki/core/site-sections");
+    const def = sectionDef(data.key);
+    if (!def) throw new Error("Unknown section");
+    if (!def.canHide && !data.enabled) throw new Error("This section can't be switched off");
+    let content = data.content;
+    if (content) {
+      if (!def.editor) throw new Error("This section has no wording to save");
+      content = EDITOR_SCHEMAS[def.editor].parse(content);
+    }
+    const t = s.schema.siteSections;
+    const set =
+      content === undefined ? { enabled: data.enabled } : { enabled: data.enabled, content };
+    await s.db
+      .insert(t)
+      .values({
+        school: data.school,
+        key: data.key,
+        enabled: data.enabled,
+        content: content ?? null,
+      })
+      .onConflictDoUpdate({ target: [t.school, t.key], set });
+    return { ok: true as const };
+  });
+
+/* ---------- Staff profiles ---------- */
+
+const staffFields = schoolInput.extend({
+  id: z.uuid().nullable(),
+  name: text(120).min(1),
+  role_en: text(120).min(1),
+  role_sw: text(120).min(1),
+  bio_en: text(1500),
+  bio_sw: text(1500),
+  sort_order: z.number().int(),
+  is_published: z.boolean(),
+  remove_photo: z.boolean(),
+});
+
+/**
+ * Creates or updates a staff profile. Sent as form data so a photo can come with it: `file`
+ * replaces the photo, `remove_photo` takes it away.
+ */
+export const saveStaff = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    if (!(input instanceof FormData)) throw new Error("Expected form data");
+    const file = input.get("file");
+    const photo = file instanceof File && file.size > 0 ? file : null;
+    if (photo && (photo.size > PHOTO_MAX_BYTES || photoValidationError(photo))) {
+      throw new Error("Photo must be JPEG, PNG or WebP and at most 5 MB");
+    }
+    const str = (k: string) => String(input.get(k) ?? "");
+    const fields = staffFields.parse({
+      school: str("school"),
+      id: str("id") || null,
+      name: str("name"),
+      role_en: str("role_en"),
+      role_sw: str("role_sw"),
+      bio_en: str("bio_en"),
+      bio_sw: str("bio_sw"),
+      sort_order: Number(str("sort_order")) || 0,
+      is_published: str("is_published") === "true",
+      remove_photo: str("remove_photo") === "true",
+    });
+    return { ...fields, photo };
+  })
+  .handler(async ({ data }) => {
+    const s = await requireContentAccess(data.school);
+    const t = s.schema.staffProfiles;
+    const { saveUpload, removeUpload } = await import("@juviki/core/storage.server");
+
+    const [existing] = data.id
+      ? await s.db
+          .select({ photoPath: t.photoPath })
+          .from(t)
+          .where(s.and(s.eq(t.id, data.id), s.eq(t.school, data.school)))
+          .limit(1)
+      : [];
+    if (data.id && !existing) throw new Error("Staff profile not found");
+
+    let photo: { photoPath: string | null; photoContentType: string | null } | undefined;
+    if (data.photo) {
+      const path = `${data.school}/staff/${crypto.randomUUID()}.${EXTENSIONS[data.photo.type] ?? "jpg"}`;
+      await saveUpload(path, new Uint8Array(await data.photo.arrayBuffer()));
+      photo = { photoPath: path, photoContentType: data.photo.type };
+    } else if (data.remove_photo) {
+      photo = { photoPath: null, photoContentType: null };
+    }
+
+    const values = {
+      name: data.name,
+      roleEn: data.role_en,
+      roleSw: data.role_sw,
+      bioEn: data.bio_en,
+      bioSw: data.bio_sw,
+      sortOrder: data.sort_order,
+      isPublished: data.is_published,
+      ...photo,
+    };
+    try {
+      if (data.id) {
+        await s.db
+          .update(t)
+          .set(values)
+          .where(s.and(s.eq(t.id, data.id), s.eq(t.school, data.school)));
+      } else {
+        await s.db.insert(t).values({ ...values, school: data.school });
+      }
+    } catch (error) {
+      if (photo?.photoPath) await removeUpload(photo.photoPath);
+      throw error;
+    }
+    // The old photo file is no longer used once a new one is saved or the photo is removed.
+    if (photo && existing?.photoPath) {
+      await removeUpload(existing.photoPath).catch((error: unknown) =>
+        console.warn("Uploaded file cleanup needs attention", error),
+      );
+    }
+    return { ok: true as const };
+  });
+
+export const deleteStaff = createServerFn({ method: "POST" })
+  .validator(deleteInput)
+  .handler(async ({ data }) => {
+    const s = await requireContentAccess(data.school);
+    const t = s.schema.staffProfiles;
+    const [deleted] = await s.db
+      .delete(t)
+      .where(s.and(s.eq(t.id, data.id), s.eq(t.school, data.school)))
+      .returning({ photoPath: t.photoPath });
+    if (deleted?.photoPath) {
+      const { removeUpload } = await import("@juviki/core/storage.server");
+      await removeUpload(deleted.photoPath).catch((error: unknown) =>
+        console.warn("Uploaded file cleanup needs attention", error),
+      );
+    }
+    return { ok: true as const };
+  });

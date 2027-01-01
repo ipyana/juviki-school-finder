@@ -33,6 +33,7 @@ dist-ssr
 
 # Self-hosting
 .env
-data/
+/data/
+**/data/uploads/
 backups/
 import/

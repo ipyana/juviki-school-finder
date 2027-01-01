@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { EMPTY_CONTENT } from "@juviki/core/cms-types";
-import { getPublicSchoolContent } from "@/lib/public-content.functions";
+import { getPublicGroupSections, getPublicSchoolContent } from "@/lib/public-content.functions";
 import type { SchoolSlug } from "@/lib/schools";
 
 export const publicSchoolContentQuery = (school: SchoolSlug) =>
@@ -15,3 +15,14 @@ export const publicSchoolContentQuery = (school: SchoolSlug) =>
       }),
     staleTime: 5 * 60 * 1000,
   });
+
+export const publicGroupSectionsQuery = queryOptions({
+  queryKey: ["public-group-sections"],
+  // If the database can't be reached, the page still renders with its built-in content.
+  queryFn: () =>
+    getPublicGroupSections().catch((error: unknown) => {
+      console.error("Could not load the main site's content", error);
+      return {};
+    }),
+  staleTime: 5 * 60 * 1000,
+});

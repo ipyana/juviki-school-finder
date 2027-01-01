@@ -5,58 +5,21 @@ import riversideImg from "@/assets/school-riverside.jpg";
 
 import type { Text } from "./i18n";
 
-import type { SchoolSlug } from "@juviki/core/schools";
+import { SCHOOL_INFO, SCHOOL_SLUGS, type SchoolInfo, type SchoolSlug } from "@juviki/core/schools";
 
 export type { SchoolSlug };
 
-export interface School {
-  slug: SchoolSlug;
-  name: string;
-  shortName: string;
-  town: string;
-  region: string;
-  phone: string;
+export interface School extends SchoolInfo {
+  /** The school's photo, ready to use in an <img>. */
   image: string;
-  tagline: Text;
-  intro: Text;
 }
 
-export const SCHOOLS: School[] = [
-  {
-    slug: "riverside",
-    name: "Riverside Pre and Primary School",
-    shortName: "Riverside",
-    town: "Mbeya City",
-    region: "Mbeya",
-    phone: "+255765408208",
-    image: riversideImg,
-    tagline: {
-      en: "A bright beginning in the heart of Mbeya.",
-      sw: "Mwanzo mwema katikati ya jiji la Mbeya.",
-    },
-    intro: {
-      en: "Riverside welcomes children from pre-primary to Standard VII in a calm, green setting where every child is known by name.",
-      sw: "Riverside inapokea watoto kuanzia elimu ya awali hadi Darasa la Saba katika mazingira tulivu na ya kijani ambapo kila mtoto anajulikana kwa jina.",
-    },
-  },
-  {
-    slug: "juviki",
-    name: "Juviki Pre and Primary School",
-    shortName: "Juviki Makambako",
-    town: "Makambako",
-    region: "Njombe",
-    phone: "+255655408208",
-    image: makambakoImg,
-    tagline: {
-      en: "Growing confident learners in Makambako.",
-      sw: "Tunalea wanafunzi wanaojiamini Makambako.",
-    },
-    intro: {
-      en: "Juviki Pre and Primary School gives Makambako families a warm, disciplined school where children learn well and grow in character.",
-      sw: "Juviki Pre and Primary School inazipa familia za Makambako shule yenye upendo na nidhamu ambapo watoto hujifunza vizuri na kukua kimaadili.",
-    },
-  },
-];
+const IMAGES: Record<SchoolSlug, string> = { riverside: riversideImg, juviki: makambakoImg };
+
+export const SCHOOLS: School[] = SCHOOL_SLUGS.map((slug) => ({
+  ...SCHOOL_INFO[slug],
+  image: IMAGES[slug],
+}));
 
 export function getSchool(slug: string | undefined): School | undefined {
   return SCHOOLS.find((s) => s.slug === slug);

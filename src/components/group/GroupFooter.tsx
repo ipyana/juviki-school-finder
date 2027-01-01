@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { currentPortalUrl } from "@/lib/site-host";
 import { Clock, MapPin, Phone } from "lucide-react";
 
-import { Crest } from "@/components/site/Crest";
-import { GROUP_SITE } from "@/content/group-site";
+import { Logo } from "@/components/site/Logo";
+import { useGroupContent } from "@/lib/site-content";
 import { useLang } from "@/lib/i18n";
 import { formatPhone, SCHOOLS } from "@/lib/schools";
 
@@ -12,6 +12,7 @@ import { SchoolLink } from "./SchoolLink";
 
 /** Footer of the main page only; the school sites keep their own footer. */
 export function GroupFooter({ external }: { external: boolean }) {
+  const { site } = useGroupContent();
   const { tr } = useLang();
   return (
     <footer className="bg-foreground text-background">
@@ -20,7 +21,7 @@ export function GroupFooter({ external }: { external: boolean }) {
         <div>
           <div className="flex items-center gap-3">
             <span className="rounded-full bg-background p-1.5">
-              <Crest className="size-9" />
+              <Logo src={site.branding.logo} className="size-9" />
             </span>
             <span className="font-display text-xl font-semibold">JUVIKI Schools</span>
           </div>
@@ -32,7 +33,7 @@ export function GroupFooter({ external }: { external: boolean }) {
           </p>
           <p className="mt-5 inline-flex items-center gap-2 text-sm opacity-75">
             <Clock className="size-4 text-sun" />
-            {tr(GROUP_SITE.hours)}
+            {tr(site.hours)}
           </p>
         </div>
 

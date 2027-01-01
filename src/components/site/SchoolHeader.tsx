@@ -16,7 +16,7 @@ import { useLang } from "@/lib/i18n";
 import { formatPhone, type School } from "@/lib/schools";
 import { cn } from "@/lib/utils";
 
-import { Crest } from "./Crest";
+import { Logo } from "./Logo";
 import { LanguageSwitch } from "./LanguageSwitch";
 
 export const SCHOOL_NAV = [
@@ -31,10 +31,12 @@ export function SchoolHeader({
   school,
   mainSiteUrl,
   contact,
+  logo,
 }: {
   school: School;
   mainSiteUrl: string | null;
   contact: SchoolSiteContent["contact"];
+  logo: string;
 }) {
   const { tr } = useLang();
   const [scrolled, setScrolled] = useState(false);
@@ -108,7 +110,10 @@ export function SchoolHeader({
             params={{ school: school.slug }}
             className="flex min-w-0 items-center gap-3"
           >
-            <Crest className={cn("shrink-0 transition-all", scrolled ? "size-10" : "size-12")} />
+            <Logo
+              src={logo}
+              className={cn("shrink-0 transition-all", scrolled ? "size-10" : "size-12")}
+            />
             <span className="min-w-0">
               <span className="block truncate font-display text-lg font-semibold leading-tight sm:text-xl">
                 <span className="sm:hidden">{school.shortName}</span>
@@ -164,7 +169,7 @@ export function SchoolHeader({
               >
                 <SheetHeader className="border-b border-border p-5 text-left">
                   <SheetTitle className="flex items-center gap-3 font-display">
-                    <Crest className="size-9" />
+                    <Logo src={logo} className="size-9" />
                     {school.shortName}
                   </SheetTitle>
                 </SheetHeader>

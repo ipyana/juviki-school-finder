@@ -1,7 +1,7 @@
 import { Clock, MapPin, Menu, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { Crest } from "@/components/site/Crest";
+import { Logo } from "@/components/site/Logo";
 import { LanguageSwitch } from "@/components/site/LanguageSwitch";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +12,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { GROUP_SITE } from "@/content/group-site";
+import { useGroupContent } from "@/lib/site-content";
 import { useLang } from "@/lib/i18n";
 import { formatPhone, SCHOOLS } from "@/lib/schools";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,7 @@ export const GROUP_NAV = [
 ] as const;
 
 export function GroupHeader() {
+  const { site } = useGroupContent();
   const { tr } = useLang();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -61,7 +62,7 @@ export function GroupHeader() {
             </span>
             <span className="hidden items-center gap-1.5 opacity-85 xl:inline-flex">
               <Clock className="size-3.5" />
-              {tr(GROUP_SITE.hours)}
+              {tr(site.hours)}
             </span>
           </div>
           <LanguageSwitch />
@@ -81,7 +82,10 @@ export function GroupHeader() {
           )}
         >
           <a href="#top" className="flex min-w-0 items-center gap-3">
-            <Crest className={cn("shrink-0 transition-all", scrolled ? "size-10" : "size-12")} />
+            <Logo
+              src={site.branding.logo}
+              className={cn("shrink-0 transition-all", scrolled ? "size-10" : "size-12")}
+            />
             <span className="min-w-0">
               <span className="block truncate font-display text-xl font-semibold leading-tight">
                 JUVIKI Schools
@@ -131,7 +135,7 @@ export function GroupHeader() {
               >
                 <SheetHeader className="border-b border-border p-5 text-left">
                   <SheetTitle className="flex items-center gap-3 font-display">
-                    <Crest className="size-9" />
+                    <Logo src={site.branding.logo} className="size-9" />
                     JUVIKI Schools
                   </SheetTitle>
                 </SheetHeader>

@@ -6,6 +6,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import type { SchoolContent } from "@juviki/core/cms-types";
+import type { JsonValue } from "@juviki/core/site-content/fields";
+import type { SiteSections } from "@juviki/core/site-sections";
 import { PHOTO_MAX_BYTES, photoValidationError, sniffImageType } from "@juviki/core/cms-validation";
 import { SCHOOL_SLUGS } from "@juviki/core/schools";
 
@@ -364,31 +366,43 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
 
 /* ---------- Pages and sections ---------- */
 
+/** A school's site, or "group" for the main JUVIKI Schools site (super admins only). */
+const siteScopeSchema = z.enum([...SCHOOL_SLUGS, "group"]);
+
+export const getSiteSections = createServerFn({ method: "GET" })
+  .validator(z.object({ scope: siteScopeSchema }))
+  .handler(async ({ data }): Promise<SiteSections> => {
+    await requireContentAccess(data.scope);
+    const { loadSiteSections } = await import("@juviki/core/content.server");
+    return loadSiteSections(data.scope);
+  });
+
 /**
- * Switches a website section on or off and, for sections with an editor, saves its wording.
- * `content` undefined keeps the saved wording; null clears it (back to the built-in text).
+ * Switches a website section on or off and saves its content, checked against the section's
+ * fields. `content` undefined keeps what is saved; null goes back to the built-in content.
  */
 export const saveSiteSection = createServerFn({ method: "POST" })
   .validator(
-    schoolInput.extend({
+    z.object({
+      scope: siteScopeSchema,
       key: z.string().max(60),
       enabled: z.boolean(),
-      content: z
-        .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
-        .nullable()
-        .optional(),
+      content: z.json().nullable().optional(),
     }),
   )
   .handler(async ({ data }) => {
-    const s = await requireContentAccess(data.school);
-    const { EDITOR_SCHEMAS, sectionDef } = await import("@juviki/core/site-sections");
+    const s = await requireContentAccess(data.scope);
+    const { sectionDef, parseSectionContent } = await import("@juviki/core/site-sections");
     const def = sectionDef(data.key);
-    if (!def) throw new Error("Unknown section");
+    if (!def || def.scope !== (data.scope === "group" ? "group" : "school")) {
+      throw new Error("Unknown section");
+    }
     if (!def.canHide && !data.enabled) throw new Error("This section can't be switched off");
-    let content = data.content;
+    let content: JsonValue | null | undefined = data.content as JsonValue | null | undefined;
     if (content) {
-      if (!def.editor) throw new Error("This section has no wording to save");
-      content = EDITOR_SCHEMAS[def.editor].parse(content);
+      const parsed = parseSectionContent(def, content);
+      if (!parsed) throw new Error("The content doesn't fit this section");
+      content = parsed;
     }
     const t = s.schema.siteSections;
     const set =
@@ -396,13 +410,43 @@ export const saveSiteSection = createServerFn({ method: "POST" })
     await s.db
       .insert(t)
       .values({
-        school: data.school,
+        school: data.scope,
         key: data.key,
         enabled: data.enabled,
         content: content ?? null,
       })
       .onConflictDoUpdate({ target: [t.school, t.key], set });
     return { ok: true as const };
+  });
+
+/** Uploads a picture for a website section and returns its address. Form data: scope, file. */
+export const uploadSiteAsset = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    if (!(input instanceof FormData)) throw new Error("Expected form data");
+    const file = input.get("file");
+    if (!(file instanceof File)) throw new Error("No picture was sent");
+    if (file.size > PHOTO_MAX_BYTES) throw new Error("Pictures must be at most 5 MB");
+    return { scope: siteScopeSchema.parse(input.get("scope")), file };
+  })
+  .handler(async ({ data }) => {
+    const s = await requireContentAccess(data.scope);
+    const bytes = new Uint8Array(await data.file.arrayBuffer());
+    const contentType = sniffImageType(bytes);
+    if (!contentType) throw new Error("Pictures must be JPEG, PNG or WebP");
+    const { saveUpload, removeUpload } = await import("@juviki/core/storage.server");
+    const { mediaUrl } = await import("@juviki/core/cms-types");
+    const storagePath = `${data.scope}/site/${crypto.randomUUID()}.${EXTENSIONS[contentType]}`;
+    await saveUpload(storagePath, bytes);
+    try {
+      const user = await s.requireUser();
+      await s.db
+        .insert(s.schema.siteAssets)
+        .values({ school: data.scope, storagePath, contentType, uploadedBy: user.id });
+    } catch (error) {
+      await removeUpload(storagePath);
+      throw error;
+    }
+    return { url: mediaUrl(storagePath) };
   });
 
 /* ---------- Staff profiles ---------- */

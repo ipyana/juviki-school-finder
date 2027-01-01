@@ -8,10 +8,23 @@ import {
   galleryPhotos,
   newsPosts,
   schoolContent,
+  siteAssets,
   siteSections,
   staffProfiles,
 } from "./db/schema";
 import type { SiteSections } from "./site-sections";
+
+/** Section switches and saved content for a school, or "group" for the main site. */
+export async function loadSiteSections(scope: string): Promise<SiteSections> {
+  const rows = await getDb()
+    .select({ key: siteSections.key, enabled: siteSections.enabled, content: siteSections.content })
+    .from(siteSections)
+    .where(eq(siteSections.school, scope));
+  const sections: SiteSections = {};
+  for (const row of rows)
+    sections[row.key] = { enabled: row.enabled, content: row.content ?? null };
+  return sections;
+}
 
 /**
  * A school's editable website content. Visitors get published items only (and the latest few);
@@ -53,14 +66,7 @@ export async function loadSchoolContent(
       .where(and(eq(galleryPhotos.school, school), published(galleryPhotos.isPublished)))
       .orderBy(asc(galleryPhotos.sortOrder), desc(galleryPhotos.createdAt))
       .limit(includeHidden ? 500 : 12),
-    db
-      .select({
-        key: siteSections.key,
-        enabled: siteSections.enabled,
-        content: siteSections.content,
-      })
-      .from(siteSections)
-      .where(eq(siteSections.school, school)),
+    loadSiteSections(school),
     db
       .select()
       .from(staffProfiles)
@@ -68,9 +74,7 @@ export async function loadSchoolContent(
       .orderBy(asc(staffProfiles.sortOrder), asc(staffProfiles.createdAt)),
   ]);
 
-  const sections: SiteSections = {};
-  for (const row of sectionRows)
-    sections[row.key] = { enabled: row.enabled, content: row.content ?? null };
+  const sections = sectionRows;
 
   const a = admissions[0];
   return {
@@ -144,6 +148,17 @@ export async function findPhoto(
     )
     .limit(1);
   if (photo) return photo;
+  // Pictures uploaded for website sections are always public.
+  const [asset] = await db
+    .select({
+      school: siteAssets.school,
+      storagePath: siteAssets.storagePath,
+      contentType: siteAssets.contentType,
+    })
+    .from(siteAssets)
+    .where(eq(siteAssets.storagePath, storagePath))
+    .limit(1);
+  if (asset) return asset;
   const [person] = await db
     .select({
       school: staffProfiles.school,

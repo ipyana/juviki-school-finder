@@ -25,6 +25,7 @@ export function SidePanel({
   saving = false,
   submitLabel,
   extraActions,
+  wide = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -36,6 +37,8 @@ export function SidePanel({
   submitLabel?: string | undefined;
   /** Left-aligned footer buttons, e.g. Delete. */
   extraActions?: ReactNode;
+  /** A wider panel, for long forms. */
+  wide?: boolean;
 }) {
   const { tr } = useLang();
   const body = (
@@ -69,7 +72,9 @@ export function SidePanel({
   );
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-lg">
+      <SheetContent
+        className={`flex w-full flex-col gap-0 p-0 ${wide ? "sm:max-w-2xl" : "sm:max-w-lg"}`}
+      >
         {onSubmit ? (
           <form onSubmit={onSubmit} className="flex h-full flex-col">
             {body}

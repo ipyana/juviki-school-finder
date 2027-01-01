@@ -1,12 +1,8 @@
-import heroImg from "@/assets/hero-juviki.jpg";
-import makambakoImg from "@/assets/school-makambako.jpg";
-import riversideImg from "@/assets/school-riverside.jpg";
 import { ICONS } from "@/components/site/icons";
+import { resolveImages } from "@/content/images";
 import type { ContentPhoto as ContentPhotoData } from "@/content/school-site";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-
-const PHOTOS = { hero: heroImg, riverside: riversideImg, makambako: makambakoImg } as const;
 
 /** A content photo, or a styled stand-in with an icon until the real photo is supplied. */
 export function ContentPhoto({
@@ -22,7 +18,7 @@ export function ContentPhoto({
   if (photo.kind === "photo") {
     return (
       <img
-        src={PHOTOS[photo.key]}
+        src={resolveImages(photo.src)}
         alt={tr(photo.alt)}
         loading={eager ? "eager" : "lazy"}
         className={cn("size-full object-cover", className)}

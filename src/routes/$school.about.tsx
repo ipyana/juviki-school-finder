@@ -24,21 +24,6 @@ export const Route = createFileRoute("/$school/about")({
   component: About,
 });
 
-const VALUES: { icon: IconKey; text: Text }[] = [
-  { icon: "users", text: { en: "Respect for every person", sw: "Heshima kwa kila mtu" } },
-  {
-    icon: "shield",
-    text: { en: "Honesty in word and action", sw: "Uaminifu kwa maneno na matendo" },
-  },
-  { icon: "trophy", text: { en: "Hard work and discipline", sw: "Bidii na nidhamu" } },
-  { icon: "heart", text: { en: "Care for one another", sw: "Kujaliana" } },
-  { icon: "book", text: { en: "Love of learning", sw: "Kupenda kujifunza" } },
-  {
-    icon: "sprout",
-    text: { en: "Cleanliness and care for our environment", sw: "Usafi na kutunza mazingira" },
-  },
-];
-
 /** Staggers the pill photos so the middle two sit lower on wide screens. */
 const PILL_OFFSETS = ["lg:mt-0", "lg:mt-14", "lg:mt-14", "lg:mt-0"];
 
@@ -48,15 +33,9 @@ function About() {
   return (
     <>
       <PageIntro
-        eyebrow={tr({ en: "About us", sw: "Kuhusu sisi" })}
-        title={tr({
-          en: `A school where ${school.town} children thrive`,
-          sw: `Shule ambapo watoto wa ${school.town} hustawi`,
-        })}
-        lead={tr({
-          en: `${school.name} is part of JUVIKI Schools, a family of two pre-primary and primary schools in Mbeya and Makambako.`,
-          sw: `${school.name} ni sehemu ya JUVIKI Schools, familia ya shule mbili za awali na msingi zilizopo Mbeya na Makambako.`,
-        })}
+        eyebrow={tr(site.aboutIntro.eyebrow)}
+        title={tr(site.aboutIntro.title)}
+        lead={tr(site.aboutIntro.lead)}
       />
 
       {on("about.story") ? (
@@ -64,8 +43,8 @@ function About() {
           <Reveal>
             <SectionHeading
               align="left"
-              eyebrow={tr({ en: "Our story", sw: "Historia yetu" })}
-              title={tr({ en: "Growing with our community", sw: "Tunakua pamoja na jamii yetu" })}
+              eyebrow={tr(site.story.eyebrow)}
+              title={tr(site.story.title)}
             />
             <div className="mt-6 space-y-4 text-muted-foreground">
               {site.welcome.paragraphs.map((p) => (
@@ -103,22 +82,8 @@ function About() {
         <section className="bg-secondary">
           <div className="mx-auto grid max-w-7xl gap-8 px-5 py-20 md:grid-cols-2">
             {[
-              {
-                Icon: Target,
-                title: { en: "Our mission", sw: "Dhamira yetu" },
-                body: {
-                  en: "To give every child a strong start in learning and in character, in a safe and loving school.",
-                  sw: "Kumpa kila mtoto mwanzo imara wa kitaaluma na kimaadili, katika shule salama na yenye upendo.",
-                },
-              },
-              {
-                Icon: Eye,
-                title: { en: "Our vision", sw: "Dira yetu" },
-                body: {
-                  en: "Confident, capable and kind young people who are ready for secondary school and for life.",
-                  sw: "Vijana wanaojiamini, wenye uwezo na wema, walio tayari kwa sekondari na kwa maisha.",
-                },
-              },
+              { Icon: Target, ...site.missionVision.mission },
+              { Icon: Eye, ...site.missionVision.vision },
             ].map(({ Icon, title, body }, i) => (
               <Reveal
                 key={title.en}
@@ -138,17 +103,14 @@ function About() {
 
       {on("about.values") ? (
         <section className="mx-auto max-w-7xl px-5 py-20 lg:py-28">
-          <SectionHeading
-            eyebrow={tr({ en: "Our values", sw: "Maadili yetu" })}
-            title={tr({ en: "The values we teach", sw: "Maadili tunayofundisha" })}
-          />
+          <SectionHeading eyebrow={tr(site.values.eyebrow)} title={tr(site.values.title)} />
           <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {VALUES.map((v, i) => {
+            {site.values.items.map((v, i) => {
               const Icon = ICONS[v.icon];
               return (
                 <Reveal
                   as="li"
-                  key={v.text.en}
+                  key={i}
                   delay={(i % 3) * 100}
                   className="flex items-center gap-4 rounded-2xl bg-card p-5 font-semibold shadow-sm ring-1 ring-border"
                 >
@@ -200,8 +162,8 @@ function About() {
       {on("about.team") && cms.staff.length > 0 ? (
         <section className="mx-auto max-w-7xl px-5 py-20 lg:py-28">
           <SectionHeading
-            eyebrow={tr({ en: "Our team", sw: "Timu yetu" })}
-            title={tr({ en: "The people who teach and care", sw: "Watu wanaofundisha na kujali" })}
+            eyebrow={tr(site.teamHeading.eyebrow)}
+            title={tr(site.teamHeading.title)}
           />
           <ul className="mt-12 flex flex-wrap justify-center gap-8">
             {cms.staff.map((p, i) => (

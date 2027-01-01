@@ -2,7 +2,7 @@ import type { BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 
 import type { Db } from "./db/client.server";
-import { accounts, sessions, users, verifications } from "./db/schema";
+import { accounts, sessions, twoFactors, users, verifications } from "./db/schema";
 import { ROOT_DOMAIN } from "./schools";
 
 /** Every address the site is served from; sign-in requests from anywhere else are refused. */
@@ -20,7 +20,13 @@ export function authOptions(db: Db) {
   return {
     database: drizzleAdapter(db, {
       provider: "pg",
-      schema: { user: users, session: sessions, account: accounts, verification: verifications },
+      schema: {
+        user: users,
+        session: sessions,
+        account: accounts,
+        verification: verifications,
+        twoFactor: twoFactors,
+      },
     }),
     secret: process.env["BETTER_AUTH_SECRET"],
     // Staff sign in on the portal.

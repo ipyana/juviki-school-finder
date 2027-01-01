@@ -35,6 +35,22 @@ export const ACTION_NAMES: Record<ActivityAction, Text> = {
     en: "Went back to the built-in wording of an email",
     sw: "Amerudisha maneno ya awali ya barua pepe",
   },
+  two_step_on: {
+    en: "Turned on two-step sign-in for",
+    sw: "Amewasha kuingia kwa hatua mbili kwa",
+  },
+  two_step_off: {
+    en: "Turned off two-step sign-in for",
+    sw: "Amezima kuingia kwa hatua mbili kwa",
+  },
+  backup_codes_renewed: {
+    en: "Made new backup codes for",
+    sw: "Ametengeneza namba mpya za akiba kwa",
+  },
+  backup_code_used: {
+    en: "Signed in with a backup code as",
+    sw: "Ameingia kwa namba ya akiba kama",
+  },
 };
 
 export const KIND_NAMES: Record<ActivityKind, Text> = {

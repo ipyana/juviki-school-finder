@@ -54,6 +54,20 @@ Migrations run automatically before the website and portal restart. `.env` is no
 
 Once backups outside the server are set up, add `offsite-backup` to the end of that command.
 
+## Locked out of two-step sign-in
+
+If a super admin gets no emailed code and has no backup codes left, turn two-step sign-in off for
+them. Their password stays the same; they can turn it on again under Settings › Account. `--build`
+makes sure the command comes from the current code.
+
+```sh
+cd /opt/juviki-school-finder
+docker compose -f docker-compose.yml -f deploy/vps/docker-compose.vps.yml \
+  run --rm --build tools bun run admin:two-step-off -- --email you@example.com
+```
+
+A forgotten password is separate: reset it with the `admin:create` command above.
+
 ## Backups outside the server
 
 `backup` only writes database dumps to `./backups` on this same server. To also save the database

@@ -3,12 +3,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
 import { AuthFrame } from "@/components/AuthFrame";
+import { TwoStepCode } from "@/components/TwoStepCode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 import { useLang } from "@/lib/i18n";
 import { staffSessionQuery } from "@/lib/queries";
+import { requestCode, type CodeEmail } from "@/lib/two-step";
 
 export const Route = createFileRoute("/sign-in")({
   // Client-only: the session lives in the browser, so only the browser can tell who is signed in.
@@ -32,6 +34,16 @@ function Auth() {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Set once the password was right and a code is needed too. */
+  const [second, setSecond] = useState<{ email: string; codeEmail: CodeEmail } | null>(null);
+
+  // Leaves the first page alone when the person went back to it meanwhile.
+  const showCodeEmail = (codeEmail: CodeEmail) => setSecond((s) => s && { ...s, codeEmail });
+
+  async function enter() {
+    await queryClient.invalidateQueries({ queryKey: ["staff"] });
+    await navigate({ to: "/dashboard" });
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -49,7 +61,7 @@ function Auth() {
     }
     setBusy(true);
     setError(null);
-    const { error: err } = await authClient.signIn.email({ email, password });
+    const { data, error: err } = await authClient.signIn.email({ email, password });
     setBusy(false);
     if (err) {
       setError(
@@ -60,9 +72,25 @@ function Auth() {
       );
       return;
     }
-    await queryClient.invalidateQueries({ queryKey: ["staff"] });
-    navigate({ to: "/dashboard" });
+    if (data && "twoFactorRedirect" in data) {
+      setSecond({ email, codeEmail: "sending" });
+      showCodeEmail(await requestCode());
+      return;
+    }
+    await enter();
   }
+
+  if (second)
+    return (
+      <AuthFrame>
+        <TwoStepCode
+          {...second}
+          onCodeEmail={showCodeEmail}
+          onDone={enter}
+          onRestart={() => setSecond(null)}
+        />
+      </AuthFrame>
+    );
 
   return (
     <AuthFrame>

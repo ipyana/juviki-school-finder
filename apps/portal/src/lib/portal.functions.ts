@@ -31,8 +31,13 @@ export const getStaffSession = createServerFn({ method: "GET" }).handler(async (
     await server();
   const user = await getCurrentUser();
   if (!user) return null;
+  const { backupCodesLeft } = await import("@/server/two-step.server");
   return {
     userId: user.id,
+    twoStep: {
+      on: user.twoStepOn,
+      codesLeft: user.twoStepOn ? await backupCodesLeft(user.id) : 0,
+    },
     email: user.email,
     name: user.name,
     contentSchools: contentSchools(user.memberships, ALL_SCHOOLS),

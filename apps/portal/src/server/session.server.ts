@@ -10,6 +10,8 @@ export interface CurrentUser {
   id: string;
   email: string;
   name: string;
+  /** Signing in also asks them for a code. */
+  twoStepOn: boolean;
   memberships: Membership[];
 }
 
@@ -25,6 +27,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     id: session.user.id,
     email: session.user.email,
     name: session.user.name,
+    twoStepOn: session.user.twoFactorEnabled === true,
     memberships: rows,
   };
 }

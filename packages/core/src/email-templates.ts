@@ -15,6 +15,7 @@ export const EMAIL_KEYS = [
   "password_changed",
   "sign_in_alert",
   "one_time_code",
+  "two_step_off",
 ] as const;
 export type EmailKey = (typeof EMAIL_KEYS)[number];
 
@@ -162,22 +163,49 @@ export const EMAIL_TEMPLATES: Record<EmailKey, EmailTemplate> = {
   one_time_code: {
     name: { en: "One-time code (OTP)", sw: "Namba ya mara moja (OTP)" },
     when: {
-      en: "Not sent yet: it is ready for two-step sign-in, which comes next.",
-      sw: "Bado haitumwi: iko tayari kwa kuingia kwa hatua mbili, kunakofuata.",
+      en: "When someone with two-step sign-in signs in, and when they turn it on.",
+      sw: "Mtu mwenye kuingia kwa hatua mbili anapoingia, na anapoiwasha.",
     },
     words: { name: NAME, minutes: { ...MINUTES, sample: same("10") } },
     shows: { button: false, code: true, details: false },
     content: {
       subject: { en: "Your JUVIKI portal code", sw: "Namba yako ya portal ya JUVIKI" },
       intro: {
-        en: "Hello {name},\n\nUse this code to finish signing in. It works for {minutes} minutes.",
-        sw: "Habari {name},\n\nTumia namba hii kumaliza kuingia. Inafanya kazi kwa dakika {minutes}.",
+        en: "Hello {name},\n\nThis is your code for the JUVIKI Schools staff portal. It works for {minutes} minutes.",
+        sw: "Habari {name},\n\nHii ni namba yako ya portal ya wafanyakazi wa JUVIKI Schools. Inafanya kazi kwa dakika {minutes}.",
       },
       button: NO_TEXT,
       outro: {
-        en: "Never share this code. Nobody from JUVIKI Schools will ask you for it.",
-        sw: "Usimpe mtu yeyote namba hii. Hakuna mtu wa JUVIKI Schools atakayekuomba.",
+        en: "Never share this code. Nobody from JUVIKI Schools will ask you for it.\n\nIf you didn't ask for it, someone else may know your password. Change it now.",
+        sw: "Usimpe mtu yeyote namba hii. Hakuna mtu wa JUVIKI Schools atakayekuomba.\n\nKama hukuiomba, huenda mtu mwingine anajua nenosiri lako. Libadilishe sasa.",
       },
+    },
+  },
+  two_step_off: {
+    name: { en: "Two-step sign-in turned off", sw: "Kuingia kwa hatua mbili kumezimwa" },
+    when: {
+      en: "After someone turns off two-step sign-in on their account.",
+      sw: "Baada ya mtu kuzima kuingia kwa hatua mbili kwenye akaunti yake.",
+    },
+    words: {
+      name: NAME,
+      time: {
+        label: { en: "Date and time", sw: "Tarehe na saa" },
+        sample: same("01 Jan 2027, 20:15"),
+      },
+    },
+    shows: { button: true, code: false, details: false },
+    content: {
+      subject: {
+        en: "Two-step sign-in was turned off",
+        sw: "Kuingia kwa hatua mbili kumezimwa",
+      },
+      intro: {
+        en: "Hello {name},\n\nTwo-step sign-in was turned off for your JUVIKI Schools portal account on {time} (Tanzania time). Your password alone is now enough to sign in. If this was you, there is nothing to do.\n\nIf it wasn't you, reset your password now and turn it on again.",
+        sw: "Habari {name},\n\nKuingia kwa hatua mbili kumezimwa kwenye akaunti yako ya portal ya JUVIKI Schools {time} (saa za Tanzania). Sasa nenosiri pekee linatosha kuingia. Kama ni wewe, huhitaji kufanya chochote.\n\nKama si wewe, weka nenosiri jipya sasa na uiwashe tena.",
+      },
+      button: { en: "Reset your password", sw: "Weka nenosiri jipya" },
+      outro: NO_TEXT,
     },
   },
 };

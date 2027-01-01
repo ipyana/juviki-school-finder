@@ -64,6 +64,13 @@
       "when": 1798836077505,
       "tag": "0008_email_and_known_devices",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798837483791,
+      "tag": "0009_two_step_sign_in",
+      "breakpoints": true
     }
   ]
 }

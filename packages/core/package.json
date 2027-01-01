@@ -18,6 +18,7 @@
     "./site-sections": "./src/site-sections.ts",
     "./secrets.server": "./src/secrets.server.ts",
     "./email-templates": "./src/email-templates.ts",
+    "./two-step": "./src/two-step.ts",
     "./device-name": "./src/device-name.ts",
     "./mail.server": "./src/mail.server.ts",
     "./roles": "./src/roles.ts",

@@ -9,6 +9,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -190,6 +191,23 @@ export const schoolContent = pgTable(
   (t) => [schoolCheck("school_content_school", t.school), unique().on(t.school, t.section)],
 );
 
+/**
+ * On/off switch and saved wording for each website section (keys in src/site-sections.ts).
+ * No row means the section is on with its built-in wording.
+ */
+export const siteSections = pgTable(
+  "site_sections",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    school: schoolColumn(),
+    key: text("key").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    content: jsonb("content").$type<Record<string, string | number | boolean | null>>(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [schoolCheck("site_sections_school", t.school), unique().on(t.school, t.key)],
+);
+
 export const newsPosts = pgTable(
   "news_posts",
   {
@@ -251,6 +269,7 @@ export const galleryPhotos = pgTable(
 export type Role = (typeof ROLES)[number];
 export type Enquiry = typeof enquiries.$inferSelect;
 export type Application = typeof applications.$inferSelect;
+export type SiteSectionRow = typeof siteSections.$inferSelect;
 export type SchoolContentRow = typeof schoolContent.$inferSelect;
 export type NewsPost = typeof newsPosts.$inferSelect;
 export type FeeItem = typeof feeItems.$inferSelect;

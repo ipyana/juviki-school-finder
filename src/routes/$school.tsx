@@ -9,14 +9,19 @@ import {
 
 import { SchoolHeader } from "@/components/site/SchoolHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { getSchool, useSchool } from "@/lib/schools";
+import { publicSchoolContentQuery } from "@/lib/public-content";
+import { getSchool } from "@/lib/schools";
+import { useSiteContent } from "@/lib/site-content";
 import { currentHost, MAIN_SITE_URL } from "@/lib/site-host";
 
 // Each school's whole site lives under /$school so it can later be served from its own subdomain.
 export const Route = createFileRoute("/$school")({
   beforeLoad: () => ({ mainSiteUrl: currentHost().subdomainSchool ? MAIN_SITE_URL : null }),
-  loader: ({ params }) => {
-    if (!getSchool(params.school)) throw notFound();
+  loader: async ({ context, params }) => {
+    const school = getSchool(params.school);
+    if (!school) throw notFound();
+    // Section switches and saved wording are needed by the header, footer and every page.
+    await context.queryClient.ensureQueryData(publicSchoolContentQuery(school.slug));
     return null;
   },
   component: SchoolLayout,
@@ -25,18 +30,18 @@ export const Route = createFileRoute("/$school")({
 });
 
 function SchoolLayout() {
-  const school = useSchool();
+  const { school, site } = useSiteContent();
   const { mainSiteUrl } = Route.useRouteContext();
   return (
     <div
       data-school={school.slug}
       className="flex min-h-screen flex-col bg-background text-foreground"
     >
-      <SchoolHeader school={school} mainSiteUrl={mainSiteUrl} />
+      <SchoolHeader school={school} mainSiteUrl={mainSiteUrl} contact={site.contact} />
       <main className="flex-1">
         <Outlet />
       </main>
-      <SiteFooter school={school} />
+      <SiteFooter school={school} contact={site.contact} />
     </div>
   );
 }

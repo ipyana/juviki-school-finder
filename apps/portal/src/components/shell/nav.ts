@@ -1,16 +1,11 @@
-import {
-  Globe,
-  Inbox,
-  LayoutDashboard,
-  Settings,
-  type LucideIcon,
-} from "lucide-react";
+import { Globe, Inbox, LayoutDashboard, Settings, type LucideIcon } from "lucide-react";
 
 import type { Text } from "@/lib/i18n";
 import type { StaffSession } from "@/lib/portal.functions";
 
 export type PortalPath =
   | "/dashboard"
+  | "/website/sections"
   | "/website/news"
   | "/website/photos"
   | "/website/fees"
@@ -55,11 +50,20 @@ export const PRODUCTS: Product[] = [
   },
   {
     prefix: "/website",
-    to: "/website/news",
+    to: "/website/sections",
     label: { en: "Website", sw: "Tovuti" },
     icon: Globe,
     visible: (s) => s.contentSchools.length > 0,
     menu: [
+      {
+        title: { en: "Site", sw: "Tovuti" },
+        links: [
+          {
+            to: "/website/sections",
+            label: { en: "Pages and sections", sw: "Kurasa na sehemu" },
+          },
+        ],
+      },
       {
         title: { en: "Content", sw: "Maudhui" },
         links: [

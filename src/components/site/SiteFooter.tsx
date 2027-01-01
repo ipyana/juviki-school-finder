@@ -11,7 +11,7 @@ import {
   Youtube,
 } from "lucide-react";
 
-import { getSchoolSiteContent } from "@/content/school-site";
+import type { SchoolSiteContent } from "@/content/school-site";
 import { useLang } from "@/lib/i18n";
 import { formatPhone, SCHOOLS, type School } from "@/lib/schools";
 
@@ -19,9 +19,14 @@ import { Crest } from "./Crest";
 import { SCHOOL_NAV } from "./SchoolHeader";
 
 /** Site footer; pass `school` on a school's own site to show its links and contact details. */
-export function SiteFooter({ school }: { school?: School }) {
+export function SiteFooter({
+  school,
+  contact = null,
+}: {
+  school?: School;
+  contact?: SchoolSiteContent["contact"] | null;
+}) {
   const { tr } = useLang();
-  const contact = school ? getSchoolSiteContent(school).contact : null;
   const social = contact
     ? [
         { href: contact.social.facebook, label: "Facebook", Icon: Facebook },

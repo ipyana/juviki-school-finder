@@ -11,7 +11,8 @@ export function requireContentRole({ context }: { context: { session: StaffSessi
 export const Route = createFileRoute("/_app/website")({
   beforeLoad: ({ context, location }) => {
     requireContentRole({ context });
-    if (location.pathname.replace(/\/$/, "") === "/website") throw redirect({ to: "/website/news" });
+    if (location.pathname.replace(/\/$/, "") === "/website")
+      throw redirect({ to: "/website/sections" });
   },
   component: WebsiteLayout,
 });

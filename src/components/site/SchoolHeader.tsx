@@ -11,7 +11,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { getSchoolSiteContent } from "@/content/school-site";
+import type { SchoolSiteContent } from "@/content/school-site";
 import { useLang } from "@/lib/i18n";
 import { formatPhone, type School } from "@/lib/schools";
 import { cn } from "@/lib/utils";
@@ -30,12 +30,13 @@ export const SCHOOL_NAV = [
 export function SchoolHeader({
   school,
   mainSiteUrl,
+  contact,
 }: {
   school: School;
   mainSiteUrl: string | null;
+  contact: SchoolSiteContent["contact"];
 }) {
   const { tr } = useLang();
-  const contact = getSchoolSiteContent(school).contact;
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 

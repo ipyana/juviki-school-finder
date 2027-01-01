@@ -8,7 +8,14 @@ import { Detail } from "@/components/data/fields";
 import { PageHeader } from "@/components/data/PageHeader";
 import { matches, SearchInput } from "@/components/data/SearchInput";
 import { SidePanel } from "@/components/data/SidePanel";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatDate, formatPhone } from "@/lib/format";
 import { useLang } from "@/lib/i18n";
 import { enquiriesQuery } from "@/lib/queries";
@@ -41,11 +48,18 @@ function EnquiriesPage() {
         })}
       />
       {forSchool.length === 0 ? (
-        <EmptyState icon={MessageSquare} title={tr({ en: "No enquiries yet", sw: "Hakuna maswali bado" })} />
+        <EmptyState
+          icon={MessageSquare}
+          title={tr({ en: "No enquiries yet", sw: "Hakuna maswali bado" })}
+        />
       ) : (
         <>
           <div className="mb-3">
-            <SearchInput value={query} onChange={setQuery} placeholder={tr({ en: "Search enquiries", sw: "Tafuta maswali" })} />
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder={tr({ en: "Search enquiries", sw: "Tafuta maswali" })}
+            />
           </div>
           <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <Table>
@@ -60,9 +74,15 @@ function EnquiriesPage() {
               <TableBody>
                 {rows.map((q) => (
                   <TableRow key={q.id} className="cursor-pointer" onClick={() => setOpenId(q.id)}>
-                    <TableCell className="text-sm whitespace-nowrap">{formatDate(q.created_at)}</TableCell>
+                    <TableCell className="text-sm whitespace-nowrap">
+                      {formatDate(q.created_at)}
+                    </TableCell>
                     <TableCell>
-                      <button type="button" className="text-left font-semibold hover:underline" onClick={() => setOpenId(q.id)}>
+                      <button
+                        type="button"
+                        className="text-left font-semibold hover:underline"
+                        onClick={() => setOpenId(q.id)}
+                      >
                         {q.parent_name}
                       </button>
                     </TableCell>
@@ -82,16 +102,31 @@ function EnquiriesPage() {
         open={open !== null}
         onOpenChange={(o) => !o && setOpenId(null)}
         title={open?.parent_name ?? ""}
-        description={open ? `${tr({ en: "Received", sw: "Imepokelewa" })} ${formatDate(open.created_at)}` : undefined}
+        description={
+          open
+            ? `${tr({ en: "Received", sw: "Imepokelewa" })} ${formatDate(open.created_at)}`
+            : undefined
+        }
       >
         {open ? (
           <>
             <div className="grid grid-cols-2 gap-4">
               <Detail label={tr({ en: "Phone", sw: "Simu" })}>
-                <a href={`tel:${open.phone}`} className="font-semibold text-primary hover:underline">{formatPhone(open.phone)}</a>
+                <a
+                  href={`tel:${open.phone}`}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  {formatPhone(open.phone)}
+                </a>
               </Detail>
               <Detail label={tr({ en: "Email", sw: "Barua pepe" })}>
-                {open.email ? <a href={`mailto:${open.email}`} className="text-primary hover:underline">{open.email}</a> : "—"}
+                {open.email ? (
+                  <a href={`mailto:${open.email}`} className="text-primary hover:underline">
+                    {open.email}
+                  </a>
+                ) : (
+                  "—"
+                )}
               </Detail>
             </div>
             <Detail label={tr({ en: "Question", sw: "Swali" })}>

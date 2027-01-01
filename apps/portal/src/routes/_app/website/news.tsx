@@ -9,7 +9,14 @@ import { matches, SearchInput } from "@/components/data/SearchInput";
 import { SidePanel } from "@/components/data/SidePanel";
 import { StatusBadge } from "@/components/data/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatDate } from "@/lib/format";
 import { useLang } from "@/lib/i18n";
 import { deleteNews, saveNews } from "@/lib/portal.functions";
@@ -104,7 +111,11 @@ function NewsPage() {
       ) : (
         <>
           <div className="mb-3">
-            <SearchInput value={query} onChange={setQuery} placeholder={tr({ en: "Search news", sw: "Tafuta taarifa" })} />
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder={tr({ en: "Search news", sw: "Tafuta taarifa" })}
+            />
           </div>
           <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <Table>
@@ -119,14 +130,20 @@ function NewsPage() {
                 {rows.map((n) => (
                   <TableRow key={n.id} className="cursor-pointer" onClick={() => setForm({ ...n })}>
                     <TableCell>
-                      <button type="button" className="text-left font-semibold hover:underline" onClick={() => setForm({ ...n })}>
+                      <button
+                        type="button"
+                        className="text-left font-semibold hover:underline"
+                        onClick={() => setForm({ ...n })}
+                      >
                         {tr({ en: n.title_en, sw: n.title_sw })}
                       </button>
                       <span className="line-clamp-1 text-xs text-muted-foreground">
                         {tr({ en: n.body_en, sw: n.body_sw })}
                       </span>
                     </TableCell>
-                    <TableCell className="whitespace-nowrap text-sm">{formatDate(n.published_on)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-sm">
+                      {formatDate(n.published_on)}
+                    </TableCell>
                     <TableCell>
                       <StatusBadge published={n.is_published} />
                     </TableCell>
@@ -141,12 +158,21 @@ function NewsPage() {
       <SidePanel
         open={form !== null}
         onOpenChange={(open) => !open && setForm(null)}
-        title={form?.id ? tr({ en: "Edit news item", sw: "Badili taarifa" }) : tr({ en: "New news item", sw: "Taarifa mpya" })}
+        title={
+          form?.id
+            ? tr({ en: "Edit news item", sw: "Badili taarifa" })
+            : tr({ en: "New news item", sw: "Taarifa mpya" })
+        }
         onSubmit={save}
         saving={saving}
         extraActions={
           form?.id ? (
-            <Button type="button" variant="outline" onClick={() => remove(form.id!)} disabled={saving}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => remove(form.id!)}
+              disabled={saving}
+            >
               <Trash2 aria-hidden="true" /> {tr({ en: "Delete", sw: "Futa" })}
             </Button>
           ) : null
@@ -154,12 +180,44 @@ function NewsPage() {
       >
         {form ? (
           <>
-            <Field id="news-title-en" label={tr({ en: "Heading in English", sw: "Kichwa kwa Kiingereza" })} value={form.title_en} onChange={(title_en) => setForm({ ...form, title_en })} />
-            <Field id="news-title-sw" label={tr({ en: "Heading in Swahili", sw: "Kichwa kwa Kiswahili" })} value={form.title_sw} onChange={(title_sw) => setForm({ ...form, title_sw })} />
-            <Field id="news-body-en" label={tr({ en: "News in English", sw: "Taarifa kwa Kiingereza" })} value={form.body_en} onChange={(body_en) => setForm({ ...form, body_en })} multiline />
-            <Field id="news-body-sw" label={tr({ en: "News in Swahili", sw: "Taarifa kwa Kiswahili" })} value={form.body_sw} onChange={(body_sw) => setForm({ ...form, body_sw })} multiline />
-            <Field id="news-date" label={tr({ en: "News date", sw: "Tarehe ya taarifa" })} type="date" value={form.published_on} onChange={(published_on) => setForm({ ...form, published_on })} />
-            <PublishedSwitch id="news-published" checked={form.is_published} onChange={(is_published) => setForm({ ...form, is_published })} />
+            <Field
+              id="news-title-en"
+              label={tr({ en: "Heading in English", sw: "Kichwa kwa Kiingereza" })}
+              value={form.title_en}
+              onChange={(title_en) => setForm({ ...form, title_en })}
+            />
+            <Field
+              id="news-title-sw"
+              label={tr({ en: "Heading in Swahili", sw: "Kichwa kwa Kiswahili" })}
+              value={form.title_sw}
+              onChange={(title_sw) => setForm({ ...form, title_sw })}
+            />
+            <Field
+              id="news-body-en"
+              label={tr({ en: "News in English", sw: "Taarifa kwa Kiingereza" })}
+              value={form.body_en}
+              onChange={(body_en) => setForm({ ...form, body_en })}
+              multiline
+            />
+            <Field
+              id="news-body-sw"
+              label={tr({ en: "News in Swahili", sw: "Taarifa kwa Kiswahili" })}
+              value={form.body_sw}
+              onChange={(body_sw) => setForm({ ...form, body_sw })}
+              multiline
+            />
+            <Field
+              id="news-date"
+              label={tr({ en: "News date", sw: "Tarehe ya taarifa" })}
+              type="date"
+              value={form.published_on}
+              onChange={(published_on) => setForm({ ...form, published_on })}
+            />
+            <PublishedSwitch
+              id="news-published"
+              checked={form.is_published}
+              onChange={(is_published) => setForm({ ...form, is_published })}
+            />
           </>
         ) : null}
       </SidePanel>

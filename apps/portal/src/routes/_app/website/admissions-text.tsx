@@ -45,7 +45,10 @@ function AdmissionsTextPage() {
           sw: "Kichwa na utangulizi juu ya ukurasa wa Udahili wa shule.",
         })}
       />
-      <form onSubmit={save} className="max-w-2xl space-y-5 rounded-xl border border-border bg-card p-5">
+      <form
+        onSubmit={save}
+        className="max-w-2xl space-y-5 rounded-xl border border-border bg-card p-5"
+      >
         {data.admissions === null ? (
           <p className="rounded-lg bg-secondary p-3 text-sm text-muted-foreground">
             {tr({
@@ -54,10 +57,32 @@ function AdmissionsTextPage() {
             })}
           </p>
         ) : null}
-        <Field id="adm-title-en" label={tr({ en: "Heading in English", sw: "Kichwa kwa Kiingereza" })} value={form.title_en} onChange={(title_en) => setForm({ ...form, title_en })} />
-        <Field id="adm-title-sw" label={tr({ en: "Heading in Swahili", sw: "Kichwa kwa Kiswahili" })} value={form.title_sw} onChange={(title_sw) => setForm({ ...form, title_sw })} />
-        <Field id="adm-body-en" label={tr({ en: "Introduction in English", sw: "Utangulizi kwa Kiingereza" })} value={form.body_en} onChange={(body_en) => setForm({ ...form, body_en })} multiline />
-        <Field id="adm-body-sw" label={tr({ en: "Introduction in Swahili", sw: "Utangulizi kwa Kiswahili" })} value={form.body_sw} onChange={(body_sw) => setForm({ ...form, body_sw })} multiline />
+        <Field
+          id="adm-title-en"
+          label={tr({ en: "Heading in English", sw: "Kichwa kwa Kiingereza" })}
+          value={form.title_en}
+          onChange={(title_en) => setForm({ ...form, title_en })}
+        />
+        <Field
+          id="adm-title-sw"
+          label={tr({ en: "Heading in Swahili", sw: "Kichwa kwa Kiswahili" })}
+          value={form.title_sw}
+          onChange={(title_sw) => setForm({ ...form, title_sw })}
+        />
+        <Field
+          id="adm-body-en"
+          label={tr({ en: "Introduction in English", sw: "Utangulizi kwa Kiingereza" })}
+          value={form.body_en}
+          onChange={(body_en) => setForm({ ...form, body_en })}
+          multiline
+        />
+        <Field
+          id="adm-body-sw"
+          label={tr({ en: "Introduction in Swahili", sw: "Utangulizi kwa Kiswahili" })}
+          value={form.body_sw}
+          onChange={(body_sw) => setForm({ ...form, body_sw })}
+          multiline
+        />
         <div className="flex justify-end">
           <Button type="submit" disabled={saving}>
             {saving ? tr({ en: "Saving…", sw: "Inahifadhi…" }) : tr({ en: "Save", sw: "Hifadhi" })}

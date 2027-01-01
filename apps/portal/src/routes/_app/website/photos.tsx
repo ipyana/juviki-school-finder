@@ -71,8 +71,14 @@ function PhotosPage() {
       if (invalid) {
         toast.error(
           invalid === "type"
-            ? tr({ en: "Choose a JPEG, PNG or WebP image.", sw: "Chagua picha ya JPEG, PNG au WebP." })
-            : tr({ en: "The photo must be 5 MB or smaller.", sw: "Picha lazima iwe MB 5 au chini." }),
+            ? tr({
+                en: "Choose a JPEG, PNG or WebP image.",
+                sw: "Chagua picha ya JPEG, PNG au WebP.",
+              })
+            : tr({
+                en: "The photo must be 5 MB or smaller.",
+                sw: "Picha lazima iwe MB 5 au chini.",
+              }),
         );
         return;
       }
@@ -88,7 +94,9 @@ function PhotosPage() {
     setSaving(true);
     const ok = await run(
       action,
-      form.id ? { en: "Photo details saved.", sw: "Maelezo ya picha yamehifadhiwa." } : { en: "Photo uploaded.", sw: "Picha imepakiwa." },
+      form.id
+        ? { en: "Photo details saved.", sw: "Maelezo ya picha yamehifadhiwa." }
+        : { en: "Photo uploaded.", sw: "Picha imepakiwa." },
       { en: "The photo could not be saved.", sw: "Picha imeshindikana kuhifadhiwa." },
     );
     setSaving(false);
@@ -142,10 +150,16 @@ function PhotosPage() {
                 onClick={() => setForm({ ...p, file: null, sort_order: String(p.sort_order) })}
                 className="group block w-full overflow-hidden rounded-xl border border-border bg-card text-left hover:border-primary/50"
               >
-                <img src={p.url} alt={p.caption_en} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                <img
+                  src={p.url}
+                  alt={p.caption_en}
+                  loading="lazy"
+                  className="aspect-[4/3] w-full object-cover"
+                />
                 <div className="space-y-1.5 p-2.5">
                   <p className="line-clamp-1 text-sm font-semibold">
-                    {tr({ en: p.caption_en, sw: p.caption_sw }) || tr({ en: "No caption", sw: "Bila maelezo" })}
+                    {tr({ en: p.caption_en, sw: p.caption_sw }) ||
+                      tr({ en: "No caption", sw: "Bila maelezo" })}
                   </p>
                   <StatusBadge published={p.is_published} />
                 </div>
@@ -158,13 +172,22 @@ function PhotosPage() {
       <SidePanel
         open={form !== null}
         onOpenChange={(o) => !o && setForm(null)}
-        title={form?.id ? tr({ en: "Photo details", sw: "Maelezo ya picha" }) : tr({ en: "Upload photo", sw: "Pakia picha" })}
+        title={
+          form?.id
+            ? tr({ en: "Photo details", sw: "Maelezo ya picha" })
+            : tr({ en: "Upload photo", sw: "Pakia picha" })
+        }
         onSubmit={save}
         saving={saving}
         submitLabel={form?.id ? undefined : tr({ en: "Upload", sw: "Pakia" })}
         extraActions={
           form?.id ? (
-            <Button type="button" variant="outline" onClick={() => remove(form.id!)} disabled={saving}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => remove(form.id!)}
+              disabled={saving}
+            >
               <Trash2 aria-hidden="true" /> {tr({ en: "Delete", sw: "Futa" })}
             </Button>
           ) : null
@@ -186,10 +209,38 @@ function PhotosPage() {
                 />
               </div>
             )}
-            <Field id="photo-caption-en" label={tr({ en: "Caption in English (optional)", sw: "Maelezo kwa Kiingereza (si lazima)" })} value={form.caption_en} onChange={(caption_en) => setForm({ ...form, caption_en })} required={false} />
-            <Field id="photo-caption-sw" label={tr({ en: "Caption in Swahili (optional)", sw: "Maelezo kwa Kiswahili (si lazima)" })} value={form.caption_sw} onChange={(caption_sw) => setForm({ ...form, caption_sw })} required={false} />
-            <Field id="photo-order" type="number" label={tr({ en: "Order (smaller shows first)", sw: "Mpangilio (ndogo huanza)" })} value={form.sort_order} onChange={(sort_order) => setForm({ ...form, sort_order })} />
-            <PublishedSwitch id="photo-published" checked={form.is_published} onChange={(is_published) => setForm({ ...form, is_published })} />
+            <Field
+              id="photo-caption-en"
+              label={tr({
+                en: "Caption in English (optional)",
+                sw: "Maelezo kwa Kiingereza (si lazima)",
+              })}
+              value={form.caption_en}
+              onChange={(caption_en) => setForm({ ...form, caption_en })}
+              required={false}
+            />
+            <Field
+              id="photo-caption-sw"
+              label={tr({
+                en: "Caption in Swahili (optional)",
+                sw: "Maelezo kwa Kiswahili (si lazima)",
+              })}
+              value={form.caption_sw}
+              onChange={(caption_sw) => setForm({ ...form, caption_sw })}
+              required={false}
+            />
+            <Field
+              id="photo-order"
+              type="number"
+              label={tr({ en: "Order (smaller shows first)", sw: "Mpangilio (ndogo huanza)" })}
+              value={form.sort_order}
+              onChange={(sort_order) => setForm({ ...form, sort_order })}
+            />
+            <PublishedSwitch
+              id="photo-published"
+              checked={form.is_published}
+              onChange={(is_published) => setForm({ ...form, is_published })}
+            />
           </>
         ) : null}
       </SidePanel>

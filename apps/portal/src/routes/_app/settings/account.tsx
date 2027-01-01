@@ -22,7 +22,15 @@ const ROLE_NAMES: Record<string, Text> = {
   admissions_officer: { en: "Admissions officer", sw: "Afisa udahili" },
 };
 
-function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+function Section({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="grid gap-4 border-t border-border py-6 md:grid-cols-[16rem_1fr]">
       <div>
@@ -49,7 +57,9 @@ function AccountPage() {
     const { error } = await authClient.updateUser({ name: name.trim() });
     setSavingName(false);
     if (error) {
-      toast.error(tr({ en: "Your name could not be saved.", sw: "Jina lako limeshindikana kuhifadhiwa." }));
+      toast.error(
+        tr({ en: "Your name could not be saved.", sw: "Jina lako limeshindikana kuhifadhiwa." }),
+      );
       return;
     }
     await queryClient.invalidateQueries({ queryKey: ["staff", "session"] });
@@ -95,19 +105,32 @@ function AccountPage() {
     <div>
       <PageHeader
         title={tr({ en: "Account", sw: "Akaunti" })}
-        description={tr({ en: "Your name, password and roles.", sw: "Jina, nywila na majukumu yako." })}
+        description={tr({
+          en: "Your name, password and roles.",
+          sw: "Jina, nywila na majukumu yako.",
+        })}
       />
 
       <Section
         title={tr({ en: "Profile", sw: "Wasifu" })}
-        description={tr({ en: "The name other staff see in the portal.", sw: "Jina wanaloliona wafanyakazi wengine." })}
+        description={tr({
+          en: "The name other staff see in the portal.",
+          sw: "Jina wanaloliona wafanyakazi wengine.",
+        })}
       >
         <form onSubmit={saveName} className="space-y-4">
           <Detail label={tr({ en: "Email", sw: "Barua pepe" })}>{session.email}</Detail>
-          <Field id="account-name" label={tr({ en: "Full name", sw: "Jina kamili" })} value={name} onChange={setName} />
+          <Field
+            id="account-name"
+            label={tr({ en: "Full name", sw: "Jina kamili" })}
+            value={name}
+            onChange={setName}
+          />
           <div className="flex justify-end">
             <Button type="submit" disabled={savingName}>
-              {savingName ? tr({ en: "Saving…", sw: "Inahifadhi…" }) : tr({ en: "Save", sw: "Hifadhi" })}
+              {savingName
+                ? tr({ en: "Saving…", sw: "Inahifadhi…" })
+                : tr({ en: "Save", sw: "Hifadhi" })}
             </Button>
           </div>
         </form>
@@ -121,12 +144,32 @@ function AccountPage() {
         })}
       >
         <form onSubmit={savePassword} className="space-y-4">
-          <Field id="pw-current" type="password" label={tr({ en: "Current password", sw: "Nywila ya sasa" })} value={passwords.current} onChange={(current) => setPasswords({ ...passwords, current })} />
-          <Field id="pw-new" type="password" label={tr({ en: "New password", sw: "Nywila mpya" })} value={passwords.next} onChange={(next) => setPasswords({ ...passwords, next })} />
-          <Field id="pw-repeat" type="password" label={tr({ en: "Repeat new password", sw: "Rudia nywila mpya" })} value={passwords.repeat} onChange={(repeat) => setPasswords({ ...passwords, repeat })} />
+          <Field
+            id="pw-current"
+            type="password"
+            label={tr({ en: "Current password", sw: "Nywila ya sasa" })}
+            value={passwords.current}
+            onChange={(current) => setPasswords({ ...passwords, current })}
+          />
+          <Field
+            id="pw-new"
+            type="password"
+            label={tr({ en: "New password", sw: "Nywila mpya" })}
+            value={passwords.next}
+            onChange={(next) => setPasswords({ ...passwords, next })}
+          />
+          <Field
+            id="pw-repeat"
+            type="password"
+            label={tr({ en: "Repeat new password", sw: "Rudia nywila mpya" })}
+            value={passwords.repeat}
+            onChange={(repeat) => setPasswords({ ...passwords, repeat })}
+          />
           <div className="flex justify-end">
             <Button type="submit" disabled={savingPassword}>
-              {savingPassword ? tr({ en: "Saving…", sw: "Inahifadhi…" }) : tr({ en: "Change password", sw: "Badilisha nywila" })}
+              {savingPassword
+                ? tr({ en: "Saving…", sw: "Inahifadhi…" })
+                : tr({ en: "Change password", sw: "Badilisha nywila" })}
             </Button>
           </div>
         </form>
@@ -134,16 +177,25 @@ function AccountPage() {
 
       <Section
         title={tr({ en: "Roles", sw: "Majukumu" })}
-        description={tr({ en: "Given by a super admin or school admin.", sw: "Hutolewa na msimamizi." })}
+        description={tr({
+          en: "Given by a super admin or school admin.",
+          sw: "Hutolewa na msimamizi.",
+        })}
       >
         {session.memberships.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{tr({ en: "No roles yet.", sw: "Hakuna majukumu bado." })}</p>
+          <p className="text-sm text-muted-foreground">
+            {tr({ en: "No roles yet.", sw: "Hakuna majukumu bado." })}
+          </p>
         ) : (
           <ul className="space-y-2 text-sm">
             {session.memberships.map((m) => (
               <li key={`${m.role}-${m.school ?? "all"}`} className="flex justify-between gap-3">
-                <span className="font-semibold">{tr(ROLE_NAMES[m.role] ?? { en: m.role, sw: m.role })}</span>
-                <span className="text-muted-foreground">{m.school ? schoolName(m.school) : tr({ en: "All schools", sw: "Shule zote" })}</span>
+                <span className="font-semibold">
+                  {tr(ROLE_NAMES[m.role] ?? { en: m.role, sw: m.role })}
+                </span>
+                <span className="text-muted-foreground">
+                  {m.school ? schoolName(m.school) : tr({ en: "All schools", sw: "Shule zote" })}
+                </span>
               </li>
             ))}
           </ul>

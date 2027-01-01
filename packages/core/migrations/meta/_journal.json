@@ -15,6 +15,13 @@
       "when": 1798794399372,
       "tag": "0001_rename_school_slug_to_juviki",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798799869920,
+      "tag": "0002_site_sections",
+      "breakpoints": true
     }
   ]
 }

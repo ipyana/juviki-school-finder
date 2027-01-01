@@ -354,3 +354,46 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
   ]);
   return { applications, enquiries, news, photos };
 });
+
+/* ---------- Pages and sections ---------- */
+
+/**
+ * Switches a website section on or off and, for sections with an editor, saves its wording.
+ * `content` undefined keeps the saved wording; null clears it (back to the built-in text).
+ */
+export const saveSiteSection = createServerFn({ method: "POST" })
+  .validator(
+    schoolInput.extend({
+      key: z.string().max(60),
+      enabled: z.boolean(),
+      content: z
+        .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
+        .nullable()
+        .optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const s = await requireContentAccess(data.school);
+    const { EDITOR_SCHEMAS, sectionDef } = await import("@juviki/core/site-sections");
+    const def = sectionDef(data.key);
+    if (!def) throw new Error("Unknown section");
+    if (!def.canHide && !data.enabled) throw new Error("This section can't be switched off");
+    let content = data.content;
+    if (content) {
+      if (!def.editor) throw new Error("This section has no wording to save");
+      content = EDITOR_SCHEMAS[def.editor].parse(content);
+    }
+    const t = s.schema.siteSections;
+    const set =
+      content === undefined ? { enabled: data.enabled } : { enabled: data.enabled, content };
+    await s.db
+      .insert(t)
+      .values({
+        school: data.school,
+        key: data.key,
+        enabled: data.enabled,
+        content: content ?? null,
+      })
+      .onConflictDoUpdate({ target: [t.school, t.key], set });
+    return { ok: true as const };
+  });

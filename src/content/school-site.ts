@@ -9,6 +9,8 @@
 import heroImg from "@/assets/hero-juviki.jpg";
 import makambakoImg from "@/assets/school-makambako.jpg";
 import riversideImg from "@/assets/school-riverside.jpg";
+import { sectionContent, type SiteSections } from "@juviki/core/site-sections";
+
 import type { Text } from "@/lib/i18n";
 import type { School, SchoolSlug } from "@/lib/schools";
 
@@ -460,5 +462,59 @@ export function getSchoolSiteContent(school: School): SchoolSiteContent {
       },
     ],
     bannerImage: heroImg,
+  };
+}
+
+/**
+ * Applies the wording staff saved in the portal (Website › Pages and sections) over the built-in
+ * content. Anything not saved, or saved in an old shape, keeps the built-in version.
+ */
+export function applySiteSections(
+  site: SchoolSiteContent,
+  sections: SiteSections,
+): SchoolSiteContent {
+  const welcome = sectionContent(sections, "home.welcome", "welcome");
+  const stats = sectionContent(sections, "home.stats", "stats");
+  const contact = sectionContent(sections, "site.contact", "contact");
+  const paragraphs = (en: string, sw: string): Text[] => {
+    const split = (t: string) =>
+      t
+        .split(/\n\s*\n/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+    const e = split(en);
+    const s = split(sw);
+    return e.map((p, i) => ({ en: p, sw: s[i] ?? p }));
+  };
+  return {
+    ...site,
+    welcome: welcome
+      ? {
+          ...site.welcome,
+          name: welcome.name,
+          role: { en: welcome.role_en, sw: welcome.role_sw },
+          paragraphs: paragraphs(welcome.message_en, welcome.message_sw),
+          signOff: { en: welcome.sign_off_en, sw: welcome.sign_off_sw },
+        }
+      : site.welcome,
+    stats: stats
+      ? site.stats.map((stat, i) => ({
+          ...stat,
+          value: [stats.pupils, stats.teachers, stats.years, stats.pass_rate][i] ?? stat.value,
+        }))
+      : site.stats,
+    contact: contact
+      ? {
+          email: contact.email,
+          address: { en: contact.address_en, sw: contact.address_sw },
+          hours: { en: contact.hours_en, sw: contact.hours_sw },
+          social: {
+            facebook: contact.facebook,
+            instagram: contact.instagram,
+            youtube: contact.youtube,
+            whatsapp: contact.whatsapp,
+          },
+        }
+      : site.contact,
   };
 }

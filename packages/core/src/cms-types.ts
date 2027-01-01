@@ -1,3 +1,5 @@
+import type { SiteSections } from "./site-sections";
+
 /** Website content rows as the pages and the staff area use them. */
 export interface AdmissionsText {
   title_en: string;
@@ -43,9 +45,17 @@ export interface SchoolContent {
   news: NewsItem[];
   fees: FeeEntry[];
   photos: PhotoItem[];
+  /** On/off switches and saved wording, by section key. */
+  sections: SiteSections;
 }
 
-export const EMPTY_CONTENT: SchoolContent = { admissions: null, news: [], fees: [], photos: [] };
+export const EMPTY_CONTENT: SchoolContent = {
+  admissions: null,
+  news: [],
+  fees: [],
+  photos: [],
+  sections: {},
+};
 
 export function mediaUrl(storagePath: string): string {
   return `/media/${storagePath.split("/").map(encodeURIComponent).join("/")}`;

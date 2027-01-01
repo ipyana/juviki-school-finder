@@ -24,6 +24,7 @@ database, logins and file storage are managed in this repository.
 
 - Visitor-facing text is written inline as `tr({ en, sw })` from `useLang()` (`src/lib/i18n.tsx`); never a single-language string. Why: the whole site must switch between English and Swahili.
 - Editable page content for each school site (hero slides, welcome message, stats, programmes, events, gallery, testimonials, contact details) lives in `src/content/school-site.ts` as `Text` pairs and icon keys, never hard-coded in JSX. Why: it is placeholder content that a CMS will replace, so it must stay plain data.
+- Staff switch website sections on/off and edit some wording in the portal (Website › Pages and sections). Sections are listed in `packages/core/src/site-sections.ts`; school pages read them with `useSiteContent()` (`src/lib/site-content.ts`) and wrap each section in `on("<key>")`. A new section gets a key there first; never rename a key (it is stored in the database). Why: no saved row must mean "shown with the built-in text".
 - School slugs are defined in `packages/core/src/schools.ts`; the website's full school details are in `src/lib/schools.ts`, and pages read the current one with `useSchool()`. Why: one place to add or edit a school.
 - Every school page lives under `src/routes/$school.*`. Why: each school's site must be servable from its own subdomain later.
 - Per-school colours come from the `[data-school]` token overrides in `src/styles.css`, not from classes in components. Why: both school sites share the same components.

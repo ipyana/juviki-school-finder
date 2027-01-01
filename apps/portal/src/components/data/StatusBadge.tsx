@@ -17,7 +17,9 @@ export function StatusBadge({ published }: { published: boolean }) {
         className={cn("size-1.5 rounded-full", published ? "bg-primary" : "bg-muted-foreground")}
         aria-hidden="true"
       />
-      {published ? tr({ en: "Published", sw: "Imechapishwa" }) : tr({ en: "Hidden", sw: "Imefichwa" })}
+      {published
+        ? tr({ en: "Published", sw: "Imechapishwa" })
+        : tr({ en: "Hidden", sw: "Imefichwa" })}
     </span>
   );
 }

@@ -7,7 +7,13 @@ import { useLang } from "@/lib/i18n";
 import { useSchoolScope } from "@/lib/school-scope";
 
 /** Shows the page only when the person has the needed role at the school picked in the top bar. */
-export function SchoolGuard({ allowed, children }: { allowed: readonly string[]; children: ReactNode }) {
+export function SchoolGuard({
+  allowed,
+  children,
+}: {
+  allowed: readonly string[];
+  children: ReactNode;
+}) {
   const { tr } = useLang();
   const { school } = useSchoolScope();
   if (allowed.includes(school)) return <>{children}</>;

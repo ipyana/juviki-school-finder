@@ -120,16 +120,18 @@ export function AppShell({ session, children }: { session: StaffSession; childre
           {/* The area's links on small screens, where the menu column is hidden */}
           {product && product.menu.length > 0 ? (
             <div className="flex gap-1 overflow-x-auto border-b border-border bg-card px-3 py-2 md:hidden">
-              {product.menu.flatMap((g) => g.links).map((link) => (
-                <Link
-                  key={link.to}
-                  to={link.to}
-                  className="shrink-0 rounded-md px-2.5 py-1 text-sm text-muted-foreground"
-                  activeProps={{ className: "bg-secondary font-semibold text-foreground" }}
-                >
-                  {tr(link.label)}
-                </Link>
-              ))}
+              {product.menu
+                .flatMap((g) => g.links)
+                .map((link) => (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    className="shrink-0 rounded-md px-2.5 py-1 text-sm text-muted-foreground"
+                    activeProps={{ className: "bg-secondary font-semibold text-foreground" }}
+                  >
+                    {tr(link.label)}
+                  </Link>
+                ))}
             </div>
           ) : null}
           <main className="flex-1 overflow-y-auto">
@@ -242,19 +244,26 @@ function SearchDialog({
   };
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <CommandInput placeholder={tr({ en: "Go to a page or school…", sw: "Nenda kwenye ukurasa au shule…" })} />
+      <CommandInput
+        placeholder={tr({ en: "Go to a page or school…", sw: "Nenda kwenye ukurasa au shule…" })}
+      />
       <CommandList>
         <CommandEmpty>{tr({ en: "Nothing found.", sw: "Hakuna kilichopatikana." })}</CommandEmpty>
         {PRODUCTS.filter((p) => p.visible(session)).map((p) => (
           <CommandGroup key={p.prefix} heading={tr(p.label)}>
-            {(p.menu.length > 0 ? p.menu.flatMap((g) => g.links) : [{ to: p.to, label: p.label }]).map(
-              (link) => (
-                <CommandItem key={link.to} value={`${tr(p.label)} ${tr(link.label)}`} onSelect={() => go(link.to)}>
-                  <p.icon className="size-4" aria-hidden="true" />
-                  {tr(link.label)}
-                </CommandItem>
-              ),
-            )}
+            {(p.menu.length > 0
+              ? p.menu.flatMap((g) => g.links)
+              : [{ to: p.to, label: p.label }]
+            ).map((link) => (
+              <CommandItem
+                key={link.to}
+                value={`${tr(p.label)} ${tr(link.label)}`}
+                onSelect={() => go(link.to)}
+              >
+                <p.icon className="size-4" aria-hidden="true" />
+                {tr(link.label)}
+              </CommandItem>
+            ))}
           </CommandGroup>
         ))}
         {schools.length > 1 ? (

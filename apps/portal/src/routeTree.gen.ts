@@ -23,6 +23,7 @@ import { Route as AppWebsiteAdmissionsTextRouteImport } from './routes/_app/webs
 import { Route as AppWebsiteFeesRouteImport } from './routes/_app/website/fees'
 import { Route as AppWebsiteNewsRouteImport } from './routes/_app/website/news'
 import { Route as AppWebsitePhotosRouteImport } from './routes/_app/website/photos'
+import { Route as AppWebsiteSectionsRouteImport } from './routes/_app/website/sections'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -96,6 +97,11 @@ const AppWebsitePhotosRoute = AppWebsitePhotosRouteImport.update({
   path: '/photos',
   getParentRoute: () => AppWebsiteRoute,
 } as any)
+const AppWebsiteSectionsRoute = AppWebsiteSectionsRouteImport.update({
+  id: '/sections',
+  path: '/sections',
+  getParentRoute: () => AppWebsiteRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/website/fees': typeof AppWebsiteFeesRoute
   '/website/news': typeof AppWebsiteNewsRoute
   '/website/photos': typeof AppWebsitePhotosRoute
+  '/website/sections': typeof AppWebsiteSectionsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/website/fees': typeof AppWebsiteFeesRoute
   '/website/news': typeof AppWebsiteNewsRoute
   '/website/photos': typeof AppWebsitePhotosRoute
+  '/website/sections': typeof AppWebsiteSectionsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/_app/website/fees': typeof AppWebsiteFeesRoute
   '/_app/website/news': typeof AppWebsiteNewsRoute
   '/_app/website/photos': typeof AppWebsitePhotosRoute
+  '/_app/website/sections': typeof AppWebsiteSectionsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
@@ -168,6 +177,7 @@ export interface FileRouteTypes {
     | '/website/fees'
     | '/website/news'
     | '/website/photos'
+    | '/website/sections'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
     | '/website/fees'
     | '/website/news'
     | '/website/photos'
+    | '/website/sections'
     | '/api/auth/$'
   id:
     | '__root__'
@@ -201,6 +212,7 @@ export interface FileRouteTypes {
     | '/_app/website/fees'
     | '/_app/website/news'
     | '/_app/website/photos'
+    | '/_app/website/sections'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
@@ -312,6 +324,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWebsitePhotosRouteImport
       parentRoute: typeof AppWebsiteRoute
     }
+    '/_app/website/sections': {
+      id: '/_app/website/sections'
+      path: '/sections'
+      fullPath: '/website/sections'
+      preLoaderRoute: typeof AppWebsiteSectionsRouteImport
+      parentRoute: typeof AppWebsiteRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -341,6 +360,7 @@ interface AppWebsiteRouteChildren {
   AppWebsiteFeesRoute: typeof AppWebsiteFeesRoute
   AppWebsiteNewsRoute: typeof AppWebsiteNewsRoute
   AppWebsitePhotosRoute: typeof AppWebsitePhotosRoute
+  AppWebsiteSectionsRoute: typeof AppWebsiteSectionsRoute
 }
 
 const AppWebsiteRouteChildren: AppWebsiteRouteChildren = {
@@ -348,6 +368,7 @@ const AppWebsiteRouteChildren: AppWebsiteRouteChildren = {
   AppWebsiteFeesRoute: AppWebsiteFeesRoute,
   AppWebsiteNewsRoute: AppWebsiteNewsRoute,
   AppWebsitePhotosRoute: AppWebsitePhotosRoute,
+  AppWebsiteSectionsRoute: AppWebsiteSectionsRoute,
 }
 
 const AppWebsiteRouteWithChildren = AppWebsiteRoute._addFileChildren(

@@ -8,7 +8,14 @@ import { Detail } from "@/components/data/fields";
 import { PageHeader } from "@/components/data/PageHeader";
 import { matches, SearchInput } from "@/components/data/SearchInput";
 import { SidePanel } from "@/components/data/SidePanel";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { formatDate, formatPhone } from "@/lib/format";
 import { useLang } from "@/lib/i18n";
 import { applicationsQuery } from "@/lib/queries";
@@ -29,10 +36,19 @@ function ApplicationsPage() {
 
   const forSchool = data.filter((a) => a.school === school);
   const rows = forSchool.filter((a) =>
-    matches(query, a.child_name, a.parent_name, a.phone, a.email, a.class_applying, a.previous_school),
+    matches(
+      query,
+      a.child_name,
+      a.parent_name,
+      a.phone,
+      a.email,
+      a.class_applying,
+      a.previous_school,
+    ),
   );
   const open = forSchool.find((a) => a.id === openId) ?? null;
-  const gender = (g: string) => (g === "girl" ? tr({ en: "Girl", sw: "Msichana" }) : tr({ en: "Boy", sw: "Mvulana" }));
+  const gender = (g: string) =>
+    g === "girl" ? tr({ en: "Girl", sw: "Msichana" }) : tr({ en: "Boy", sw: "Mvulana" });
 
   return (
     <div>
@@ -44,11 +60,21 @@ function ApplicationsPage() {
         })}
       />
       {forSchool.length === 0 ? (
-        <EmptyState icon={Inbox} title={tr({ en: "No applications yet", sw: "Hakuna maombi bado" })} />
+        <EmptyState
+          icon={Inbox}
+          title={tr({ en: "No applications yet", sw: "Hakuna maombi bado" })}
+        />
       ) : (
         <>
           <div className="mb-3">
-            <SearchInput value={query} onChange={setQuery} placeholder={tr({ en: "Search by child, parent or phone", sw: "Tafuta kwa mtoto, mzazi au simu" })} />
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder={tr({
+                en: "Search by child, parent or phone",
+                sw: "Tafuta kwa mtoto, mzazi au simu",
+              })}
+            />
           </div>
           <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <Table>
@@ -64,12 +90,20 @@ function ApplicationsPage() {
               <TableBody>
                 {rows.map((a) => (
                   <TableRow key={a.id} className="cursor-pointer" onClick={() => setOpenId(a.id)}>
-                    <TableCell className="text-sm whitespace-nowrap">{formatDate(a.created_at)}</TableCell>
+                    <TableCell className="text-sm whitespace-nowrap">
+                      {formatDate(a.created_at)}
+                    </TableCell>
                     <TableCell>
-                      <button type="button" className="text-left font-semibold hover:underline" onClick={() => setOpenId(a.id)}>
+                      <button
+                        type="button"
+                        className="text-left font-semibold hover:underline"
+                        onClick={() => setOpenId(a.id)}
+                      >
                         {a.child_name}
                       </button>
-                      <span className="block text-xs text-muted-foreground">{gender(a.gender)}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {gender(a.gender)}
+                      </span>
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{a.class_applying}</TableCell>
                     <TableCell>{a.parent_name}</TableCell>
@@ -86,24 +120,49 @@ function ApplicationsPage() {
         open={open !== null}
         onOpenChange={(o) => !o && setOpenId(null)}
         title={open?.child_name ?? ""}
-        description={open ? `${tr({ en: "Received", sw: "Imepokelewa" })} ${formatDate(open.created_at)}` : undefined}
+        description={
+          open
+            ? `${tr({ en: "Received", sw: "Imepokelewa" })} ${formatDate(open.created_at)}`
+            : undefined
+        }
       >
         {open ? (
           <>
             <div className="grid grid-cols-2 gap-4">
-              <Detail label={tr({ en: "Class applying for", sw: "Darasa analoomba" })}>{open.class_applying}</Detail>
+              <Detail label={tr({ en: "Class applying for", sw: "Darasa analoomba" })}>
+                {open.class_applying}
+              </Detail>
               <Detail label={tr({ en: "Gender", sw: "Jinsia" })}>{gender(open.gender)}</Detail>
-              <Detail label={tr({ en: "Date of birth", sw: "Tarehe ya kuzaliwa" })}>{formatDate(open.date_of_birth)}</Detail>
-              <Detail label={tr({ en: "Previous school", sw: "Shule aliyotoka" })}>{open.previous_school || "—"}</Detail>
+              <Detail label={tr({ en: "Date of birth", sw: "Tarehe ya kuzaliwa" })}>
+                {formatDate(open.date_of_birth)}
+              </Detail>
+              <Detail label={tr({ en: "Previous school", sw: "Shule aliyotoka" })}>
+                {open.previous_school || "—"}
+              </Detail>
             </div>
             <div className="grid grid-cols-2 gap-4 border-t border-border pt-5">
-              <Detail label={tr({ en: "Parent or guardian", sw: "Mzazi au mlezi" })}>{open.parent_name}</Detail>
-              <Detail label={tr({ en: "Relationship", sw: "Uhusiano" })}>{open.relationship}</Detail>
+              <Detail label={tr({ en: "Parent or guardian", sw: "Mzazi au mlezi" })}>
+                {open.parent_name}
+              </Detail>
+              <Detail label={tr({ en: "Relationship", sw: "Uhusiano" })}>
+                {open.relationship}
+              </Detail>
               <Detail label={tr({ en: "Phone", sw: "Simu" })}>
-                <a href={`tel:${open.phone}`} className="font-semibold text-primary hover:underline">{formatPhone(open.phone)}</a>
+                <a
+                  href={`tel:${open.phone}`}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  {formatPhone(open.phone)}
+                </a>
               </Detail>
               <Detail label={tr({ en: "Email", sw: "Barua pepe" })}>
-                {open.email ? <a href={`mailto:${open.email}`} className="text-primary hover:underline">{open.email}</a> : "—"}
+                {open.email ? (
+                  <a href={`mailto:${open.email}`} className="text-primary hover:underline">
+                    {open.email}
+                  </a>
+                ) : (
+                  "—"
+                )}
               </Detail>
             </div>
             <Detail label={tr({ en: "Address", sw: "Anwani" })}>{open.address}</Detail>

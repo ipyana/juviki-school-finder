@@ -3,7 +3,8 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { mediaUrl, type SchoolContent } from "./cms-types";
 
 import { getDb } from "./db/client.server";
-import { feeItems, galleryPhotos, newsPosts, schoolContent } from "./db/schema";
+import { feeItems, galleryPhotos, newsPosts, schoolContent, siteSections } from "./db/schema";
+import type { SiteSections } from "./site-sections";
 
 /**
  * A school's editable website content. Visitors get published items only (and the latest few);
@@ -19,7 +20,7 @@ export async function loadSchoolContent(
       typeof newsPosts.isPublished | typeof feeItems.isPublished | typeof galleryPhotos.isPublished,
   ) => (includeHidden ? undefined : eq(column, true));
 
-  const [admissions, news, fees, photos] = await Promise.all([
+  const [admissions, news, fees, photos, sectionRows] = await Promise.all([
     db
       .select()
       .from(schoolContent)
@@ -42,7 +43,19 @@ export async function loadSchoolContent(
       .where(and(eq(galleryPhotos.school, school), published(galleryPhotos.isPublished)))
       .orderBy(asc(galleryPhotos.sortOrder), desc(galleryPhotos.createdAt))
       .limit(includeHidden ? 500 : 12),
+    db
+      .select({
+        key: siteSections.key,
+        enabled: siteSections.enabled,
+        content: siteSections.content,
+      })
+      .from(siteSections)
+      .where(eq(siteSections.school, school)),
   ]);
+
+  const sections: SiteSections = {};
+  for (const row of sectionRows)
+    sections[row.key] = { enabled: row.enabled, content: row.content ?? null };
 
   const a = admissions[0];
   return {
@@ -77,6 +90,7 @@ export async function loadSchoolContent(
       is_published: p.isPublished,
       url: mediaUrl(p.storagePath),
     })),
+    sections,
   };
 }
 

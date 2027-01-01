@@ -48,7 +48,12 @@ export function SidePanel({
       <SheetFooter className="flex-row items-center justify-between gap-2 border-t border-border p-4 sm:justify-between">
         <div className="flex gap-2">{extraActions}</div>
         <div className="flex gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={saving}
+          >
             {onSubmit ? tr({ en: "Cancel", sw: "Ghairi" }) : tr({ en: "Close", sw: "Funga" })}
           </Button>
           {onSubmit ? (

@@ -58,12 +58,6 @@ services:
       PORTAL_URL: ${PORTAL_URL:-http://localhost:8081}
       TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
       UPLOAD_DIR: /app/data/uploads
-      # Outgoing email for invitations (optional: without it the portal shows the link instead).
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-465}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      MAIL_FROM: ${MAIL_FROM:-}
     volumes:
       - uploads:/app/data/uploads
     ports:

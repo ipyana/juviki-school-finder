@@ -1,9 +1,8 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
-import { Crest } from "@/components/Crest";
-import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { AuthFrame } from "@/components/AuthFrame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -66,50 +65,45 @@ function Auth() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-secondary px-5 py-10 text-foreground">
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Crest className="size-10" />
-            <span className="font-display text-xl font-semibold">JUVIKI Portal</span>
-          </div>
-          <LanguageSwitch />
+    <AuthFrame>
+      <h1 className="text-2xl font-semibold">
+        {tr({ en: "Sign in to the portal", sw: "Ingia kwenye mfumo" })}
+      </h1>
+      <form onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="auth-email">{tr({ en: "Email", sw: "Barua pepe" })}</Label>
+          <Input id="auth-email" name="email" type="email" autoComplete="email" />
         </div>
-        <div className="rounded-2xl border border-border bg-card p-7 shadow-sm">
-          <h1 className="text-2xl font-semibold">
-            {tr({ en: "Sign in to the portal", sw: "Ingia kwenye mfumo" })}
-          </h1>
-          <form onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="auth-email">{tr({ en: "Email", sw: "Barua pepe" })}</Label>
-              <Input id="auth-email" name="email" type="email" autoComplete="email" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="auth-password">{tr({ en: "Password", sw: "Nenosiri" })}</Label>
-              <Input
-                id="auth-password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-              />
-            </div>
-            {error ? (
-              <p role="alert" className="text-sm font-semibold text-destructive">
-                {error}
-              </p>
-            ) : null}
-            <Button type="submit" disabled={busy} className="w-full rounded-full">
-              {tr({ en: "Sign in", sw: "Ingia" })}
-            </Button>
-          </form>
-          <p className="mt-5 text-sm text-muted-foreground">
-            {tr({
-              en: "No account? Ask your school admin to invite you.",
-              sw: "Huna akaunti? Muombe msimamizi wa shule akualike.",
-            })}
+        <div className="space-y-2">
+          <Label htmlFor="auth-password">{tr({ en: "Password", sw: "Nenosiri" })}</Label>
+          <Input
+            id="auth-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+          />
+        </div>
+        {error ? (
+          <p role="alert" className="text-sm font-semibold text-destructive">
+            {error}
           </p>
-        </div>
-      </div>
-    </div>
+        ) : null}
+        <Button type="submit" disabled={busy} className="w-full rounded-full">
+          {tr({ en: "Sign in", sw: "Ingia" })}
+        </Button>
+      </form>
+      <Link
+        to="/forgot-password"
+        className="mt-4 inline-block text-sm font-semibold text-primary underline"
+      >
+        {tr({ en: "Forgot your password?", sw: "Umesahau nenosiri?" })}
+      </Link>
+      <p className="mt-3 text-sm text-muted-foreground">
+        {tr({
+          en: "No account? Ask your school admin to invite you.",
+          sw: "Huna akaunti? Muombe msimamizi wa shule akualike.",
+        })}
+      </p>
+    </AuthFrame>
   );
 }

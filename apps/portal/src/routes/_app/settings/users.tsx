@@ -257,8 +257,8 @@ function UsersPage() {
       {!data.mailConfigured ? (
         <p className="mb-4 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
           {tr({
-            en: "Email isn't set up on the server yet, so after inviting someone you'll get a link to send them yourself (for example by WhatsApp).",
-            sw: "Barua pepe bado haijawekwa kwenye seva, hivyo baada ya kualika utapata kiungo cha kumtumia mwenyewe (mfano kwa WhatsApp).",
+            en: "Email isn't set up yet, so after inviting someone you'll get a link to send them yourself (for example by WhatsApp). A super admin can set it up under Providers.",
+            sw: "Barua pepe bado haijawekwa (msimamizi mkuu anaweza kuiweka kwenye Watoa huduma), hivyo baada ya kualika utapata kiungo cha kumtumia mwenyewe (mfano kwa WhatsApp).",
           })}
         </p>
       ) : null}
@@ -399,7 +399,7 @@ function UsersPage() {
         ) : null}
       </SidePanel>
 
-      {/* Link to share when email isn't set up */}
+      {/* Link to share when email isn't set up or didn't go out */}
       <SidePanel
         open={link !== null}
         onOpenChange={(o) => !o && setLink(null)}
@@ -411,6 +411,14 @@ function UsersPage() {
       >
         {link ? (
           <div className="space-y-3">
+            {data.mailConfigured ? (
+              <p role="alert" className="text-sm font-semibold text-destructive">
+                {tr({
+                  en: "The invitation email could not be sent, so pass the link on yourself.",
+                  sw: "Barua pepe ya mwaliko imeshindikana kutumwa, hivyo mtumie kiungo mwenyewe.",
+                })}
+              </p>
+            ) : null}
             <p className="rounded-lg border border-border bg-secondary p-3 font-mono text-xs break-all">
               {link.url}
             </p>

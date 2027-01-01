@@ -18,7 +18,9 @@ database, logins and file storage are managed in this repository.
 - **Database.** Tables live in `packages/core/src/db/schema.ts` (Drizzle). After a change, run
   `bun run db:generate` and commit the new migration in `packages/core/migrations/`; never edit
   an applied migration.
-- **Secrets.** Only in the server's `.env` (template: `.env.example`); never in the repo.
+- **Secrets.** In the server's `.env` (template: `.env.example`); never in the repo. Passwords of outside
+  services typed in the portal go in the database through `encryptSecret`
+  (`packages/core/src/secrets.server.ts`), never as plain text, in a log or back to the browser.
 
 ## Project rules
 
@@ -42,3 +44,5 @@ database, logins and file storage are managed in this repository.
 - Previews: the portal opens the website page in a frame and hands the edited content over with `postMessage` (`packages/core/src/preview.ts`, `PreviewDialog` in the portal, `PreviewBridge` on the website, which accepts messages from the portal's address only). Never add a website address that serves drafts. The site must stay frameable by the portal. Why: a draft never leaves the signed-in person's browser.
 - Each published wording of a section is kept in `section_versions`. Going back opens an old version in the editing form, to be published like any other edit, so it is checked and logged the same way. Files in `site_assets` are never deleted, because old versions use them.
 - Shared-link previews (WhatsApp, Facebook) use the 1200x630 card at `/share/<school or group>.jpg`: `sharePreviewMeta` (`src/lib/share-preview.ts`) adds it in the `/$school` layout and on `/`, and `src/lib/share-card.server.ts` puts the uploaded logo over the crest. The cards in `src/assets/share/` are pictures with the name, town and address drawn in, so redraw them if those or the site colours change, keeping the 240px logo square at left 480, top 36 on white. Why: preview crawlers need full addresses and small, opaque JPEGs, which raw logo uploads are not.
+- Email: mail servers are rows in `email_providers`, one active at a time, managed by super admins in the portal's Providers area; SMS and payments get their own tables and pages there. Every portal email is an entry in `packages/core/src/email-templates.ts` and is sent with `sendEmail` (or `sendEmailLater` when the person shouldn't wait) from `apps/portal/src/server/email.server.ts`. Never rename a template key. Links, codes and sign-in details are added by code, not by the wording. Why: staff edit the wording, and an edit must not be able to break an email.
+- A sign-in from a browser not in `known_devices` emails the person. The city comes from a file in the portal's Docker image (`GEO_CITY_DB`), never an outside service, and emails that show it must credit DB-IP. A new way to sign in must go through `noteSignIn` too.

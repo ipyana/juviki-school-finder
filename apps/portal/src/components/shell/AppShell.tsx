@@ -110,6 +110,17 @@ export function AppShell({ session, children }: { session: StaffSession; childre
                       {tr(link.label)}
                     </Link>
                   ))}
+                  {group.later?.map((label) => (
+                    <p
+                      key={label.en}
+                      className="flex items-center justify-between px-2 py-1.5 text-sm text-muted-foreground/70"
+                    >
+                      {tr(label)}
+                      <span className="rounded-full border border-border px-2 text-xs">
+                        {tr({ en: "Later", sw: "Baadaye" })}
+                      </span>
+                    </p>
+                  ))}
                 </div>
               ))}
             </div>

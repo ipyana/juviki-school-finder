@@ -79,10 +79,13 @@ Then sign in at http://localhost:8081. Run the same command again to reset a pas
    from the portal (Settings › Users and roles).
 7. Copy the old data across (next section).
 
-**Staff invitations by email:** set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and
-`MAIL_FROM` in `.env` with the details from your mail provider (promail.maxnate.com), then restart
-the portal. Until then, inviting someone shows a link to send them yourself. School admins can
-invite and manage staff of their own school; only super admins can make super admins.
+**Email:** a super admin adds the mail server in the portal under Providers › Email, sends a test
+and switches between providers there; nothing goes in `.env`. Passwords are stored encrypted with
+a key made from `BETTER_AUTH_SECRET`, so if that changes, type them again. The wording of each
+email is under Providers › Email templates. Until a provider is added, inviting someone shows a
+link to send them yourself, and a forgotten password is reset with the `admin:create` command.
+School admins can invite and manage staff of their own school; only super admins can make super
+admins.
 
 To update after new code is merged: `git pull && docker compose --profile server up -d --build`.
 New database migrations run automatically before the site starts.

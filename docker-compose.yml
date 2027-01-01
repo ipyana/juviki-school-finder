@@ -115,8 +115,11 @@ services:
     restart: unless-stopped
     init: true
     environment:
-      TZ: EAT-3 # East Africa Time
-      BACKUP_TIME: ${OFFSITE_BACKUP_TIME:-02:00}
+      TZ: Africa/Dar_es_Salaam
+      BACKUP_TIME: ${OFFSITE_BACKUP_TIME:-03:00}
+      KEEP_DAILY: ${OFFSITE_KEEP_DAILY:-7}
+      KEEP_WEEKLY: ${OFFSITE_KEEP_WEEKLY:-4}
+      KEEP_MONTHLY: ${OFFSITE_KEEP_MONTHLY:-0}
       PGHOST: db
       PGDATABASE: juviki
       PGUSER: juviki

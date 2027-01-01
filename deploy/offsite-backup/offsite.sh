@@ -8,7 +8,7 @@
 # See deploy/offsite-backup/README.md.
 set -eu
 
-BACKUP_TIME="${BACKUP_TIME:-02:00}"
+BACKUP_TIME="${BACKUP_TIME:-03:00}"
 SOURCE=/source              # /source/uploads is the photos volume, read-only
 DUMP="$SOURCE/juviki.sql"
 STAMP=/tmp/last-success
@@ -46,6 +46,10 @@ backup() {
   trap 'rm -f "$DUMP"' EXIT
   umask 077
   require_settings
+  # One backup at a time, also across containers (they share this folder). Two first runs at once
+  # would each create a store in the same place and ruin it.
+  exec 9>/root/.cache/restic/offsite.lock
+  flock 9
   ensure_repository
   restic unlock             # clears locks left by a run that was cut off; live ones stay
 
@@ -55,7 +59,8 @@ backup() {
   log "Sending the database and photos"
   cd "$SOURCE"
   restic backup --host "$HOST" juviki.sql uploads
-  restic forget --host "$HOST" --keep-daily 30 --keep-weekly 8 --keep-monthly 6 --prune
+  restic forget --host "$HOST" --prune \
+    --keep-daily "${KEEP_DAILY:-7}" --keep-weekly "${KEEP_WEEKLY:-4}" --keep-monthly "${KEEP_MONTHLY:-0}"
 
   # Once a week, also read part of the stored data back to prove it is intact.
   if [ "$(date +%u)" = 7 ]; then restic check --read-data-subset=10%; else restic check; fi

@@ -1,10 +1,10 @@
 # Backups outside the server
 
 The `offsite-backup` container saves the whole database and every uploaded photo to storage
-outside the server at 02:00 East Africa Time each night, and once whenever it starts. Everything is
-encrypted before it leaves the server, so the storage company cannot read it. It keeps 30 daily,
-8 weekly and 6 monthly backups, and only uploads what changed. The older `backup` container still
-writes its own dumps to `./backups` on the server.
+outside the server at 03:00 East Africa Time each night, and once whenever it starts. Everything is
+encrypted before it leaves the server, so the storage company cannot read it. It keeps the last
+7 daily and 4 weekly backups, deletes older ones, and only uploads what changed. The older `backup`
+container still writes its own dumps to `./backups` on the server.
 
 It uses [restic](https://restic.net) and any S3-compatible storage. The steps below use
 Cloudflare R2.
@@ -46,6 +46,21 @@ alias dc='docker compose -f docker-compose.yml -f deploy/vps/docker-compose.vps.
 Later updates: add `offsite-backup` to the end of the usual `up -d --build ...` command.
 
 With another provider, use its S3 address and keys, and set `OFFSITE_REGION` if it has regions.
+
+## Change the time or how long backups are kept
+
+Add any of these to `.env` (the values shown are the defaults), then run
+`dc up -d offsite-backup`:
+
+```env
+OFFSITE_BACKUP_TIME=03:00   # East Africa Time, 24-hour clock
+OFFSITE_KEEP_DAILY=7        # the newest backup of each of the last 7 days
+OFFSITE_KEEP_WEEKLY=4       # the newest backup of each of the last 4 weeks; 0 for none
+OFFSITE_KEEP_MONTHLY=0      # the same for months
+```
+
+Old backups are deleted only after a new one has been saved, so if backups stop working, the last
+good ones stay. Lowering a number deletes the extra backups at the next run, for good.
 
 ## Check on it
 

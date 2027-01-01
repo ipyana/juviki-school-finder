@@ -268,21 +268,27 @@ export async function acceptInvitation(
     .returning({ id: invitations.id });
   if (claimed.length === 0) throw new UserError("invalid-invitation");
 
-  const [existing] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.email, inv.email))
-    .limit(1);
-  const userId =
-    existing?.id ??
-    (await createCredentialUser({
-      email: inv.email,
-      name: input.name.trim() || inv.name || inv.email,
-      password: input.password,
-    }));
-  await db
-    .insert(memberships)
-    .values({ userId, role: inv.role, school: inv.school })
-    .onConflictDoNothing();
-  return { email: inv.email, hadAccount: Boolean(existing) };
+  try {
+    const [existing] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, inv.email))
+      .limit(1);
+    const userId =
+      existing?.id ??
+      (await createCredentialUser({
+        email: inv.email,
+        name: input.name.trim() || inv.name || inv.email,
+        password: input.password,
+      }));
+    await db
+      .insert(memberships)
+      .values({ userId, role: inv.role, school: inv.school })
+      .onConflictDoNothing();
+    return { email: inv.email, hadAccount: Boolean(existing) };
+  } catch (error) {
+    // Something failed before the role was given: release the link so it can be tried again.
+    await db.update(invitations).set({ acceptedAt: null }).where(eq(invitations.id, inv.id));
+    throw error;
+  }
 }

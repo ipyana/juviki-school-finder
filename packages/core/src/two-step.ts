@@ -1,4 +1,7 @@
-/* Backup codes for two-step sign-in. Safe to import in the browser. */
+/* Codes for two-step sign-in. Safe to import in the browser. */
+
+/** Set to "sms" on a request for a code, to get it by SMS instead of email. */
+export const CODE_BY_HEADER = "x-juviki-code-by";
 
 export const BACKUP_CODE_COUNT = 10;
 

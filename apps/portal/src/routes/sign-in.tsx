@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 import { useLang } from "@/lib/i18n";
 import { staffSessionQuery } from "@/lib/queries";
-import { requestCode, type CodeEmail } from "@/lib/two-step";
+import { requestCode, type CodeState } from "@/lib/two-step";
 
 export const Route = createFileRoute("/sign-in")({
   // Client-only: the session lives in the browser, so only the browser can tell who is signed in.
@@ -35,10 +35,10 @@ function Auth() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Set once the password was right and a code is needed too. */
-  const [second, setSecond] = useState<{ email: string; codeEmail: CodeEmail } | null>(null);
+  const [second, setSecond] = useState<{ email: string; sent: CodeState } | null>(null);
 
   // Leaves the first page alone when the person went back to it meanwhile.
-  const showCodeEmail = (codeEmail: CodeEmail) => setSecond((s) => s && { ...s, codeEmail });
+  const showSent = (sent: CodeState) => setSecond((s) => s && { ...s, sent });
 
   async function enter() {
     await queryClient.invalidateQueries({ queryKey: ["staff"] });
@@ -73,8 +73,8 @@ function Auth() {
       return;
     }
     if (data && "twoFactorRedirect" in data) {
-      setSecond({ email, codeEmail: "sending" });
-      showCodeEmail(await requestCode());
+      setSecond({ email, sent: { by: "email", at: "sending", phoneEnd: null } });
+      showSent(await requestCode());
       return;
     }
     await enter();
@@ -85,7 +85,7 @@ function Auth() {
       <AuthFrame>
         <TwoStepCode
           {...second}
-          onCodeEmail={showCodeEmail}
+          onSent={showSent}
           onDone={enter}
           onRestart={() => setSecond(null)}
         />

@@ -10,12 +10,15 @@ import { mailConfigured } from "@juviki/core/mail.server";
 import { canGrant, isSuperAdmin, removalProblem, userAdminSchools } from "@juviki/core/permissions";
 import { invitations, memberships, users, type Role } from "@juviki/core/schema";
 import { ROLE_NAMES } from "@juviki/core/roles";
+import type { Text } from "@juviki/core/site-content/fields";
 import { loadManagedSchool, loadManagedSchools } from "@juviki/core/sites.server";
 import { and, asc, count, eq, gt, inArray, isNull } from "drizzle-orm";
 
 import { logActivity } from "./activity.server";
 import { portalUrl, sendEmail } from "./email.server";
+import { tellAccountChanged } from "./phones.server";
 import { AccessDenied, type CurrentUser } from "./session.server";
+import { sendSms, smsConfigured, type SmsSent } from "./sms-messages.server";
 
 const INVITE_DAYS = 7;
 
@@ -42,20 +45,35 @@ const personLabel = (p: { name: string; email: string }) => {
   return { en: label, sw: label };
 };
 
-/** Gives a role and logs it, unless the person has it already. */
+const ROLE_GIVEN = { en: "Role added", sw: "Jukumu limeongezwa" };
+const ROLE_TAKEN = { en: "Role removed", sw: "Jukumu limeondolewa" };
+
+async function tellRoleChanged(
+  actor: CurrentUser,
+  person: { name: string; email: string },
+  change: Text,
+  role: Role,
+  school: string | null,
+) {
+  const place = await schoolNameOf(school);
+  const named = (lang: "en" | "sw") => [ROLE_NAMES[role][lang], place].filter(Boolean).join(", ");
+  tellAccountChanged(person, actor, change, { en: named("en"), sw: named("sw") });
+}
+
+/** Gives a role, logs it and tells the person, unless they have it already. */
 async function grantRole(
   actor: CurrentUser,
   person: { id: string; name: string; email: string },
   role: Role,
   school: string | null,
 ) {
-  await getDb().transaction(async (tx) => {
+  const given = await getDb().transaction(async (tx) => {
     const added = await tx
       .insert(memberships)
       .values({ userId: person.id, role, school })
       .onConflictDoNothing()
       .returning({ id: memberships.id });
-    if (added.length === 0) return;
+    if (added.length === 0) return false;
     await logActivity(tx, actor, {
       school,
       action: "role_added",
@@ -64,7 +82,9 @@ async function grantRole(
       label: personLabel(person),
       changes: [{ path: ["role"], before: null, after: role }],
     });
+    return true;
   });
+  if (given) await tellRoleChanged(actor, person, ROLE_GIVEN, role, school);
 }
 
 /** Staff the person may see, with their roles, and pending invitations. */
@@ -108,6 +128,7 @@ export async function listTeam(actor: CurrentUser) {
 
   return {
     mailConfigured: await mailConfigured(),
+    smsConfigured: await smsConfigured(),
     users: people.map((u) => ({
       id: u.id,
       name: u.name,
@@ -130,11 +151,19 @@ export async function listTeam(actor: CurrentUser) {
 
 /**
  * Gives someone a role. An existing account just gets the role; anyone else gets an invitation
- * by email, and the link is returned so it can be shared by hand when email isn't set up.
+ * by email, and by SMS too when a phone number is given. The link is returned so it can be shared
+ * by hand when neither goes out.
  */
 export async function invite(
   actor: CurrentUser,
-  input: { email: string; name: string; role: Role; school: string | null },
+  input: {
+    email: string;
+    name: string;
+    role: Role;
+    school: string | null;
+    /** As smsNumber() gives it; null for email only. */
+    phone: string | null;
+  },
 ) {
   deny(actor, input.role, input.school);
   const db = getDb();
@@ -146,10 +175,11 @@ export async function invite(
     .limit(1);
   if (existing) {
     await grantRole(actor, existing, input.role, input.school);
-    return { result: "added" as const, link: null, emailed: false };
+    return { result: "added" as const, link: null, emailed: false, sms: null };
   }
 
-  const token = randomBytes(32).toString("base64url");
+  // 128 random bits. Longer, and the link wouldn't fit in one SMS.
+  const token = randomBytes(16).toString("base64url");
   await db.transaction(async (tx) => {
     // A new invitation replaces older pending ones for the same address and role.
     await tx
@@ -192,7 +222,14 @@ export async function invite(
     },
     link,
   });
-  return { result: "invited" as const, link, emailed: sent.ok };
+  const sms: SmsSent | null = input.phone
+    ? await sendSms(
+        "staff_invitation",
+        { phone: input.phone, userId: null },
+        { link, days: String(INVITE_DAYS) },
+      )
+    : null;
+  return { result: "invited" as const, link, emailed: sent.ok, sms };
 }
 
 export async function revokeInvitation(actor: CurrentUser, id: string) {
@@ -248,12 +285,12 @@ export async function removeRole(actor: CurrentUser, membershipId: string) {
     .from(users)
     .where(eq(users.id, m.userId))
     .limit(1);
-  await db.transaction(async (tx) => {
+  const taken = await db.transaction(async (tx) => {
     const removed = await tx
       .delete(memberships)
       .where(eq(memberships.id, membershipId))
       .returning({ id: memberships.id });
-    if (removed.length === 0) return;
+    if (removed.length === 0) return false;
     await logActivity(tx, actor, {
       school: m.school,
       action: "role_removed",
@@ -262,7 +299,9 @@ export async function removeRole(actor: CurrentUser, membershipId: string) {
       label: personLabel(person ?? { name: "", email: m.userId }),
       changes: [{ path: ["role"], before: m.role, after: null }],
     });
+    return true;
   });
+  if (taken && person) await tellRoleChanged(actor, person, ROLE_TAKEN, m.role, m.school);
 }
 
 async function findOpenInvitation(token: string) {

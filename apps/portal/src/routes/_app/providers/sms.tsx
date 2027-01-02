@@ -46,7 +46,7 @@ export const Route = createFileRoute("/_app/providers/sms")({
   component: SmsProvidersPage,
 });
 
-type Provider = Awaited<ReturnType<typeof listSmsProviders>>[number];
+type Provider = Awaited<ReturnType<typeof listSmsProviders>>["providers"][number];
 
 const EMPTY = { name: "Meseji", service: "meseji" as SmsService, senderId: "", apiKey: "" };
 type Form = typeof EMPTY;
@@ -105,7 +105,9 @@ const Box = ({ children }: { children: ReactNode }) => (
 
 function SmsProvidersPage() {
   const { tr } = useLang();
-  const { data: providers } = useSuspenseQuery(providersQuery);
+  const {
+    data: { providers, sentLately },
+  } = useSuspenseQuery(providersQuery);
   const { busy, setBusy, refresh, change } = useProviderChanges(KEY_NEEDED);
   const [editing, setEditing] = useState<{ id: string | null; form: Form } | null>(null);
   const [testTo, setTestTo] = useState("");
@@ -317,8 +319,8 @@ function SmsProvidersPage() {
 
       <p className="mt-4 text-sm text-muted-foreground">
         {tr({
-          en: "Nothing in the portal sends SMS yet, apart from the tests you send here.",
-          sw: "Bado hakuna kitu kwenye portal kinachotuma SMS, isipokuwa majaribio unayotuma hapa.",
+          en: `SMS sent by the portal in the last 30 days: ${sentLately}, not counting tests. The portal sends at most 5 of a kind to one person in an hour, and 100 of a kind to everyone in a day. What they say is under SMS templates.`,
+          sw: `SMS zilizotumwa na portal kwa siku 30 zilizopita: ${sentLately}, bila majaribio. Portal hutuma SMS za aina moja zisizozidi 5 kwa mtu mmoja kwa saa, na 100 kwa wote kwa siku. Maneno yake yapo kwenye Violezo vya SMS.`,
         })}
       </p>
 

@@ -1,15 +1,39 @@
+import { CODE_BY_HEADER } from "@juviki/core/two-step";
+
 import { authClient } from "@/lib/auth-client";
 import type { Text } from "@/lib/i18n";
 
-/** Where the emailed code is. */
-export type CodeEmail = "sending" | "sent" | "failed" | "too-many" | "expired";
+export type CodeBy = "email" | "sms";
 
-/** Emails a code: to finish signing in, or to turn two-step sign-in on. */
-export async function requestCode(): Promise<CodeEmail> {
-  const { error } = await authClient.twoFactor.sendOtp();
-  if (!error) return "sent";
-  if (error.status === 429) return "too-many";
-  return error.code === "INVALID_TWO_FACTOR_COOKIE" ? "expired" : "failed";
+/** Where the code is, and how it was sent. */
+export interface CodeState {
+  by: CodeBy;
+  at: "sending" | "sent" | "unclear" | "failed" | "too-many" | "expired";
+  /** The end of the phone number it can be texted to; null when that isn't possible. */
+  phoneEnd: string | null;
+}
+
+const OUTCOMES: Record<string, CodeState["at"]> = {
+  INVALID_TWO_FACTOR_COOKIE: "expired",
+  SMS_UNCLEAR: "unclear",
+  SMS_TOO_MANY: "too-many",
+};
+
+/** Sends a code: to finish signing in, or (by email only) to turn two-step sign-in on. */
+export async function requestCode(
+  by: CodeBy = "email",
+  knownPhoneEnd: string | null = null,
+): Promise<CodeState> {
+  const { data, error } = await authClient.twoFactor.sendOtp(
+    {},
+    by === "sms" ? { headers: { [CODE_BY_HEADER]: "sms" } } : {},
+  );
+  const answer = (data ?? error) as { phoneEnd?: string | null } | null;
+  // Left out when the request was refused before anything was looked up.
+  const phoneEnd = answer?.phoneEnd === undefined ? knownPhoneEnd : answer.phoneEnd;
+  if (!error) return { by, at: "sent", phoneEnd };
+  if (error.status === 429) return { by, at: "too-many", phoneEnd };
+  return { by, at: OUTCOMES[error.code ?? ""] ?? "failed", phoneEnd };
 }
 
 const WRONG: Text = {

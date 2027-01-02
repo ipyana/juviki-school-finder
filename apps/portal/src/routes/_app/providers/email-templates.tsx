@@ -218,8 +218,8 @@ function EmailTemplatesPage() {
               </ul>
               <p className="mt-2 text-muted-foreground">
                 {tr({
-                  en: "The link, code or sign-in details are always added between the opening and closing text.",
-                  sw: "Kiungo, namba au taarifa za kuingia huwekwa kila mara kati ya maandishi ya mwanzo na ya mwisho.",
+                  en: "The link, code or details are always added between the opening and closing text.",
+                  sw: "Kiungo, namba au taarifa huwekwa kila mara kati ya maandishi ya mwanzo na ya mwisho.",
                 })}
               </p>
             </div>

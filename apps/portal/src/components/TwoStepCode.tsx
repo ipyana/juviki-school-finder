@@ -5,20 +5,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
-import { useLang } from "@/lib/i18n";
-import { CODE_PROBLEMS, requestCode, TRY_AGAIN, type CodeEmail } from "@/lib/two-step";
+import { useLang, type Text } from "@/lib/i18n";
+import { CODE_PROBLEMS, requestCode, TRY_AGAIN, type CodeBy, type CodeState } from "@/lib/two-step";
 
-/** The second step of signing in: the emailed code, or a backup code when that isn't possible. */
+/** The second step of signing in: a code by email or SMS, or a backup code when neither works. */
 export function TwoStepCode({
   email,
-  codeEmail,
-  onCodeEmail,
+  sent,
+  onSent,
   onDone,
   onRestart,
 }: {
   email: string;
-  codeEmail: CodeEmail;
-  onCodeEmail: (state: CodeEmail) => void;
+  sent: CodeState;
+  onSent: (state: CodeState) => void;
   onDone: () => Promise<void>;
   onRestart: () => void;
 }) {
@@ -35,10 +35,11 @@ export function TwoStepCode({
     setError(null);
   }
 
-  async function resend() {
+  async function send(by: CodeBy) {
     setError(null);
-    onCodeEmail("sending");
-    onCodeEmail(await requestCode());
+    setCode("");
+    onSent({ ...sent, by, at: "sending" });
+    onSent(await requestCode(by, sent.phoneEnd));
   }
 
   async function submit(e: FormEvent) {
@@ -62,7 +63,8 @@ export function TwoStepCode({
     await onDone();
   }
 
-  const status = {
+  const phone = `••• ${sent.phoneEnd ?? ""}`;
+  const emailStatus: Record<CodeState["at"], Text> = {
     sending: {
       en: `Sending a code to ${email}…`,
       sw: `Inatuma namba kwa ${email}…`,
@@ -75,12 +77,39 @@ export function TwoStepCode({
       en: "The code could not be emailed. Use a backup code instead, or try again.",
       sw: "Namba imeshindikana kutumwa kwa barua pepe. Tumia namba ya akiba, au jaribu tena.",
     },
+    // Only an SMS can be unclear.
+    unclear: TRY_AGAIN,
     "too-many": {
       en: "Too many codes were asked for. Use the last one you got or a backup code, or wait 15 minutes.",
       sw: "Umeomba namba nyingi mno. Tumia ya mwisho uliyopata au namba ya akiba, au subiri dakika 15.",
     },
     expired: CODE_PROBLEMS["INVALID_TWO_FACTOR_COOKIE"]!,
-  }[codeEmail];
+  };
+  // A new code always replaces the one before it, also when it doesn't arrive.
+  const smsStatus: Record<CodeState["at"], Text> = {
+    ...emailStatus,
+    sending: {
+      en: `Sending an SMS to the number ${phone}…`,
+      sw: `Inatuma SMS kwa namba ${phone}…`,
+    },
+    sent: {
+      en: `We sent an SMS with a 6-digit code to the number ${phone}. It works for 10 minutes. The emailed code no longer works.`,
+      sw: `Tumetuma SMS yenye namba ya tarakimu 6 kwa namba ${phone}. Inafanya kazi kwa dakika 10. Namba ya barua pepe haifanyi kazi tena.`,
+    },
+    unclear: {
+      en: "The SMS company gave no clear answer. Wait a minute for the SMS. If it doesn't come, ask for a new code by email or use a backup code.",
+      sw: "Kampuni ya SMS haijatoa jibu la wazi. Subiri SMS kwa dakika moja. Isipofika, omba namba mpya kwa barua pepe au tumia namba ya akiba.",
+    },
+    failed: {
+      en: "The SMS could not be sent. Ask for a new code by email or use a backup code.",
+      sw: "SMS imeshindikana kutumwa. Omba namba mpya kwa barua pepe au tumia namba ya akiba.",
+    },
+    "too-many": {
+      en: "Too many SMS were asked for. Ask for a new code by email or use a backup code.",
+      sw: "Umeomba SMS nyingi mno. Omba namba mpya kwa barua pepe au tumia namba ya akiba.",
+    },
+  };
+  const status = (sent.by === "sms" ? smsStatus : emailStatus)[sent.at];
 
   return (
     <>
@@ -92,7 +121,7 @@ export function TwoStepCode({
       <p
         role="status"
         className={
-          !withBackup && codeEmail !== "sent" && codeEmail !== "sending"
+          !withBackup && sent.at !== "sent" && sent.at !== "sending"
             ? "mt-2 text-sm font-semibold text-destructive"
             : "mt-2 text-sm text-muted-foreground"
         }
@@ -150,18 +179,33 @@ export function TwoStepCode({
       <div className="mt-4 flex flex-col items-start gap-2 text-sm font-semibold text-primary">
         {withBackup ? (
           <button type="button" className="underline" onClick={() => switchTo(false)}>
-            {tr({ en: "Use an emailed code", sw: "Tumia namba ya barua pepe" })}
+            {tr({ en: "Use the code we sent", sw: "Tumia namba tuliyotuma" })}
           </button>
         ) : (
           <>
             <button
               type="button"
               className="underline disabled:opacity-50"
-              disabled={codeEmail === "sending"}
-              onClick={resend}
+              disabled={sent.at === "sending"}
+              onClick={() => send("email")}
             >
-              {tr({ en: "Send a new code", sw: "Tuma namba mpya" })}
+              {sent.by === "email"
+                ? tr({ en: "Send a new code", sw: "Tuma namba mpya" })
+                : tr({ en: "Email me a new code", sw: "Nitumie namba mpya kwa barua pepe" })}
             </button>
+            {sent.phoneEnd ? (
+              <button
+                type="button"
+                className="underline disabled:opacity-50"
+                disabled={sent.at === "sending"}
+                onClick={() => send("sms")}
+              >
+                {tr({
+                  en: `Send the code by SMS to ${phone}`,
+                  sw: `Tuma namba kwa SMS kwenda ${phone}`,
+                })}
+              </button>
+            ) : null}
             <button type="button" className="underline" onClick={() => switchTo(true)}>
               {tr({ en: "Use a backup code", sw: "Tumia namba ya akiba" })}
             </button>

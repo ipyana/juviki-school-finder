@@ -1,19 +1,23 @@
 /*
- * SMS providers. The server checks the person is a super admin in server/sms.server.ts; these are
- * the browser-facing calls.
+ * SMS providers and wording. The server checks the person is a super admin in server/sms.server.ts and
+ * server/sms-messages.server.ts; these are the browser-facing calls.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { SMS_SERVICES, smsNumber } from "@juviki/core/sms";
+import { SMS_SERVICES } from "@juviki/core/sms";
+import { SMS_KEYS, smsWordingProblem, tidySms } from "@juviki/core/sms-templates";
+
+import { phoneInput } from "./phones.functions";
 
 async function load() {
-  const [sms, { ProviderError }, session] = await Promise.all([
+  const [sms, messages, { ProviderError }, session] = await Promise.all([
     import("@/server/sms.server"),
+    import("@/server/sms-messages.server"),
     import("@/server/email.server"),
     import("@/server/session.server"),
   ]);
-  return { ...sms, ProviderError, actor: await session.requireUser() };
+  return { ...sms, ...messages, ProviderError, actor: await session.requireUser() };
 }
 
 const idInput = z.object({ id: z.uuid() });
@@ -37,7 +41,11 @@ const providerInput = z.object({
 
 export const listSmsProviders = createServerFn({ method: "GET" }).handler(async () => {
   const s = await load();
-  return s.listSmsProviders(s.actor);
+  const [providers, sentLately] = await Promise.all([
+    s.listSmsProviders(s.actor),
+    s.smsSentLately(s.actor),
+  ]);
+  return { providers, sentLately };
 });
 
 /** Runs a change, returning a problem code instead of throwing when the page can explain it. */
@@ -65,19 +73,7 @@ export const removeSmsProvider = createServerFn({ method: "POST" })
   .handler(({ data }) => changing((s) => s.removeSmsProvider(s.actor, data.id)));
 
 export const testSmsProvider = createServerFn({ method: "POST" })
-  .validator(
-    idInput.extend({
-      to: z
-        .string()
-        .max(30)
-        .transform((typed, ctx) => {
-          const number = smsNumber(typed);
-          if (number) return number;
-          ctx.addIssue({ code: "custom", message: "Not a Tanzanian mobile number" });
-          return z.NEVER;
-        }),
-    }),
-  )
+  .validator(idInput.extend({ to: phoneInput }))
   .handler(async ({ data }) => {
     const s = await load();
     return s.testSmsProvider(s.actor, data.id, data.to);
@@ -95,4 +91,33 @@ export const checkSmsDelivery = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const s = await load();
     return s.checkSmsDelivery(s.actor, data.id, data.batchId);
+  });
+
+/* ---------- Wording ---------- */
+
+const keyInput = z.object({ key: z.enum(SMS_KEYS) });
+
+export const listSmsTemplates = createServerFn({ method: "GET" }).handler(async () => {
+  const s = await load();
+  return s.listSmsTemplates(s.actor);
+});
+
+export const saveSmsTemplate = createServerFn({ method: "POST" })
+  .validator(
+    keyInput
+      .extend({ content: z.string().max(500).transform(tidySms) })
+      .refine((v) => smsWordingProblem(v.key, v.content) === null, "Unusable wording"),
+  )
+  .handler(async ({ data }) => {
+    const s = await load();
+    await s.saveSmsTemplate(s.actor, data.key, data.content);
+    return { ok: true as const };
+  });
+
+export const resetSmsTemplate = createServerFn({ method: "POST" })
+  .validator(keyInput)
+  .handler(async ({ data }) => {
+    const s = await load();
+    await s.saveSmsTemplate(s.actor, data.key, null);
+    return { ok: true as const };
   });

@@ -34,6 +34,7 @@ import type { SchoolDetails } from "../schools";
 import type { JsonValue, Text } from "../site-content/fields";
 import type { PageContent } from "../site-content/pages";
 import type { SmsService } from "../sms";
+import type { SmsKey } from "../sms-templates";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () =>
@@ -186,6 +187,24 @@ export const knownDevices = pgTable(
   (t) => [unique().on(t.userId, t.tokenHash)],
 );
 
+/**
+ * Staff phone numbers, for SMS, as "255744963858". `phone` is set once a code sent to it was typed
+ * back; a new number waits in `newPhone` until then, so the old one keeps working.
+ */
+export const userPhones = pgTable("user_phones", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  phone: text("phone"),
+  newPhone: text("new_phone"),
+  codeHash: text("code_hash"),
+  codeExpiresAt: timestamp("code_expires_at", { withTimezone: true }),
+  /** Codes typed for `newPhone` so far, to stop guessing. */
+  codeTries: integer("code_tries").notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
 /* ---------- Roles ---------- */
 
 export { ROLES };
@@ -319,7 +338,52 @@ export const smsProviders = pgTable(
   ],
 );
 
+/** Changed wording of the SMS in src/sms-templates.ts. No row means the built-in wording. */
+export const smsTemplates = pgTable("sms_templates", {
+  key: text("key").primaryKey(),
+  content: text("content").notNull(),
+  updatedAt: updatedAt(),
+});
+
+/**
+ * Every SMS the portal sent, without its text, to limit how many go out: each one costs money.
+ * Tests from the Providers page aren't counted. Rows are deleted after 90 days.
+ */
+export const smsSends = pgTable(
+  "sms_sends",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    template: text("template").$type<SmsKey>().notNull(),
+    phone: text("phone").notNull(),
+    /** Whose account it was about; null for an invitation. */
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    /** "sent", or why it failed. Null while it is being sent. */
+    outcome: text("outcome"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("sms_sends_created_idx").on(t.createdAt)],
+);
+
+/* ---------- Backups ---------- */
+
+/**
+ * How the nightly copy outside the server is going. deploy/offsite-backup/offsite.sh writes it with
+ * SQL of its own, so change both together. No row until that container has run once.
+ */
+export const backupStatus = pgTable("backup_status", {
+  name: text("name").primaryKey(),
+  lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
+  lastFailedAt: timestamp("last_failed_at", { withTimezone: true }),
+  /** The first failure since the last good backup. */
+  failingSince: timestamp("failing_since", { withTimezone: true }),
+  /** When super admins were emailed about it; cleared by the next good backup. */
+  alertedAt: timestamp("alerted_at", { withTimezone: true }),
+});
+
 /* ---------- What visitors send ---------- */
+
+/** When the school's staff were emailed about it; null while that is still to be done. */
+const staffNotifiedAt = () => timestamp("staff_notified_at", { withTimezone: true });
 
 export const enquiries = pgTable(
   "enquiries",
@@ -330,6 +394,7 @@ export const enquiries = pgTable(
     phone: text("phone").notNull(),
     email: text("email"),
     message: text("message").notNull(),
+    staffNotifiedAt: staffNotifiedAt(),
     createdAt: createdAt(),
   },
   (t) => [
@@ -358,6 +423,7 @@ export const applications = pgTable(
     email: text("email"),
     address: text("address").notNull(),
     notes: text("notes"),
+    staffNotifiedAt: staffNotifiedAt(),
     createdAt: createdAt(),
   },
   (t) => [

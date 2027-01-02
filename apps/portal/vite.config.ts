@@ -11,8 +11,14 @@ for (const [key, value] of Object.entries(loadEnv("development", rootDir, ""))) 
 // Keep uploads in the repository's data/uploads, where the website reads them, not under apps/portal.
 process.env["UPLOAD_DIR"] ??= path.join(rootDir, "data/uploads");
 
+// Always build for a plain Node server (the VPS and `bun run build:portal` alike).
+const nitro = {
+  preset: "node-server",
+  // Only in the built portal, not in `bun run dev:portal`.
+  plugins: [path.join(import.meta.dirname, "src/server/notices.plugin.ts")],
+};
+
 export default defineConfig({
   vite: { server: { port: 8081 } },
-  // Always build for a plain Node server (the VPS and `bun run build:portal` alike).
-  nitro: { preset: "node-server" },
+  nitro,
 });

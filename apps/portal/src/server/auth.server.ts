@@ -8,7 +8,9 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 
 import { formatDateTime } from "@/lib/format";
 import { portalUrl, sendEmailLater } from "./email.server";
+import { confirmedPhone } from "./phones.server";
 import { DEVICE_COOKIE, noteSignIn } from "./sign-in-alerts.server";
+import { sendSms } from "./sms-messages.server";
 import {
   forgetTrustedDevices,
   TWO_STEP_DISABLED_PATHS,
@@ -20,14 +22,23 @@ const RESET_MINUTES = 60;
 /** Browsers keep a cookie for 400 days at most. */
 const DEVICE_COOKIE_SECONDS = 400 * 24 * 60 * 60;
 
-function tellPasswordChanged(user: { name: string; email: string }) {
+function tellPasswordChanged(user: { id: string; name: string; email: string }) {
   sendEmailLater("password_changed", user.email, {
     words: { name: user.name, time: formatDateTime(new Date().toISOString()) },
     link: `${portalUrl()}/forgot-password`,
   });
+  textPasswordChanged(user.id).catch((error: unknown) =>
+    console.error("SMS could not be sent", error),
+  );
 }
 
-/** Emails people about changed passwords and about sign-ins from a browser new to them. */
+/** As well as the email: whoever took over an account may be reading its email too. */
+async function textPasswordChanged(userId: string) {
+  const phone = await confirmedPhone(userId);
+  if (phone) await sendSms("password_changed", { phone, userId }, {});
+}
+
+/** Tells people about changed passwords and about sign-ins from a browser new to them. */
 const afterRequest = createAuthMiddleware(async (ctx) => {
   if (ctx.path === "/change-password") {
     const result = ctx.context.returned as
@@ -104,7 +115,8 @@ function createAuth() {
     verification: { storeIdentifier: "hashed" },
     rateLimit: {
       ...options.rateLimit,
-      // Stops someone filling a colleague's inbox with reset emails or codes.
+      // Stops someone filling a colleague's inbox with reset emails or codes. SMS codes also have
+      // limits of their own (sms-messages.server.ts).
       customRules: {
         "/request-password-reset": { window: 15 * 60, max: 5 },
         "/two-factor/send-otp": { window: 15 * 60, max: 6 },

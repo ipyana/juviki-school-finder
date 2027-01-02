@@ -10,14 +10,14 @@ import { authClient } from "@/lib/auth-client";
 import { canEmail } from "@/lib/email.functions";
 import { useLang, type Text } from "@/lib/i18n";
 import type { StaffSession } from "@/lib/portal.functions";
-import { CODE_PROBLEMS, requestCode, TRY_AGAIN, type CodeEmail } from "@/lib/two-step";
+import { CODE_PROBLEMS, requestCode, TRY_AGAIN, type CodeState } from "@/lib/two-step";
 
 type Step =
   | { at: "idle" }
   | { at: "password"; to: "turn-on" | "turn-off" | "new-codes" }
   /** Codes are shown once: while turning it on (then an emailed code follows) or as a new set. */
   | { at: "codes"; codes: string[]; then: "email" | "done" }
-  | { at: "email"; sent: CodeEmail };
+  | { at: "email"; sent: CodeState["at"] };
 
 const PASSWORD_STEPS: Record<"turn-on" | "turn-off" | "new-codes", { why: Text; button: Text }> = {
   "turn-on": {
@@ -40,7 +40,7 @@ const PASSWORD_STEPS: Record<"turn-on" | "turn-off" | "new-codes", { why: Text; 
   },
 };
 
-const SEND_PROBLEMS: Partial<Record<CodeEmail, Text>> = {
+const SEND_PROBLEMS: Partial<Record<CodeState["at"], Text>> = {
   failed: {
     en: "The code could not be emailed, so two-step sign-in is still off. Send a test under Providers › Email to see why.",
     sw: "Namba imeshindikana kutumwa, hivyo kuingia kwa hatua mbili bado kumezimwa. Tuma jaribio kwenye Watoa huduma › Barua pepe kuona sababu.",
@@ -118,7 +118,7 @@ export function TwoStepSection({ session }: { session: StaffSession }) {
 
   async function sendCode() {
     go({ at: "email", sent: "sending" });
-    const sent = await requestCode();
+    const { at: sent } = await requestCode();
     // Unless it was cancelled meanwhile.
     setStep((s) => (s.at === "email" ? { at: "email", sent } : s));
   }
@@ -333,7 +333,13 @@ export function TwoStepSection({ session }: { session: StaffSession }) {
         {tr({
           en: `We email a code to ${session.email} when you sign in.`,
           sw: `Tunatuma namba kwa ${session.email} unapoingia.`,
-        })}
+        })}{" "}
+        {session.phone && session.canSms
+          ? tr({
+              en: "You can also ask for it by SMS.",
+              sw: "Unaweza pia kuiomba kwa SMS.",
+            })
+          : null}
       </p>
       <p className={codesLeft <= 3 ? "text-sm font-semibold text-destructive" : "text-sm"}>
         {tr({

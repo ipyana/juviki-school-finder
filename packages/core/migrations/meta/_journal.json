@@ -99,6 +99,13 @@
       "when": 1798850616485,
       "tag": "0013_sms_providers",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798851979126,
+      "tag": "0014_sms_and_email_messages",
+      "breakpoints": true
     }
   ]
 }

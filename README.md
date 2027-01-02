@@ -87,7 +87,15 @@ link to send them yourself, and a forgotten password is reset with the `admin:cr
 
 **SMS:** a super admin adds the Meseji account (API key and sender ID) under Providers › SMS, checks
 its balance and sends a test there. The key is stored encrypted like the email password. Each test
-is charged as one SMS. Nothing else in the portal sends SMS yet.
+is charged as one SMS. Staff add their phone number under Settings › Account and confirm it with a code.
+The portal then sends an SMS when their password changes and, if they ask for it, their sign-in code;
+an invitation can go by SMS too. Email always works without any of this. The wording is under
+Providers › SMS templates. The portal sends one person at most 5 SMS of a kind in an hour and 10 in a
+day, and everyone together 100 of a kind in a day.
+
+**Emails the portal sends by itself:** to a school's admins and admissions officers when a parent
+sends an enquiry or application (at most one every 15 minutes per school, without the parent's
+details), and to super admins when the backup outside the server stops working.
 
 **Two-step sign-in:** a super admin turns it on under Settings › Account, by saving 10 backup codes
 and typing a code sent by email. When email is down, a backup code gets them in. With neither, turn

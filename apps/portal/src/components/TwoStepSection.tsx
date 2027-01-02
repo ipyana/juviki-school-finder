@@ -1,5 +1,5 @@
 import { BACKUP_CODE_COUNT } from "@juviki/core/two-step";
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link, useBlocker, useRouter } from "@tanstack/react-router";
 import { Copy, Download } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -21,7 +21,10 @@ type Step =
 
 const PASSWORD_STEPS: Record<"turn-on" | "turn-off" | "new-codes", { why: Text; button: Text }> = {
   "turn-on": {
-    why: { en: "First, type your password.", sw: "Kwanza, andika nenosiri lako." },
+    why: {
+      en: "Step 1 of 3: type your password.",
+      sw: "Hatua ya 1 kati ya 3: andika nenosiri lako.",
+    },
     button: { en: "Continue", sw: "Endelea" },
   },
   "turn-off": {
@@ -62,7 +65,20 @@ export function TwoStepSection({ session }: { session: StaffSession }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [noEmail, setNoEmail] = useState(false);
-  const { on, codesLeft } = session.twoStep;
+  const { on, codesLeft, unfinished } = session.twoStep;
+
+  // The codes look like the end of it, but it isn't on until the emailed code is typed.
+  useBlocker({
+    shouldBlockFn: () =>
+      !window.confirm(
+        tr({
+          en: "Two-step sign-in is not on yet. Leave without finishing?",
+          sw: "Kuingia kwa hatua mbili bado hakujawashwa. Uondoke bila kumaliza?",
+        }),
+      ),
+    disabled: !(step.at === "email" || (step.at === "codes" && step.then === "email")),
+    enableBeforeUnload: true,
+  });
 
   function go(next: Step) {
     setStep(next);
@@ -185,6 +201,14 @@ export function TwoStepSection({ session }: { session: StaffSession }) {
     const text = `JUVIKI Portal backup codes (${session.email})\nEach code works once.\n\n${step.codes.join("\n")}\n`;
     return (
       <div className="space-y-4">
+        {step.then === "email" ? (
+          <p className="text-sm font-semibold">
+            {tr({
+              en: "Step 2 of 3: save your backup codes. Two-step sign-in is not on yet.",
+              sw: "Hatua ya 2 kati ya 3: hifadhi namba za akiba. Kuingia kwa hatua mbili bado hakujawashwa.",
+            })}
+          </p>
+        ) : null}
         <p className="text-sm">
           {tr({
             en: "Save these backup codes now. They get you in when the emailed code doesn't arrive, each one once. They are not shown again.",
@@ -246,7 +270,7 @@ export function TwoStepSection({ session }: { session: StaffSession }) {
             onClick={step.then === "email" ? sendCode : () => go({ at: "idle" })}
           >
             {step.then === "email"
-              ? tr({ en: "Email me a code", sw: "Nitumie namba kwa barua pepe" })
+              ? tr({ en: "Next: email me a code", sw: "Endelea: nitumie namba kwa barua pepe" })
               : tr({ en: "Done", sw: "Tayari" })}
           </Button>
         </div>
@@ -258,6 +282,12 @@ export function TwoStepSection({ session }: { session: StaffSession }) {
     const failed = SEND_PROBLEMS[step.sent];
     return (
       <form onSubmit={turnOn} className="space-y-4">
+        <p className="text-sm font-semibold">
+          {tr({
+            en: "Step 3 of 3: type the emailed code. Two-step sign-in is not on yet.",
+            sw: "Hatua ya 3 kati ya 3: andika namba ya barua pepe. Kuingia kwa hatua mbili bado hakujawashwa.",
+          })}
+        </p>
         <p role="status" className={failed ? "text-sm font-semibold text-destructive" : "text-sm"}>
           {failed
             ? tr(failed)
@@ -267,8 +297,8 @@ export function TwoStepSection({ session }: { session: StaffSession }) {
                   sw: `Inatuma namba kwa ${session.email}…`,
                 })
               : tr({
-                  en: `Type the 6-digit code we sent to ${session.email}. Two-step sign-in turns on only once the code is right. Look in spam too.`,
-                  sw: `Andika namba ya tarakimu 6 tuliyotuma kwa ${session.email}. Kuingia kwa hatua mbili kutawaka namba ikiwa sahihi tu. Angalia pia kwenye spam.`,
+                  en: `Type the 6-digit code we sent to ${session.email}. It turns on once the code is right. Look in spam too.`,
+                  sw: `Andika namba ya tarakimu 6 tuliyotuma kwa ${session.email}. Kutawaka namba ikiwa sahihi. Angalia pia kwenye spam.`,
                 })}
         </p>
         <Field
@@ -307,6 +337,14 @@ export function TwoStepSection({ session }: { session: StaffSession }) {
             sw: "Nenosiri pekee linatosha kuingia. Kuwasha, utahifadhi namba 10 za akiba, kisha utaandika namba tutakayokutumia kwa barua pepe.",
           })}
         </p>
+        {unfinished ? (
+          <p role="alert" className="text-sm font-semibold text-destructive">
+            {tr({
+              en: "You got backup codes but didn't type the emailed code, so it is still off and those codes don't work. Start again: you get new ones.",
+              sw: "Ulipata namba za akiba lakini hukuandika namba ya barua pepe, hivyo bado kumezimwa na namba hizo hazifanyi kazi. Anza tena: utapata mpya.",
+            })}
+          </p>
+        ) : null}
         {noEmail ? (
           <p role="alert" className="text-sm font-semibold text-destructive">
             {tr({

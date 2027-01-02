@@ -58,12 +58,19 @@ function Dashboard() {
       {session.isSuperAdmin && !session.twoStep.on ? (
         <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-primary/40 bg-card p-5 text-sm">
           <ShieldCheck className="size-5 text-primary" aria-hidden="true" />
-          {tr({
-            en: "Your account can change everything here. Protect it with two-step sign-in.",
-            sw: "Akaunti yako inaweza kubadilisha kila kitu hapa. Ilinde kwa kuingia kwa hatua mbili.",
-          })}
+          {session.twoStep.unfinished
+            ? tr({
+                en: "Two-step sign-in is still off: you got backup codes but didn't type the emailed code.",
+                sw: "Kuingia kwa hatua mbili bado kumezimwa: ulipata namba za akiba lakini hukuandika namba ya barua pepe.",
+              })
+            : tr({
+                en: "Your account can change everything here. Protect it with two-step sign-in.",
+                sw: "Akaunti yako inaweza kubadilisha kila kitu hapa. Ilinde kwa kuingia kwa hatua mbili.",
+              })}
           <Link to="/settings/account" className="font-semibold text-primary underline">
-            {tr({ en: "Turn it on", sw: "Iwashe" })}
+            {session.twoStep.unfinished
+              ? tr({ en: "Finish turning it on", sw: "Maliza kuiwasha" })
+              : tr({ en: "Turn it on", sw: "Iwashe" })}
           </Link>
         </p>
       ) : null}

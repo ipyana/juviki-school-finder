@@ -13,6 +13,7 @@ import type { ExtraPage } from "@juviki/core/site-content/pages";
 import type { SiteSections } from "@juviki/core/site-sections";
 import { PHOTO_MAX_BYTES, sniffImageType } from "@juviki/core/cms-validation";
 import type { ManagedSchool } from "@juviki/core/schools";
+import { VISIT_PERIODS } from "@juviki/core/visits";
 
 import { schoolSlugSchema, siteScopeSchema } from "./site-slugs";
 
@@ -389,6 +390,32 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
   ]);
   return { applications, enquiries, news, photos };
 });
+
+/** Website visits for the dashboard's chart, limited to the sites this person may see. */
+export const getVisits = createServerFn({ method: "GET" })
+  .validator(z.object({ period: z.enum(VISIT_PERIODS) }))
+  .handler(async ({ data }) => {
+    const s = await server();
+    const user = await s.requireUser();
+    const schools = await s.loadManagedSchools();
+    const slugs = schools.map((school) => school.slug);
+    const allowed = s.visitSites(user.memberships, slugs);
+    if (allowed.length === 0) return { points: [], sites: [] };
+    const { loadVisits } = await import("@juviki/core/visits.server");
+    const { points, visited } = await loadVisits(allowed, data.period);
+    // `color` is the site's place among all sites, so its line looks the same to everyone.
+    const sites = ["group", ...slugs]
+      .map((slug, color) => ({ slug, color }))
+      .filter(
+        ({ slug }) =>
+          allowed.includes(slug) &&
+          // A school nobody could visit yet has nothing to show.
+          (slug === "group" ||
+            visited.includes(slug) ||
+            schools.some((school) => school.slug === slug && school.isPublished)),
+      );
+    return { points, sites };
+  });
 
 /* ---------- Pages and sections ---------- */
 

@@ -34,6 +34,15 @@ export function contentSchools(memberships: Membership[], allSchools: string[]):
   return allSchools.filter((school) => canEditContent(memberships, school));
 }
 
+/**
+ * The sites whose visits this person may see: every one for super admins, the main site ("group")
+ * too; for everyone else the schools they have any role at.
+ */
+export function visitSites(memberships: Membership[], allSchools: string[]): string[] {
+  if (isSuperAdmin(memberships)) return ["group", ...allSchools];
+  return allSchools.filter((school) => memberships.some((m) => m.school === school));
+}
+
 export function isSuperAdmin(memberships: Membership[]): boolean {
   return memberships.some(isSuper);
 }

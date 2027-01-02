@@ -92,6 +92,13 @@
       "when": 1798846277280,
       "tag": "0012_schools_added_in_portal",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798850616485,
+      "tag": "0013_sms_providers",
+      "breakpoints": true
     }
   ]
 }

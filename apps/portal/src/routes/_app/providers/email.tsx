@@ -1,12 +1,12 @@
-import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Mail, Plus, Send, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { toast } from "sonner";
 
 import { EmptyState } from "@/components/data/EmptyState";
 import { Field } from "@/components/data/fields";
 import { PageHeader } from "@/components/data/PageHeader";
+import { ProviderHealth, UseProvider, useProviderChanges } from "@/components/data/providers";
 import { SidePanel } from "@/components/data/SidePanel";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -26,7 +26,6 @@ import {
   saveProvider,
   testProvider,
 } from "@/lib/email.functions";
-import { formatDateTime } from "@/lib/format";
 import { useLang, type Text } from "@/lib/i18n";
 import { MAIL_PROBLEMS } from "@/lib/mail-problems";
 
@@ -55,58 +54,17 @@ const EMPTY = {
 };
 type Form = typeof EMPTY;
 
-const PROBLEMS: Record<string, Text> = {
-  "password-needed": {
-    en: "Type the password. It is needed again when the server or username changes.",
-    sw: "Andika nenosiri. Linahitajika tena seva au jina la mtumiaji likibadilika.",
-  },
-  "not-found": {
-    en: "This provider has been removed by someone else.",
-    sw: "Mtoa huduma huyu ameondolewa na mtu mwingine.",
-  },
-  active: {
-    en: "This provider is in use. Switch to another one first.",
-    sw: "Mtoa huduma huyu anatumika. Hamia kwa mwingine kwanza.",
-  },
+const PASSWORD_NEEDED: Text = {
+  en: "Type the password. It is needed again when the server or username changes.",
+  sw: "Andika nenosiri. Linahitajika tena seva au jina la mtumiaji likibadilika.",
 };
-const FAILED: Text = {
-  en: "That could not be saved. Check the details and try again.",
-  sw: "Imeshindikana kuhifadhi. Hakiki taarifa na ujaribu tena.",
-};
-
-/** How the last email went, if any. */
-function Health({ provider: p }: { provider: Provider }) {
-  const { tr } = useLang();
-  if (p.last_failed_at && (!p.last_sent_at || p.last_failed_at > p.last_sent_at))
-    return (
-      <span className="text-sm font-semibold text-destructive">
-        {tr({ en: "Last email failed", sw: "Barua pepe ya mwisho imeshindikana" })}
-        <span className="block text-xs font-normal">{formatDateTime(p.last_failed_at)}</span>
-      </span>
-    );
-  if (p.last_sent_at)
-    return (
-      <span className="text-sm">
-        {tr({ en: "Working", sw: "Inafanya kazi" })}
-        <span className="block text-xs text-muted-foreground">
-          {formatDateTime(p.last_sent_at)}
-        </span>
-      </span>
-    );
-  return (
-    <span className="text-sm text-muted-foreground">
-      {tr({ en: "Not tested yet", sw: "Bado haijajaribiwa" })}
-    </span>
-  );
-}
 
 function EmailProvidersPage() {
   const { tr } = useLang();
   const { session } = Route.useRouteContext();
   const { data: providers } = useSuspenseQuery(providersQuery);
-  const queryClient = useQueryClient();
   const [editing, setEditing] = useState<{ id: string | null; form: Form } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, setBusy, refresh, change } = useProviderChanges(PASSWORD_NEEDED);
   const [testTo, setTestTo] = useState(session.email);
   const [testResult, setTestResult] = useState<{ ok: boolean; text: string; detail: string }>();
 
@@ -114,7 +72,6 @@ function EmailProvidersPage() {
   const form = editing?.form ?? EMPTY;
   const set = (change: Partial<Form>) =>
     setEditing((e) => e && { ...e, form: { ...e.form, ...change } });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["staff"] });
 
   function edit(p: Provider | null) {
     setTestResult(undefined);
@@ -135,26 +92,6 @@ function EmailProvidersPage() {
           }
         : { id: null, form: EMPTY },
     );
-  }
-
-  /** Runs a change and says how it went; true when it worked. */
-  async function change(run: () => Promise<{ problem: string | null }>, done: Text) {
-    setBusy(true);
-    let ok = false;
-    try {
-      const { problem } = await run();
-      await refresh();
-      if (problem) toast.error(tr(PROBLEMS[problem] ?? FAILED));
-      else {
-        ok = true;
-        toast.success(tr(done));
-      }
-    } catch (error) {
-      console.error(error);
-      toast.error(tr(FAILED));
-    }
-    setBusy(false);
-    return ok;
   }
 
   async function save(e: FormEvent) {
@@ -280,18 +217,13 @@ function EmailProvidersPage() {
                   </TableCell>
                   <TableCell className="text-sm">{p.from_address}</TableCell>
                   <TableCell>
-                    <Health provider={p} />
+                    <ProviderHealth
+                      provider={p}
+                      failed={{ en: "Last email failed", sw: "Barua pepe ya mwisho imeshindikana" }}
+                    />
                   </TableCell>
                   <TableCell className="text-right">
-                    {p.is_active ? (
-                      <span className="inline-flex rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-                        {tr({ en: "In use", sw: "Inatumika" })}
-                      </span>
-                    ) : (
-                      <Button variant="outline" size="sm" onClick={() => use(p)} disabled={busy}>
-                        {tr({ en: "Use this one", sw: "Tumia huyu" })}
-                      </Button>
-                    )}
+                    <UseProvider active={p.is_active} onUse={() => use(p)} disabled={busy} />
                   </TableCell>
                 </TableRow>
               ))}

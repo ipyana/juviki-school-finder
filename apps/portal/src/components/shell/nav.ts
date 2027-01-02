@@ -20,6 +20,7 @@ export type PortalPath =
   | "/admissions/applications"
   | "/admissions/enquiries"
   | "/providers/email"
+  | "/providers/sms"
   | "/providers/email-templates"
   | "/settings/account"
   | "/settings/users"
@@ -140,11 +141,11 @@ export const PRODUCTS: Product[] = [
     menu: [
       {
         title: { en: "Services", sw: "Huduma" },
-        links: [{ to: "/providers/email", label: { en: "Email", sw: "Barua pepe" } }],
-        later: [
-          { en: "SMS", sw: "SMS" },
-          { en: "Payments", sw: "Malipo" },
+        links: [
+          { to: "/providers/email", label: { en: "Email", sw: "Barua pepe" } },
+          { to: "/providers/sms", label: { en: "SMS", sw: "SMS" } },
         ],
+        later: [{ en: "Payments", sw: "Malipo" }],
       },
       {
         title: { en: "Messages", sw: "Ujumbe" },

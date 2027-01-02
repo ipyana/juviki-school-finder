@@ -33,6 +33,7 @@ import { ROLES } from "../roles";
 import type { SchoolDetails } from "../schools";
 import type { JsonValue, Text } from "../site-content/fields";
 import type { PageContent } from "../site-content/pages";
+import type { SmsService } from "../sms";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () =>
@@ -285,6 +286,38 @@ export const emailTemplates = pgTable("email_templates", {
   content: jsonb("content").$type<EmailContent>().notNull(),
   updatedAt: updatedAt(),
 });
+
+/* ---------- SMS ---------- */
+
+/**
+ * Accounts at SMS companies. Works like `email_providers`: at most one is active, and the key is
+ * encrypted and never sent to a browser.
+ */
+export const smsProviders = pgTable(
+  "sms_providers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    /** Which company's API to use (src/sms.ts). */
+    service: text("service").$type<SmsService>().notNull(),
+    /** The name people see the SMS come from, approved by the company. */
+    senderId: text("sender_id").notNull(),
+    apiKeyEncrypted: text("api_key_encrypted").notNull(),
+    isActive: boolean("is_active").notNull().default(false),
+    /** How the last SMS went; "sent" means the company accepted it. */
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+    lastFailedAt: timestamp("last_failed_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("sms_providers_sender_len", sql`char_length(${t.senderId}) between 1 and 11`),
+    uniqueIndex("sms_providers_one_active")
+      .on(t.isActive)
+      .where(sql`${t.isActive}`),
+  ],
+);
 
 /* ---------- What visitors send ---------- */
 
@@ -583,6 +616,7 @@ export type ContentDraft = typeof contentDrafts.$inferSelect;
 export type Enquiry = typeof enquiries.$inferSelect;
 export type Application = typeof applications.$inferSelect;
 export type EmailProvider = typeof emailProviders.$inferSelect;
+export type SmsProvider = typeof smsProviders.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;
 export type StaffProfile = typeof staffProfiles.$inferSelect;
 export type SiteAsset = typeof siteAssets.$inferSelect;

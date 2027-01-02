@@ -38,6 +38,10 @@ export const ACTION_NAMES: Record<ActivityAction, Text> = {
   },
   provider_activated: { en: "Switched email to", sw: "Amehamishia barua pepe kwa" },
   provider_removed: { en: "Removed an email provider", sw: "Ameondoa mtoa huduma wa barua pepe" },
+  sms_provider_added: { en: "Added an SMS provider", sw: "Ameongeza mtoa huduma wa SMS" },
+  sms_provider_changed: { en: "Changed an SMS provider", sw: "Amebadilisha mtoa huduma wa SMS" },
+  sms_provider_activated: { en: "Switched SMS to", sw: "Amehamishia SMS kwa" },
+  sms_provider_removed: { en: "Removed an SMS provider", sw: "Ameondoa mtoa huduma wa SMS" },
   template_changed: {
     en: "Changed the wording of an email",
     sw: "Amebadilisha maneno ya barua pepe",
@@ -77,6 +81,7 @@ export const KIND_NAMES: Record<ActivityKind, Text> = {
   user: { en: "Users and roles", sw: "Watumiaji na majukumu" },
   email_provider: { en: "Email providers", sw: "Watoa huduma wa barua pepe" },
   email_template: { en: "Email templates", sw: "Violezo vya barua pepe" },
+  sms_provider: { en: "SMS providers", sw: "Watoa huduma wa SMS" },
 };
 
 const EN: Text = { en: "English", sw: "Kiingereza" };
@@ -122,6 +127,14 @@ export const PROVIDER_FIELDS: Record<string, Text> = {
   active: { en: "In use", sw: "Inayotumika" },
 };
 
+export const SMS_PROVIDER_FIELDS: Record<string, Text> = {
+  name: { en: "Provider name", sw: "Jina la mtoa huduma" },
+  service: { en: "SMS company", sw: "Kampuni ya SMS" },
+  apiKey: { en: "API key", sw: "API key" },
+  senderId: { en: "Sender ID", sw: "Sender ID" },
+  active: { en: "In use", sw: "Inayotumika" },
+};
+
 const join = (parts: Text[]): Text => ({
   en: parts.map((p) => p.en).join(" › "),
   sw: parts.map((p) => p.sw).join(" › "),
@@ -134,6 +147,10 @@ export function changeLabel(kind: ActivityKind, key: string, change: Change): Te
   if (kind === "email_provider") {
     const field = String(change.path[0]);
     return PROVIDER_FIELDS[field] ?? plain(field);
+  }
+  if (kind === "sms_provider") {
+    const field = String(change.path[0]);
+    return SMS_PROVIDER_FIELDS[field] ?? plain(field);
   }
   if (kind === "email_template") {
     const part = String(change.path[0]);
@@ -187,7 +204,8 @@ export function changeValue(change: Change, value: string | null): Text | null {
   if (value === null) return null;
   const last = change.path.at(-1);
   if (last === "role" && value in ROLE_NAMES) return ROLE_NAMES[value as Role];
-  if (last === "password") return { en: "Changed (not shown)", sw: "Imebadilishwa (haionyeshwi)" };
+  if (last === "password" || last === "apiKey")
+    return { en: "Changed (not shown)", sw: "Imebadilishwa (haionyeshwi)" };
   if (value === "true") return { en: "Yes", sw: "Ndiyo" };
   if (value === "false") return { en: "No", sw: "Hapana" };
   // An uploaded file's address says nothing to a reader.

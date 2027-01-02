@@ -24,6 +24,7 @@ import { Route as AppAdmissionsApplicationsRouteImport } from './routes/_app/adm
 import { Route as AppAdmissionsEnquiriesRouteImport } from './routes/_app/admissions/enquiries'
 import { Route as AppProvidersEmailRouteImport } from './routes/_app/providers/email'
 import { Route as AppProvidersEmailTemplatesRouteImport } from './routes/_app/providers/email-templates'
+import { Route as AppProvidersSmsRouteImport } from './routes/_app/providers/sms'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings/account'
 import { Route as AppSettingsActivityRouteImport } from './routes/_app/settings/activity'
 import { Route as AppSettingsUsersRouteImport } from './routes/_app/settings/users'
@@ -117,6 +118,11 @@ const AppProvidersEmailTemplatesRoute =
     path: '/email-templates',
     getParentRoute: () => AppProvidersRoute,
   } as any)
+const AppProvidersSmsRoute = AppProvidersSmsRouteImport.update({
+  id: '/sms',
+  path: '/sms',
+  getParentRoute: () => AppProvidersRoute,
+} as any)
 const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
   id: '/settings/account',
   path: '/settings/account',
@@ -214,6 +220,7 @@ export interface FileRoutesByFullPath {
   '/admissions/enquiries': typeof AppAdmissionsEnquiriesRoute
   '/providers/email': typeof AppProvidersEmailRoute
   '/providers/email-templates': typeof AppProvidersEmailTemplatesRoute
+  '/providers/sms': typeof AppProvidersSmsRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/activity': typeof AppSettingsActivityRoute
   '/settings/users': typeof AppSettingsUsersRoute
@@ -246,6 +253,7 @@ export interface FileRoutesByTo {
   '/admissions/enquiries': typeof AppAdmissionsEnquiriesRoute
   '/providers/email': typeof AppProvidersEmailRoute
   '/providers/email-templates': typeof AppProvidersEmailTemplatesRoute
+  '/providers/sms': typeof AppProvidersSmsRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/activity': typeof AppSettingsActivityRoute
   '/settings/users': typeof AppSettingsUsersRoute
@@ -280,6 +288,7 @@ export interface FileRoutesById {
   '/_app/admissions/enquiries': typeof AppAdmissionsEnquiriesRoute
   '/_app/providers/email': typeof AppProvidersEmailRoute
   '/_app/providers/email-templates': typeof AppProvidersEmailTemplatesRoute
+  '/_app/providers/sms': typeof AppProvidersSmsRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/activity': typeof AppSettingsActivityRoute
   '/_app/settings/users': typeof AppSettingsUsersRoute
@@ -314,6 +323,7 @@ export interface FileRouteTypes {
     | '/admissions/enquiries'
     | '/providers/email'
     | '/providers/email-templates'
+    | '/providers/sms'
     | '/settings/account'
     | '/settings/activity'
     | '/settings/users'
@@ -346,6 +356,7 @@ export interface FileRouteTypes {
     | '/admissions/enquiries'
     | '/providers/email'
     | '/providers/email-templates'
+    | '/providers/sms'
     | '/settings/account'
     | '/settings/activity'
     | '/settings/users'
@@ -379,6 +390,7 @@ export interface FileRouteTypes {
     | '/_app/admissions/enquiries'
     | '/_app/providers/email'
     | '/_app/providers/email-templates'
+    | '/_app/providers/sms'
     | '/_app/settings/account'
     | '/_app/settings/activity'
     | '/_app/settings/users'
@@ -515,6 +527,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProvidersEmailTemplatesRouteImport
       parentRoute: typeof AppProvidersRoute
     }
+    '/_app/providers/sms': {
+      id: '/_app/providers/sms'
+      path: '/sms'
+      fullPath: '/providers/sms'
+      preLoaderRoute: typeof AppProvidersSmsRouteImport
+      parentRoute: typeof AppProvidersRoute
+    }
     '/_app/settings/account': {
       id: '/_app/settings/account'
       path: '/settings/account'
@@ -647,11 +666,13 @@ const AppAdmissionsRouteWithChildren = AppAdmissionsRoute._addFileChildren(
 interface AppProvidersRouteChildren {
   AppProvidersEmailRoute: typeof AppProvidersEmailRoute
   AppProvidersEmailTemplatesRoute: typeof AppProvidersEmailTemplatesRoute
+  AppProvidersSmsRoute: typeof AppProvidersSmsRoute
 }
 
 const AppProvidersRouteChildren: AppProvidersRouteChildren = {
   AppProvidersEmailRoute: AppProvidersEmailRoute,
   AppProvidersEmailTemplatesRoute: AppProvidersEmailTemplatesRoute,
+  AppProvidersSmsRoute: AppProvidersSmsRoute,
 }
 
 const AppProvidersRouteWithChildren = AppProvidersRoute._addFileChildren(

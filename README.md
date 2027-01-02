@@ -85,6 +85,10 @@ a key made from `BETTER_AUTH_SECRET`, so if that changes, type them again. The w
 email is under Providers › Email templates. Until a provider is added, inviting someone shows a
 link to send them yourself, and a forgotten password is reset with the `admin:create` command.
 
+**SMS:** a super admin adds the Meseji account (API key and sender ID) under Providers › SMS, checks
+its balance and sends a test there. The key is stored encrypted like the email password. Each test
+is charged as one SMS. Nothing else in the portal sends SMS yet.
+
 **Two-step sign-in:** a super admin turns it on under Settings › Account, by saving 10 backup codes
 and typing a code sent by email. When email is down, a backup code gets them in. With neither, turn
 it off from the server (the password stays the same), sign in and turn it on again:

@@ -1,7 +1,8 @@
 /**
- * Encrypts passwords of outside services (the mail server) before they go in the database, so a
- * copy of the database or a backup doesn't reveal them. The key is made from BETTER_AUTH_SECRET:
- * if that ever changes, saved passwords can't be read and must be typed in the portal again.
+ * Encrypts passwords and keys of outside services (mail servers, SMS companies) before they go in
+ * the database, so a copy of the database or a backup doesn't reveal them. The key is made from
+ * BETTER_AUTH_SECRET: if that ever changes, saved passwords can't be read and must be typed in the
+ * portal again.
  */
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
 

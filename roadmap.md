@@ -26,7 +26,7 @@
 - [x] Portal: extra pages, menus, footer links and page titles for the school sites and the main site
 - [x] Portal: add a new school with its own website, hidden until a super admin publishes it
 - [ ] Portal: two-step sign-in with one-time codes (the email is ready)
-- [ ] Providers: SMS — waits on: the user choosing a company
+- [x] Providers: SMS through Meseji, with a balance check and a test (nothing else sends SMS yet)
 - [ ] Providers: payments, with online applications
 - [ ] Backups outside the server: nightly encrypted copy of the database and photos (code ready) — waits on: storage bucket and keys on the VPS
 - [ ] Student records management system (in the portal) — waits on: the director's contract

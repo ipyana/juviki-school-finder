@@ -49,7 +49,7 @@ export class ProviderError extends Error {
 export const portalUrl = () =>
   (process.env["PORTAL_URL"] ?? "https://portal.juvikischools.ac.tz").replace(/\/$/, "");
 
-function requireSuperAdmin(actor: CurrentUser) {
+export function requireSuperAdmin(actor: CurrentUser) {
   if (!isSuperAdmin(actor.memberships)) throw new AccessDenied();
 }
 

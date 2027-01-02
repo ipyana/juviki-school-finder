@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { PreviewBridge } from "../components/PreviewBridge";
 import { TabTitle } from "../components/TabTitle";
+import { VisitCounter } from "../components/VisitCounter";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { LanguageProvider } from "../lib/i18n";
@@ -152,6 +153,7 @@ function RootComponent() {
       <LanguageProvider>
         <PreviewBridge />
         <TabTitle />
+        <VisitCounter />
         <Outlet />
       </LanguageProvider>
     </QueryClientProvider>

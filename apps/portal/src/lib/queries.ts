@@ -1,13 +1,15 @@
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 
 import type { SchoolContent } from "@juviki/core/cms-types";
 import type { SchoolSlug } from "@juviki/core/schools";
+import type { VisitPeriod } from "@juviki/core/visits";
 import {
   getCmsContent,
   getDashboard,
   getLibrary,
   getSitePages,
   getStaffSession,
+  getVisits,
   listApplications,
   listEnquiries,
 } from "@/lib/portal.functions";
@@ -53,3 +55,11 @@ export const dashboardQuery = queryOptions({
   queryKey: ["staff", "dashboard"],
   queryFn: () => getDashboard(),
 });
+
+/** The chart keeps showing the last period while another one loads. */
+export const visitsQuery = (period: VisitPeriod) =>
+  queryOptions({
+    queryKey: ["staff", "visits", period],
+    queryFn: () => getVisits({ data: { period } }),
+    placeholderData: keepPreviousData,
+  });

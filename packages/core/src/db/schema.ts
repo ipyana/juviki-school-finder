@@ -14,6 +14,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -379,6 +380,20 @@ export const backupStatus = pgTable("backup_status", {
   /** When super admins were emailed about it; cleared by the next good backup. */
   alertedAt: timestamp("alerted_at", { withTimezone: true }),
 });
+
+/* ---------- Website visits ---------- */
+
+/** How many visits each site had on each day in Tanzania; nothing about who came. See visits.ts. */
+export const siteVisits = pgTable(
+  "site_visits",
+  {
+    /** A school slug, or "group" for the main site. */
+    school: schoolColumn(),
+    day: date("day", { mode: "string" }).notNull(),
+    visits: integer("visits").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.school, t.day] })],
+);
 
 /* ---------- What visitors send ---------- */
 

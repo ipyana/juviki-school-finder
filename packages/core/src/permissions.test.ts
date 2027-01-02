@@ -9,12 +9,19 @@ import {
   canEditContent,
   canReadAdmissions,
   contentSchools,
+  visitSites,
   type Membership,
 } from "./permissions";
 
 const ALL = ["riverside", "juviki"];
 
 describe("permissions", () => {
+  it("shows visits of every site to super admins and of their own school to staff", () => {
+    expect(visitSites([{ school: null, role: "super_admin" }], ALL)).toEqual(["group", ...ALL]);
+    expect(visitSites([{ school: "juviki", role: "admissions_officer" }], ALL)).toEqual(["juviki"]);
+    expect(visitSites([], ALL)).toEqual([]);
+  });
+
   it("lets a super admin do everything in every school", () => {
     const m: Membership[] = [{ school: null, role: "super_admin" }];
     expect(contentSchools(m, ALL)).toEqual(ALL);

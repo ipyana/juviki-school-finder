@@ -26,6 +26,8 @@
     "./sms-templates": "./src/sms-templates.ts",
     "./mail.server": "./src/mail.server.ts",
     "./roles": "./src/roles.ts",
+    "./visits": "./src/visits.ts",
+    "./visits.server": "./src/visits.server.ts",
     "./site-content/*": "./src/site-content/*.ts"
   },
   "scripts": {

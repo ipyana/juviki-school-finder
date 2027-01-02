@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FileText, Image, Inbox, MessageSquare, ShieldCheck, type LucideIcon } from "lucide-react";
 
+import { VisitsChart } from "@/components/VisitsChart";
 import { useLang, type Text } from "@/lib/i18n";
 import { dashboardQuery } from "@/lib/queries";
 
@@ -96,21 +97,24 @@ function Dashboard() {
           })}
         </p>
       ) : (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {tiles
-            .filter((tile) => tile.value !== null)
-            .map((tile) => (
-              <Link
-                key={tile.label.en}
-                to={tile.to}
-                className="rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary"
-              >
-                <tile.icon className="size-5 text-primary" aria-hidden="true" />
-                <p className="mt-3 font-display text-3xl font-semibold">{tile.value}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{tr(tile.label)}</p>
-              </Link>
-            ))}
-        </div>
+        <>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {tiles
+              .filter((tile) => tile.value !== null)
+              .map((tile) => (
+                <Link
+                  key={tile.label.en}
+                  to={tile.to}
+                  className="rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary"
+                >
+                  <tile.icon className="size-5 text-primary" aria-hidden="true" />
+                  <p className="mt-3 font-display text-3xl font-semibold">{tile.value}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{tr(tile.label)}</p>
+                </Link>
+              ))}
+          </div>
+          <VisitsChart />
+        </>
       )}
     </div>
   );

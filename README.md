@@ -114,6 +114,11 @@ website, previews it and publishes it; until then visitors can't see any of it. 
 `<school>.juvikischools.ac.tz`, is optional and needs one DNS record and one Traefik router: the
 steps are in the portal, in that school's panel, and in [deploy/vps/README.md](deploy/vps/README.md).
 
+**Website visits:** the portal's home page shows a line chart of visits to each site. The website
+counts them itself, without cookies or outside services, and stores only a number per site and day.
+Super admins see every site, other staff their own school. Counting starts when this version is
+installed.
+
 School admins can invite and manage staff of their own school; only super admins can make super
 admins.
 

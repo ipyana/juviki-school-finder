@@ -124,12 +124,7 @@ const beforeTwoStep = createAuthMiddleware(async (ctx) => {
   }
   // Checking a code while signed in turns two-step sign-in on: backup codes must come first.
   if (session && !session.user["twoFactorEnabled"]) {
-    const [started] = await getDb()
-      .select({ id: twoFactors.id })
-      .from(twoFactors)
-      .where(eq(twoFactors.userId, session.user.id))
-      .limit(1);
-    if (!started) throw notAllowed("NOT_STARTED");
+    if (!(await twoStepStarted(session.user.id))) throw notAllowed("NOT_STARTED");
   }
   return;
 });
@@ -215,6 +210,16 @@ export const twoStepRules = {
 /** Browsers that may skip the code must give one again, e.g. after a new password. */
 export async function forgetTrustedDevices(userId: string) {
   await getDb().delete(verifications).where(eq(verifications.value, userId));
+}
+
+/** Has someone been given backup codes? While two-step sign-in is off, they stopped halfway. */
+export async function twoStepStarted(userId: string): Promise<boolean> {
+  const [row] = await getDb()
+    .select({ id: twoFactors.id })
+    .from(twoFactors)
+    .where(eq(twoFactors.userId, userId))
+    .limit(1);
+  return row !== undefined;
 }
 
 /** How many backup codes someone has left; 0 when they can't be read. */

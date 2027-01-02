@@ -71,7 +71,9 @@ dc run --rm offsite-backup offsite now     # back up right now
 ```
 
 If a backup fails, the log says `BACKUP FAILED` with the reason above it, and it tries again every
-hour. Nobody is messaged about it, so look at `dc ps` now and then.
+hour. After two failures in a row, or 27 hours without a good backup, the portal emails the super
+admins once (Providers › Email templates › Backup failed). It can't when the server or the portal
+itself is down, and it doesn't watch the `backup` container's own dumps in `./backups`.
 
 ## Restore
 

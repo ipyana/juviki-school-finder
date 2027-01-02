@@ -56,7 +56,7 @@ Once backups outside the server are set up, add `offsite-backup` to the end of t
 
 ## Locked out of two-step sign-in
 
-If a super admin gets no emailed code and has no backup codes left, turn two-step sign-in off for
+If a super admin gets no code by email or SMS and has no backup codes left, turn two-step sign-in off for
 them. Their password stays the same; they can turn it on again under Settings › Account. `--build`
 makes sure the command comes from the current code.
 

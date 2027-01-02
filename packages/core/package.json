@@ -23,6 +23,7 @@
     "./device-name": "./src/device-name.ts",
     "./sms": "./src/sms.ts",
     "./sms.server": "./src/sms.server.ts",
+    "./sms-templates": "./src/sms-templates.ts",
     "./mail.server": "./src/mail.server.ts",
     "./roles": "./src/roles.ts",
     "./site-content/*": "./src/site-content/*.ts"

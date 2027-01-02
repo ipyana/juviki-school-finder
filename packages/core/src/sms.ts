@@ -15,3 +15,7 @@ export function smsNumber(typed: string): string | null {
   const local = /^(?:2550?|0)?([67]\d{8})$/.exec(digits)?.[1];
   return local ? `255${local}` : null;
 }
+
+/** "255744963858" as people read it: "+255 744 963 858". */
+export const showSmsNumber = (phone: string) =>
+  phone.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, "+$1 $2 $3 $4");

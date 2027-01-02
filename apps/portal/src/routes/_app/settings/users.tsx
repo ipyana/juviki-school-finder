@@ -1,5 +1,6 @@
 import { ROLE_DESCRIPTIONS, ROLE_NAMES, ROLES, type Role } from "@juviki/core/roles";
 import type { SchoolSlug } from "@juviki/core/schools";
+import { showSmsNumber, smsNumber } from "@juviki/core/sms";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Copy, MailPlus, Plus, Trash2, X } from "lucide-react";
@@ -24,6 +25,7 @@ import { formatDate } from "@/lib/format";
 import { useSchoolName } from "@/lib/school-scope";
 import { useLang, type Text } from "@/lib/i18n";
 import type { StaffSession } from "@/lib/portal.functions";
+import { smsProblem } from "@/lib/sms-problems";
 import {
   addRole,
   inviteStaff,
@@ -134,6 +136,7 @@ function UsersPage() {
   const [inviting, setInviting] = useState<{
     email: string;
     name: string;
+    phone: string;
     role: Role;
     school: SchoolSlug | null;
   } | null>(null);
@@ -149,9 +152,19 @@ function UsersPage() {
   async function sendInvite(e: FormEvent) {
     e.preventDefault();
     if (!inviting) return;
+    const phone = smsNumber(inviting.phone);
+    if (inviting.phone.trim() && !phone) {
+      toast.error(
+        tr({
+          en: "That isn't a Tanzanian mobile number. Write it like 0744 123 456, or leave it empty.",
+          sw: "Hiyo si namba ya simu ya Tanzania. Iandike kama 0744 123 456, au iache wazi.",
+        }),
+      );
+      return;
+    }
     setBusy(true);
     try {
-      const r = await inviteStaff({ data: inviting });
+      const r = await inviteStaff({ data: { ...inviting, phone } });
       await refresh();
       setInviting(null);
       if (r.result === "added") {
@@ -161,15 +174,23 @@ function UsersPage() {
             sw: "Barua pepe hiyo ilikuwa na akaunti, jukumu limeongezwa.",
           }),
         );
-      } else if (r.emailed) {
-        toast.success(
-          tr({
-            en: `Invitation emailed to ${inviting.email}.`,
-            sw: `Mwaliko umetumwa kwa ${inviting.email}.`,
-          }),
-        );
-      } else if (r.link) {
-        setLink({ email: inviting.email, url: r.link });
+      } else {
+        if (r.emailed)
+          toast.success(
+            tr({
+              en: `Invitation emailed to ${inviting.email}.`,
+              sw: `Mwaliko umetumwa kwa ${inviting.email}.`,
+            }),
+          );
+        else if (r.link) setLink({ email: inviting.email, url: r.link });
+        if (r.sms?.ok)
+          toast.success(
+            tr({
+              en: `Invitation sent by SMS to ${showSmsNumber(phone!)}.`,
+              sw: `Mwaliko umetumwa kwa SMS kwenda ${showSmsNumber(phone!)}.`,
+            }),
+          );
+        else if (r.sms) toast.error(tr(smsProblem(r.sms.problem)));
       }
     } catch (error) {
       console.error(error);
@@ -244,7 +265,13 @@ function UsersPage() {
   const inviteButton = (
     <Button
       onClick={() =>
-        setInviting({ email: "", name: "", role: first.role, school: first.schools[0] ?? null })
+        setInviting({
+          email: "",
+          name: "",
+          phone: "",
+          role: first.role,
+          school: first.schools[0] ?? null,
+        })
       }
     >
       <MailPlus aria-hidden="true" /> {tr({ en: "Invite staff", sw: "Alika mfanyakazi" })}
@@ -396,6 +423,27 @@ function UsersPage() {
               onChange={(name) => setInviting({ ...inviting, name })}
               required={false}
             />
+            {data.smsConfigured ? (
+              <div>
+                <Field
+                  id="inv-phone"
+                  type="tel"
+                  label={tr({
+                    en: "Phone, to send the link by SMS too (optional)",
+                    sw: "Simu, kutuma kiungo kwa SMS pia (si lazima)",
+                  })}
+                  value={inviting.phone}
+                  onChange={(phone) => setInviting({ ...inviting, phone })}
+                  required={false}
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {tr({
+                    en: "Check the number: whoever gets the SMS can open this account. It costs one SMS.",
+                    sw: "Hakiki namba: atakayepata SMS anaweza kufungua akaunti hii. Inagharimu SMS moja.",
+                  })}
+                </p>
+              </div>
+            ) : null}
             <RoleChooser
               session={session}
               role={inviting.role}

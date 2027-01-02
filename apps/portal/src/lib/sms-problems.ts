@@ -2,6 +2,18 @@ import type { SmsProblem } from "@juviki/core/sms.server";
 
 import type { Text } from "@/lib/i18n";
 
+/** Why the portal refused to send an SMS at all. */
+export const SMS_NOT_TRIED: Record<"no-provider" | "too-many", Text> = {
+  "no-provider": {
+    en: "SMS isn't set up in the portal.",
+    sw: "SMS haijawekwa kwenye portal.",
+  },
+  "too-many": {
+    en: "Too many SMS were asked for. Try again later; each one costs money.",
+    sw: "SMS nyingi mno zimeombwa. Jaribu tena baadaye; kila moja inagharimu.",
+  },
+};
+
 /** Why an SMS didn't go out or the company couldn't be asked, and what to check. */
 export const SMS_PROBLEMS: Record<SmsProblem, Text> = {
   "key-unreadable": {
@@ -29,3 +41,7 @@ export const SMS_PROBLEMS: Record<SmsProblem, Text> = {
     sw: "Kampuni ya SMS haikukubali. Hakiki Sender ID na namba ya simu.",
   },
 };
+
+/** The same for an SMS the portal sends by itself, which has more ways to go wrong. */
+export const smsProblem = (code: SmsProblem | keyof typeof SMS_NOT_TRIED): Text =>
+  code === "no-provider" || code === "too-many" ? SMS_NOT_TRIED[code] : SMS_PROBLEMS[code];

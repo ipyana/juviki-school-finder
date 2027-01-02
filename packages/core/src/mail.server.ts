@@ -7,7 +7,14 @@ import { eq } from "drizzle-orm";
 import nodemailer from "nodemailer";
 
 import { getDb } from "./db/client.server";
-import { emailProviders, type EmailProvider } from "./db/schema";
+import { emailProviders, emailTemplates, type EmailProvider } from "./db/schema";
+import {
+  EMAIL_TEMPLATES,
+  renderEmail,
+  type EmailContent,
+  type EmailKey,
+  type EmailValues,
+} from "./email-templates";
 import { decryptSecret } from "./secrets.server";
 
 export interface MailMessage {
@@ -22,6 +29,10 @@ export type MailProblem =
   "no-provider" | "password-unreadable" | "sign-in" | "connection" | "encryption" | "refused";
 
 export type MailResult = { ok: true } | { ok: false; problem: MailProblem; detail: string };
+
+/** The portal's own address, for links in emails. */
+export const portalUrl = () =>
+  (process.env["PORTAL_URL"] ?? "https://portal.juvikischools.ac.tz").replace(/\/$/, "");
 
 async function activeProvider(): Promise<EmailProvider | undefined> {
   const [provider] = await getDb()
@@ -102,4 +113,24 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
   const provider = await activeProvider();
   if (!provider) return { ok: false, problem: "no-provider", detail: "" };
   return sendThrough(provider, message);
+}
+
+/** Changed wording of one email, or null for the built-in wording. */
+export async function savedContent(key: EmailKey): Promise<EmailContent | null> {
+  const [row] = await getDb()
+    .select({ content: emailTemplates.content })
+    .from(emailTemplates)
+    .where(eq(emailTemplates.key, key))
+    .limit(1);
+  return row?.content ?? null;
+}
+
+/** Sends one of the portal's emails with its current wording. */
+export async function sendEmail(
+  key: EmailKey,
+  to: string,
+  values: EmailValues,
+): Promise<MailResult> {
+  const content = (await savedContent(key)) ?? EMAIL_TEMPLATES[key].content;
+  return sendMail({ to, ...renderEmail(key, content, values) });
 }

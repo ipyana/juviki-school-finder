@@ -24,6 +24,7 @@ export const ACTIVITY_KINDS = [
   "email_provider",
   "email_template",
   "sms_provider",
+  "sms_template",
 ] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
@@ -60,6 +61,10 @@ export type ActivityAction =
   | "sms_provider_removed"
   | "template_changed"
   | "template_reset"
+  | "sms_template_changed"
+  | "sms_template_reset"
+  | "phone_confirmed"
+  | "phone_removed"
   | "two_step_on"
   | "two_step_off"
   | "backup_codes_renewed"

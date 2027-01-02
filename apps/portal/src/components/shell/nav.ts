@@ -22,6 +22,7 @@ export type PortalPath =
   | "/providers/email"
   | "/providers/sms"
   | "/providers/email-templates"
+  | "/providers/sms-templates"
   | "/settings/account"
   | "/settings/users"
   | "/settings/activity";
@@ -153,6 +154,10 @@ export const PRODUCTS: Product[] = [
           {
             to: "/providers/email-templates",
             label: { en: "Email templates", sw: "Violezo vya barua pepe" },
+          },
+          {
+            to: "/providers/sms-templates",
+            label: { en: "SMS templates", sw: "Violezo vya SMS" },
           },
         ],
       },

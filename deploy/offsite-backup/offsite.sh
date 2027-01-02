@@ -16,6 +16,19 @@ HOST=juviki                 # a fixed name, so a recreated container continues t
 
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*"; }
 
+# Notes in the database how it went, for the portal, which emails the super admins when backups stop
+# working. Table "backup_status" in packages/core/src/db/schema.ts. Never makes a backup fail.
+report() {
+  case "$1" in
+    good) set_to="last_success_at = now(), failing_since = null, alerted_at = null" ;;
+    bad) set_to="last_failed_at = now(), failing_since = coalesce(backup_status.failing_since, now())" ;;
+  esac
+  PGCONNECT_TIMEOUT=10 psql -qX -v ON_ERROR_STOP=1 \
+    -c "insert into backup_status (name) values ('offsite') on conflict do nothing" \
+    -c "update backup_status set $set_to where name = 'offsite'" \
+    || log "Could not note this in the database, so the portal doesn't know"
+}
+
 missing_settings() {
   for name in RESTIC_REPOSITORY RESTIC_PASSWORD AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
     eval "value=\${$name:-}"
@@ -66,6 +79,7 @@ backup() {
   if [ "$(date +%u)" = 7 ]; then restic check --read-data-subset=10%; else restic check; fi
 
   touch "$STAMP"
+  report good
   log "Backup finished"
 }
 
@@ -85,6 +99,7 @@ schedule() {
     else
       wait=3600
       log "BACKUP FAILED. Trying again in one hour."
+      report bad
     fi
     sleep "$wait"
   done

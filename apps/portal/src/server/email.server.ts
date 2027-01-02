@@ -9,14 +9,19 @@ import { getDb } from "@juviki/core/db.server";
 import {
   EMAIL_KEYS,
   EMAIL_TEMPLATES,
-  renderEmail,
   renderSample,
   type EmailContent,
   type EmailKey,
-  type EmailValues,
 } from "@juviki/core/email-templates";
 import { listChanges } from "@juviki/core/activity";
-import { sendMail, sendThrough, type MailResult } from "@juviki/core/mail.server";
+import {
+  portalUrl,
+  savedContent,
+  sendEmail,
+  sendMail,
+  sendThrough,
+  type MailResult,
+} from "@juviki/core/mail.server";
 import { isSuperAdmin } from "@juviki/core/permissions";
 import { emailProviders, emailTemplates } from "@juviki/core/schema";
 import { encryptSecret } from "@juviki/core/secrets.server";
@@ -45,9 +50,6 @@ export class ProviderError extends Error {
     this.name = "ProviderError";
   }
 }
-
-export const portalUrl = () =>
-  (process.env["PORTAL_URL"] ?? "https://portal.juvikischools.ac.tz").replace(/\/$/, "");
 
 export function requireSuperAdmin(actor: CurrentUser) {
   if (!isSuperAdmin(actor.memberships)) throw new AccessDenied();
@@ -203,15 +205,6 @@ export async function testProvider(
 
 /* ---------- Wording ---------- */
 
-async function savedContent(key: EmailKey): Promise<EmailContent | null> {
-  const [row] = await getDb()
-    .select({ content: emailTemplates.content })
-    .from(emailTemplates)
-    .where(eq(emailTemplates.key, key))
-    .limit(1);
-  return row?.content ?? null;
-}
-
 export async function listTemplates(actor: CurrentUser) {
   requireSuperAdmin(actor);
   const rows = await getDb().select().from(emailTemplates);
@@ -270,15 +263,7 @@ export async function testTemplate(actor: CurrentUser, key: EmailKey, content: E
 
 /* ---------- Sending ---------- */
 
-/** Sends one of the portal's emails with its current wording. */
-export async function sendEmail(
-  key: EmailKey,
-  to: string,
-  values: EmailValues,
-): Promise<MailResult> {
-  const content = (await savedContent(key)) ?? EMAIL_TEMPLATES[key].content;
-  return sendMail({ to, ...renderEmail(key, content, values) });
-}
+export { portalUrl, sendEmail };
 
 /**
  * Sends without making the person wait, for emails their request doesn't depend on. Also keeps

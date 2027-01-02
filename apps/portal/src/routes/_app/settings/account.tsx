@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { Detail, Field } from "@/components/data/fields";
 import { PageHeader } from "@/components/data/PageHeader";
+import { PhoneSection } from "@/components/PhoneSection";
 import { TwoStepSection } from "@/components/TwoStepSection";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
@@ -103,8 +104,8 @@ function AccountPage() {
       <PageHeader
         title={tr({ en: "Account", sw: "Akaunti" })}
         description={tr({
-          en: "Your name, password, sign-in and roles.",
-          sw: "Jina, nywila, kuingia na majukumu yako.",
+          en: "Your name, password, phone, sign-in and roles.",
+          sw: "Jina, nywila, simu, kuingia na majukumu yako.",
         })}
       />
 
@@ -170,6 +171,23 @@ function AccountPage() {
             </Button>
           </div>
         </form>
+      </Section>
+
+      <Section
+        title={tr({ en: "Phone number", sw: "Namba ya simu" })}
+        description={
+          session.isSuperAdmin || session.twoStep.on
+            ? tr({
+                en: "For an SMS when your password changes, and sign-in codes when email is slow.",
+                sw: "Kwa SMS nenosiri lako likibadilishwa, na namba za kuingia barua pepe ikichelewa.",
+              })
+            : tr({
+                en: "For an SMS when your password changes.",
+                sw: "Kwa SMS nenosiri lako likibadilishwa.",
+              })
+        }
+      >
+        <PhoneSection session={session} />
       </Section>
 
       {session.isSuperAdmin || session.twoStep.on ? (

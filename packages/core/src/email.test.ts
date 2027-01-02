@@ -4,6 +4,7 @@ import { deviceName } from "./device-name";
 import {
   EMAIL_KEYS,
   EMAIL_TEMPLATES,
+  fromParents,
   emailContentSchema,
   renderEmail,
   renderSample,
@@ -46,6 +47,16 @@ describe("email templates", () => {
     const edited = { ...content, outro: { en: "{nmae} {constructor}", sw: "{name}" } };
     expect(unknownWords("sign_in_alert", edited)).toEqual(["nmae", "constructor"]);
     expect(emailContentSchema("sign_in_alert").safeParse(edited).success).toBe(false);
+  });
+});
+
+describe("what came in from parents", () => {
+  it.each([
+    [1, 0, "1 new application", "ombi jipya 1"],
+    [0, 1, "1 new enquiry", "swali jipya 1"],
+    [2, 3, "2 new applications and 3 new enquiries", "maombi mapya 2 na maswali mapya 3"],
+  ])("%d applications, %d enquiries", (a, e, en, sw) => {
+    expect(fromParents(a, e)).toEqual({ en, sw });
   });
 });
 

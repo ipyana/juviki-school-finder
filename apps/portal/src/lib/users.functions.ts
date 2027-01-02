@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { ROLES } from "@juviki/core/roles";
 
+import { phoneInput } from "./phones.functions";
 import { schoolSlugSchema } from "./site-slugs";
 
 const roleInput = z
@@ -29,7 +30,11 @@ export const listTeam = createServerFn({ method: "GET" }).handler(async () => {
 export const inviteStaff = createServerFn({ method: "POST" })
   .validator(
     z.intersection(
-      z.object({ email: z.email().max(200), name: z.string().trim().max(120) }),
+      z.object({
+        email: z.email().max(200),
+        name: z.string().trim().max(120),
+        phone: phoneInput.nullable(),
+      }),
       roleInput,
     ),
   )

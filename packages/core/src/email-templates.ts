@@ -16,13 +16,16 @@ export const EMAIL_KEYS = [
   "sign_in_alert",
   "one_time_code",
   "two_step_off",
+  "account_changed",
+  "new_from_parent",
+  "backup_failed",
 ] as const;
 export type EmailKey = (typeof EMAIL_KEYS)[number];
 
 /** The wording of one email. {words} in braces are filled in when it is sent. */
 export interface EmailContent {
   subject: Text;
-  /** Above the button, code or sign-in details. */
+  /** Above the button, code or details. */
   intro: Text;
   button: Text;
   /** Below them. */
@@ -208,7 +211,99 @@ export const EMAIL_TEMPLATES: Record<EmailKey, EmailTemplate> = {
       outro: NO_TEXT,
     },
   },
+  account_changed: {
+    name: { en: "Account changed", sw: "Akaunti imebadilishwa" },
+    when: {
+      en: "When someone's role is added or removed, or their phone number changes. Shows what changed, who did it and when.",
+      sw: "Jukumu la mtu linapoongezwa au kuondolewa, au namba yake ya simu inapobadilika. Huonyesha kilichobadilika, aliyebadilisha na muda.",
+    },
+    words: { name: NAME },
+    shows: { button: true, code: false, details: true },
+    content: {
+      subject: {
+        en: "Your JUVIKI portal account was changed",
+        sw: "Akaunti yako ya portal ya JUVIKI imebadilishwa",
+      },
+      intro: {
+        en: "Hello {name},\n\nSomething changed on your JUVIKI Schools portal account.",
+        sw: "Habari {name},\n\nKuna mabadiliko kwenye akaunti yako ya portal ya JUVIKI Schools.",
+      },
+      button: { en: "Open your account", sw: "Fungua akaunti yako" },
+      outro: {
+        en: "If you weren't expecting this, change your password and tell a super admin.",
+        sw: "Kama hukutarajia mabadiliko haya, badilisha nenosiri lako na umjulishe msimamizi mkuu.",
+      },
+    },
+  },
+  new_from_parent: {
+    name: { en: "New enquiry or application", sw: "Swali au ombi jipya" },
+    when: {
+      en: "When a parent writes through a school's website. Goes to that school's admins and admissions officers, or to the super admins if it has none. At most one email every 15 minutes for each school.",
+      sw: "Mzazi anapoandika kupitia tovuti ya shule. Huenda kwa wasimamizi na maafisa udahili wa shule hiyo, au kwa wasimamizi wakuu kama haina. Si zaidi ya barua pepe moja kila dakika 15 kwa kila shule.",
+    },
+    words: {
+      name: NAME,
+      school: { label: { en: "The school", sw: "Shule" }, sample: same("Riverside") },
+      what: {
+        label: { en: "What came in", sw: "Kilichopokelewa" },
+        sample: fromParents(1, 2),
+      },
+    },
+    shows: { button: true, code: false, details: false },
+    content: {
+      subject: {
+        en: "{school}: {what} from the website",
+        sw: "{school}: {what} kutoka tovuti",
+      },
+      intro: {
+        en: "Hello {name},\n\n{school} has received {what} through its website. A parent is waiting for an answer.",
+        sw: "Habari {name},\n\n{school} imepokea {what} kupitia tovuti yake. Mzazi anasubiri jibu.",
+      },
+      button: { en: "Read it in the portal", sw: "Soma kwenye portal" },
+      outro: {
+        en: "Parents' details are only in the portal, to keep them private.",
+        sw: "Taarifa za wazazi zipo kwenye portal tu, ili zibaki siri.",
+      },
+    },
+  },
+  backup_failed: {
+    name: { en: "Backup failed", sw: "Nakala ya akiba imeshindikana" },
+    when: {
+      en: "When the nightly backup outside the server fails twice in a row, or none has finished for 27 hours. Goes to super admins, once until a backup works again.",
+      sw: "Nakala ya akiba ya kila usiku nje ya seva inaposhindikana mara mbili mfululizo, au hakuna iliyokamilika kwa saa 27. Huenda kwa wasimamizi wakuu, mara moja hadi nakala ifanikiwe tena.",
+    },
+    words: { name: NAME },
+    shows: { button: false, code: false, details: true },
+    content: {
+      subject: {
+        en: "JUVIKI backup is not working",
+        sw: "Nakala ya akiba ya JUVIKI haifanyi kazi",
+      },
+      intro: {
+        en: "Hello {name},\n\nThe nightly backup of the JUVIKI Schools database and photos is not working. The website and portal still work, but anything saved since the last good backup would be lost if the server broke.",
+        sw: "Habari {name},\n\nNakala ya akiba ya kila usiku ya data na picha za JUVIKI Schools haifanyi kazi. Tovuti na portal bado zinafanya kazi, lakini vilivyohifadhiwa baada ya nakala nzuri ya mwisho vitapotea seva ikiharibika.",
+      },
+      button: NO_TEXT,
+      outro: {
+        en: "It tries again every hour. Ask whoever looks after the server to check the log of the offsite-backup container. You won't get another email about this until a backup has worked and failed again.",
+        sw: "Inajaribu tena kila saa. Mwombe anayesimamia seva aangalie log ya container ya offsite-backup. Hutapata barua pepe nyingine kuhusu hili hadi nakala ifanikiwe kisha ishindikane tena.",
+      },
+    },
+  },
 };
+
+/** "1 new application and 2 new enquiries" */
+export function fromParents(applications: number, enquiries: number): Text {
+  const en = [
+    applications && `${applications} new application${applications === 1 ? "" : "s"}`,
+    enquiries && `${enquiries} new ${enquiries === 1 ? "enquiry" : "enquiries"}`,
+  ];
+  const sw = [
+    applications && (applications === 1 ? "ombi jipya 1" : `maombi mapya ${applications}`),
+    enquiries && (enquiries === 1 ? "swali jipya 1" : `maswali mapya ${enquiries}`),
+  ];
+  return { en: en.filter(Boolean).join(" and "), sw: sw.filter(Boolean).join(" na ") };
+}
 
 /** Words in braces that this email can't fill in, e.g. a misspelt {nmae}. */
 export function unknownWords(key: EmailKey, content: EmailContent): string[] {
@@ -235,12 +330,17 @@ export function emailContentSchema(key: EmailKey) {
     .refine((c) => unknownWords(key, c).length === 0, "Unknown words in braces");
 }
 
+export interface EmailDetail {
+  label: Text;
+  value: Text;
+}
+
 /** What is filled in when an email is sent. Plain strings are the same in both languages. */
 export interface EmailValues {
   words: Record<string, string | Text>;
   link?: string;
   code?: string;
-  details?: { label: Text; value: Text }[];
+  details?: EmailDetail[];
   /** A small line under everything, for a credit the data's licence asks for. */
   credit?: { text: string; url: string };
 }
@@ -339,13 +439,61 @@ export function renderSample(key: EmailKey, content: EmailContent, portalUrl: st
     words: Object.fromEntries(Object.entries(words).map(([k, w]) => [k, w.sample])),
     link: portalUrl,
     code: "482 913",
-    details: signInDetails({
-      browser: "Chrome",
-      system: "Android",
-      time: "01 Jan 2027, 20:15",
-      city: "Mbeya, Tanzania",
-    }),
+    details: sampleDetails(key),
   });
+}
+
+const SAMPLE_TIME = "01 Jan 2027, 20:15";
+
+function sampleDetails(key: EmailKey): EmailDetail[] {
+  if (key === "account_changed")
+    return accountDetails({
+      change: { en: "Role added", sw: "Jukumu limeongezwa" },
+      value: { en: "Website editor, Riverside", sw: "Mhariri wa tovuti, Riverside" },
+      by: "Juma Mwakalinga",
+      time: SAMPLE_TIME,
+    });
+  if (key === "backup_failed") return backupDetails({ last: SAMPLE_TIME, since: SAMPLE_TIME });
+  return signInDetails({
+    browser: "Chrome",
+    system: "Android",
+    time: SAMPLE_TIME,
+    city: "Mbeya, Tanzania",
+  });
+}
+
+/** A time that is already Tanzania time. */
+const atTime = (time: string): EmailDetail => ({
+  label: { en: "Date and time", sw: "Tarehe na saa" },
+  value: { en: `${time} (Tanzania time)`, sw: `${time} (saa za Tanzania)` },
+});
+
+/** The lines of an "account changed" email. */
+export function accountDetails(input: {
+  change: Text;
+  value: Text;
+  by: string;
+  time: string;
+}): EmailDetail[] {
+  return [
+    { label: input.change, value: input.value },
+    { label: { en: "Changed by", sw: "Aliyebadilisha" }, value: same(input.by) },
+    atTime(input.time),
+  ];
+}
+
+/** The lines of a "backup failed" email; times are Tanzania time, null when there is none. */
+export function backupDetails(input: { last: string | null; since: string | null }): EmailDetail[] {
+  const none = { en: "None yet", sw: "Hakuna bado" };
+  return [
+    {
+      label: { en: "Last good backup", sw: "Nakala nzuri ya mwisho" },
+      value: input.last ? same(input.last) : none,
+    },
+    ...(input.since
+      ? [{ label: { en: "Failing since", sw: "Inashindikana tangu" }, value: same(input.since) }]
+      : []),
+  ];
 }
 
 /** The lines of a new sign-in email. */
@@ -356,7 +504,7 @@ export function signInDetails(input: {
   time: string;
   /** From the internet address, so only a rough guess; null when unknown. */
   city: string | null;
-}): { label: Text; value: Text }[] {
+}): EmailDetail[] {
   const { browser, system, time, city } = input;
   const device: Text =
     browser && system
@@ -366,10 +514,7 @@ export function signInDetails(input: {
         : { en: "Unknown device", sw: "Kifaa kisichojulikana" };
   return [
     { label: { en: "Device", sw: "Kifaa" }, value: device },
-    {
-      label: { en: "Date and time", sw: "Tarehe na saa" },
-      value: { en: `${time} (Tanzania time)`, sw: `${time} (saa za Tanzania)` },
-    },
+    atTime(time),
     {
       label: { en: "Approximate place", sw: "Mahali (makadirio)" },
       value: city ? same(city) : { en: "Unknown", sw: "Haijulikani" },

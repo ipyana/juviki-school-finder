@@ -50,6 +50,13 @@ export const ACTION_NAMES: Record<ActivityAction, Text> = {
     en: "Went back to the built-in wording of an email",
     sw: "Amerudisha maneno ya awali ya barua pepe",
   },
+  sms_template_changed: { en: "Changed the wording of an SMS", sw: "Amebadilisha maneno ya SMS" },
+  sms_template_reset: {
+    en: "Went back to the built-in wording of an SMS",
+    sw: "Amerudisha maneno ya awali ya SMS",
+  },
+  phone_confirmed: { en: "Confirmed a phone number for", sw: "Amethibitisha namba ya simu ya" },
+  phone_removed: { en: "Removed the phone number of", sw: "Ameondoa namba ya simu ya" },
   two_step_on: {
     en: "Turned on two-step sign-in for",
     sw: "Amewasha kuingia kwa hatua mbili kwa",
@@ -82,6 +89,7 @@ export const KIND_NAMES: Record<ActivityKind, Text> = {
   email_provider: { en: "Email providers", sw: "Watoa huduma wa barua pepe" },
   email_template: { en: "Email templates", sw: "Violezo vya barua pepe" },
   sms_provider: { en: "SMS providers", sw: "Watoa huduma wa SMS" },
+  sms_template: { en: "SMS templates", sw: "Violezo vya SMS" },
 };
 
 const EN: Text = { en: "English", sw: "Kiingereza" };
@@ -100,6 +108,7 @@ const COLUMNS: Record<string, Text> = {
   role: { en: "Role", sw: "Jukumu" },
   bio: { en: "Short bio", sw: "Maelezo mafupi" },
   name: { en: "Full name", sw: "Jina kamili" },
+  phone: { en: "Phone number", sw: "Namba ya simu" },
   amount: { en: "Amount (TZS)", sw: "Kiasi (TZS)" },
   publishedOn: { en: "News date", sw: "Tarehe ya taarifa" },
   isPublished: { en: "Show on the website", sw: "Onyesha kwenye tovuti" },
@@ -152,6 +161,7 @@ export function changeLabel(kind: ActivityKind, key: string, change: Change): Te
     const field = String(change.path[0]);
     return SMS_PROVIDER_FIELDS[field] ?? plain(field);
   }
+  if (kind === "sms_template") return TEXT;
   if (kind === "email_template") {
     const part = String(change.path[0]);
     return join([EMAIL_PARTS[part] ?? plain(part), change.path[1] === "sw" ? SW : EN]);

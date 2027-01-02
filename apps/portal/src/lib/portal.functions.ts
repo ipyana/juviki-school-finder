@@ -47,13 +47,20 @@ export const getStaffSession = createServerFn({ method: "GET" }).handler(async (
   const schools: ManagedSchool[] = everySchool.filter(
     ({ slug }) => superAdmin || user.memberships.some((m) => m.school === slug),
   );
-  const { backupCodesLeft } = await import("@/server/two-step.server");
+  const [{ backupCodesLeft }, { confirmedPhone }, { smsConfigured }] = await Promise.all([
+    import("@/server/two-step.server"),
+    import("@/server/phones.server"),
+    import("@/server/sms-messages.server"),
+  ]);
   return {
     userId: user.id,
     twoStep: {
       on: user.twoStepOn,
       codesLeft: user.twoStepOn ? await backupCodesLeft(user.id) : 0,
     },
+    /** Their confirmed number for SMS, as "255744963858"; null when there is none. */
+    phone: await confirmedPhone(user.id),
+    canSms: await smsConfigured(),
     email: user.email,
     name: user.name,
     schools,

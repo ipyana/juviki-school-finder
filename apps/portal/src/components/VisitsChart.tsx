@@ -196,7 +196,7 @@ export function VisitsChart() {
                   title={tr({ en: "Show or hide this line", sw: "Onyesha au ficha mstari huu" })}
                   onClick={() => toggle(s.key)}
                   className={cn(
-                    "min-w-32 flex-1 cursor-pointer rounded-lg border border-border px-4 py-3 text-left transition-colors hover:border-primary sm:flex-none",
+                    "min-w-26 flex-1 cursor-pointer rounded-lg border border-border px-3 py-3 text-left sm:min-w-32 sm:px-4 transition-colors hover:border-primary sm:flex-none",
                     !on && "border-dashed opacity-50",
                   )}
                 >

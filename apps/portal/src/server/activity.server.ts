@@ -3,7 +3,7 @@ import type { ActivityAction, ActivityKind, Change } from "@juviki/core/activity
 import { getDb } from "@juviki/core/db.server";
 import { activitySchools, isSuperAdmin } from "@juviki/core/permissions";
 import { activityLog } from "@juviki/core/schema";
-import { SCHOOL_SLUGS } from "@juviki/core/schools";
+import { loadManagedSchools } from "@juviki/core/sites.server";
 import type { Text } from "@juviki/core/site-content/fields";
 import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm";
 
@@ -41,7 +41,10 @@ export async function listActivity(
   actor: CurrentUser,
   filter: { place: string | null; kind: ActivityKind | null; before: number | null },
 ) {
-  const allowed = activitySchools(actor.memberships, [...SCHOOL_SLUGS]);
+  const allowed = activitySchools(
+    actor.memberships,
+    (await loadManagedSchools()).map((s) => s.slug),
+  );
   if (allowed !== "all" && allowed.length === 0) throw new AccessDenied();
   const t = activityLog;
   const rows = await getDb()

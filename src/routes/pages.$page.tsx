@@ -20,7 +20,7 @@ export const Route = createFileRoute("/pages/$page")({
   loader: async ({ context, params }) => {
     const { sections } = await context.queryClient.ensureQueryData(publicGroupContentQuery);
     const head = await loadExtraPage(context.queryClient, "group", params.page, "JUVIKI Schools");
-    return { ...head, logo: getGroupSiteContent(sections).branding.logo };
+    return { ...head, schools: context.schools, logo: getGroupSiteContent(sections).branding.logo };
   },
   head: ({ loaderData, params }) =>
     loaderData
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/pages/$page")({
             ...extraPageMeta(loaderData),
             ...sharePreviewMeta({
               site: "group",
-              siteName: "JUVIKI Schools",
+              schools: loaderData.schools,
               path: `/pages/${params.page}`,
               logo: loaderData.logo,
             }),
@@ -52,7 +52,7 @@ function Frame({ children }: { children: ReactNode }) {
 
 function GroupExtraPage() {
   const { tr } = useLang();
-  const { pages } = useGroupContent();
+  const { links } = useGroupContent();
   const { data: page } = useSuspenseQuery(publicPageQuery("group", Route.useParams().page));
   return (
     <Frame>
@@ -65,7 +65,7 @@ function GroupExtraPage() {
             image={page.banner || heroImg}
             home={{ to: "/" }}
           />
-          <PageBlocks blocks={page.blocks} links={{ site: "group", pages }} />
+          <PageBlocks blocks={page.blocks} links={links} />
         </>
       ) : null}
     </Frame>

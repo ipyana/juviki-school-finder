@@ -12,7 +12,7 @@ import type {
   SchoolContent,
   StaffItem,
 } from "./cms-types";
-import type { SchoolSlug } from "./schools";
+import type { SchoolInfo } from "./schools";
 import type { ExtraPage, PageLink } from "./site-content/pages";
 import type { SiteSections } from "./site-sections";
 
@@ -22,10 +22,14 @@ export const PREVIEW_READY = "juviki-preview-ready";
 export const PREVIEW_CONTENT = "juviki-preview-content";
 
 export type PreviewContent = (
-  { site: "group"; content: GroupContent } | { site: SchoolSlug; content: SchoolContent }
+  | { site: "group"; content: GroupContent }
+  /** The school comes along because the website doesn't know a school that is still hidden. */
+  | { site: "school"; school: SchoolInfo; content: SchoolContent }
 ) & {
   /** The extra page being edited, shown at the site's PREVIEW_SLUG address. */
   page?: ExtraPage;
+  /** A hidden school's published extra pages, which the website doesn't serve. */
+  pages?: ExtraPage[];
 };
 
 export interface PreviewMessage {

@@ -43,7 +43,7 @@ function PhotosPage() {
   const run = useCmsAction(school);
   const items = withDrafts(data.photos, useDrafts(school, "photo"));
   const [form, setForm] = useState<PhotoForm | null>(null);
-  const { preview, showPreview, closePreview } = useItemPreview(school, data);
+  const { preview, showPreview, closePreview } = useItemPreview(data);
   const [saving, setSaving] = useState(false);
 
   const blank = (): PhotoForm => ({

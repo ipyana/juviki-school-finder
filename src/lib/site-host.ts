@@ -1,9 +1,13 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequest, getRequestUrl } from "@tanstack/react-start/server";
 
-import { getSchool, type SchoolSlug } from "./schools";
-
-import { ROOT_DOMAIN } from "@juviki/core/schools";
+import {
+  findSchool,
+  ROOT_DOMAIN,
+  schoolOrigin,
+  type SchoolInfo,
+  type SchoolSlug,
+} from "@juviki/core/schools";
 
 export { ROOT_DOMAIN };
 
@@ -16,7 +20,11 @@ const getOrigin = createIsomorphicFn()
   .server(() => getRequestUrl({ xForwardedProto: true }).origin)
   .client(() => window.location.origin);
 
-export function classifyHost(hostname: string): {
+/** `schools`: the ones visitors can see; only those have an address of their own. */
+export function classifyHost(
+  hostname: string,
+  schools: readonly SchoolInfo[] = [],
+): {
   subdomainSchool: SchoolSlug | null;
   onOwnDomain: boolean;
 } {
@@ -24,7 +32,7 @@ export function classifyHost(hostname: string): {
     return { subdomainSchool: null, onOwnDomain: true };
   }
   if (hostname.endsWith(`.${ROOT_DOMAIN}`)) {
-    const school = getSchool(hostname.slice(0, -ROOT_DOMAIN.length - 1));
+    const school = findSchool(schools, hostname.slice(0, -ROOT_DOMAIN.length - 1));
     return { subdomainSchool: school?.slug ?? null, onOwnDomain: true };
   }
   // Previews and the lovable.app address: schools are reached as /<slug> on the same host.
@@ -34,18 +42,21 @@ export function classifyHost(hostname: string): {
 /** A school's site, or "group" for the main JUVIKI Schools site. */
 export type SiteId = SchoolSlug | "group";
 
-export function currentHost() {
-  return classifyHost(getHostname());
+export function currentHost(schools?: readonly SchoolInfo[]) {
+  return classifyHost(getHostname(), schools);
 }
 
-export function schoolSiteUrl(slug: SchoolSlug) {
-  return `https://${slug}.${ROOT_DOMAIN}/${slug}`;
-}
+type SchoolAddress = Pick<SchoolInfo, "slug" | "ownAddress">;
 
-/** Start of the full address of a site's pages, for links read outside the site (previews). */
-export function siteOrigin(site: SiteId): string {
+export const schoolSiteUrl = (school: SchoolAddress) => `${schoolOrigin(school)}/${school.slug}`;
+
+/**
+ * Start of the full address of a site's pages, for links read outside the site (previews).
+ * Null for the main site.
+ */
+export function siteOrigin(school: SchoolAddress | null): string {
   if (!currentHost().onOwnDomain) return getOrigin();
-  return site === "group" ? `https://${ROOT_DOMAIN}` : `https://${site}.${ROOT_DOMAIN}`;
+  return school ? schoolOrigin(school) : `https://${ROOT_DOMAIN}`;
 }
 
 export const MAIN_SITE_URL = `https://${ROOT_DOMAIN}/`;

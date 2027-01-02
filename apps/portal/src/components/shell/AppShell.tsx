@@ -1,4 +1,3 @@
-import { SCHOOL_NAMES } from "@juviki/core/schools";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Check, ChevronsUpDown, LogOut, Search, UserRound } from "lucide-react";
@@ -158,7 +157,7 @@ export function AppShell({ session, children }: { session: StaffSession; childre
 
 function TopBar({ session, onSearch }: { session: StaffSession; onSearch: () => void }) {
   const { tr, lang, setLang } = useLang();
-  const { school, schools, setSchool } = useSchoolScope();
+  const { details, schools, setSchool } = useSchoolScope();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -177,16 +176,24 @@ function TopBar({ session, onSearch }: { session: StaffSession; onSearch: () => 
       </span>
       <DropdownMenu>
         <DropdownMenuTrigger className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold hover:bg-secondary">
-          {SCHOOL_NAMES[school]}
+          {details.name}
           <ChevronsUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
           <span className="sr-only">{tr({ en: "Change school", sw: "Badili shule" })}</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuLabel>{tr({ en: "School", sw: "Shule" })}</DropdownMenuLabel>
-          {schools.map((slug) => (
+          {schools.map(({ slug, name, isPublished }) => (
             <DropdownMenuItem key={slug} onSelect={() => setSchool(slug)}>
-              <Check className={cn("size-4", slug !== school && "opacity-0")} aria-hidden="true" />
-              {SCHOOL_NAMES[slug]}
+              <Check
+                className={cn("size-4", slug !== details.slug && "opacity-0")}
+                aria-hidden="true"
+              />
+              {name}
+              {isPublished ? null : (
+                <span className="text-xs text-muted-foreground">
+                  {tr({ en: "Hidden", sw: "Imefichwa" })}
+                </span>
+              )}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -280,16 +287,16 @@ function SearchDialog({
         ))}
         {schools.length > 1 ? (
           <CommandGroup heading={tr({ en: "Switch school", sw: "Badili shule" })}>
-            {schools.map((slug) => (
+            {schools.map(({ slug, name }) => (
               <CommandItem
                 key={slug}
-                value={`school ${SCHOOL_NAMES[slug]}`}
+                value={`school ${name}`}
                 onSelect={() => {
                   setSchool(slug);
                   onOpenChange(false);
                 }}
               >
-                {SCHOOL_NAMES[slug]}
+                {name}
               </CommandItem>
             ))}
           </CommandGroup>

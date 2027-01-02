@@ -117,19 +117,6 @@
   --sidebar-ring: oklch(0.704 0.04 256.788);
 }
 
-/* Each school's site re-colours the shared design through this attribute. */
-[data-school="riverside"] {
-  --primary: oklch(0.44 0.1 236);
-  --ring: oklch(0.44 0.1 236);
-  --foreground: oklch(0.25 0.04 240);
-}
-
-[data-school="juviki"] {
-  --primary: oklch(0.42 0.13 22);
-  --ring: oklch(0.42 0.13 22);
-  --foreground: oklch(0.26 0.04 30);
-}
-
 .dark {
   color-scheme: dark;
   --background: oklch(0.129 0.042 264.695);

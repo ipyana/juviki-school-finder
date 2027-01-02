@@ -4,7 +4,11 @@ vi.mock("@tanstack/react-start/server", () => ({
   getRequest: () => new Request("http://localhost/"),
 }));
 
-import { classifyHost } from "@/lib/site-host";
+import { BUILT_IN_SCHOOLS } from "@juviki/core/schools";
+
+import { classifyHost as classify } from "@/lib/site-host";
+
+const classifyHost = (hostname: string) => classify(hostname, BUILT_IN_SCHOOLS);
 
 describe("school subdomains", () => {
   it("opens Riverside on riverside.juvikischools.ac.tz", () => {
@@ -15,6 +19,12 @@ describe("school subdomains", () => {
   });
   it("opens Juviki on juviki.juvikischools.ac.tz", () => {
     expect(classifyHost("juviki.juvikischools.ac.tz").subdomainSchool).toBe("juviki");
+  });
+  it("does not know a school visitors can't see", () => {
+    expect(classifyHost("mafinga.juvikischools.ac.tz")).toEqual({
+      subdomainSchool: null,
+      onOwnDomain: true,
+    });
   });
   it("shows the school chooser on the main address", () => {
     expect(classifyHost("juvikischools.ac.tz")).toEqual({

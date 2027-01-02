@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
-import { schoolName } from "@/lib/format";
 import { useLang } from "@/lib/i18n";
 import { acceptInvitation, getInvitation } from "@/lib/users.functions";
 
@@ -56,9 +55,7 @@ function InvitePage() {
     );
   }
 
-  const place = invitation.school
-    ? schoolName(invitation.school)
-    : tr({ en: "all schools", sw: "shule zote" });
+  const place = invitation.school ? invitation.school : tr({ en: "all schools", sw: "shule zote" });
 
   async function submit(e: FormEvent) {
     e.preventDefault();

@@ -1,22 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { safeWebUrl } from "@juviki/core/site-content/fields";
+import { safeWebUrl, type JsonValue } from "@juviki/core/site-content/fields";
 import { GROUP_DEFAULTS } from "@juviki/core/site-content/group-defaults";
 import { getSchoolDefaults } from "@juviki/core/site-content/school-defaults";
 import {
   applySections,
   currentSectionContent,
+  draftSectionContent,
   isSectionOn,
   parseSectionContent,
   SECTION_KEYS,
   sectionDef,
   SITE_SECTIONS,
+  withContactPhone,
 } from "@juviki/core/site-sections";
-import { SCHOOL_INFO } from "@juviki/core/schools";
+import { BUILT_IN_SCHOOLS } from "@juviki/core/schools";
 import { getSchoolSiteContent } from "@/content/school-site";
-import { getSchool } from "@/lib/schools";
+import { toSchool } from "@/lib/schools";
 
-const school = getSchool("riverside")!;
+const school = toSchool(BUILT_IN_SCHOOLS[0]!);
 const defaults = getSchoolDefaults(school);
 
 describe("site sections", () => {
@@ -117,9 +119,29 @@ describe("site sections", () => {
     expect(JSON.stringify(site)).not.toContain("builtin:");
   });
 
+  it("uses the saved contact phone, and the school's own until there is one", () => {
+    const def = sectionDef("site.contact")!;
+    const { contact } = currentSectionContent(def, defaults, {}) as {
+      contact: { [key: string]: JsonValue };
+    };
+    const { phone: _phone, ...older } = contact;
+    const changed = { contact: { ...contact, phone: "+255700000000" } };
+    expect(withContactPhone(school, changed).phone).toBe("+255700000000");
+    for (const saved of [null, { contact: older }, { contact: { ...contact, phone: "" } }])
+      expect(withContactPhone(school, saved).phone).toBe(school.phone);
+
+    // Content and drafts from before the phone was added keep the rest of what staff wrote.
+    const edited = { contact: { ...older, email: "new@example.com" } };
+    const expected = { contact: { ...contact, email: "new@example.com" } };
+    const sections = { "site.contact": { enabled: true, content: edited } };
+    expect(currentSectionContent(def, defaults, sections)).toEqual(expected);
+    expect(draftSectionContent(def, defaults, edited)).toEqual(expected);
+    expect(parseSectionContent(def, { contact: { ...contact, phone: "" } })).toBeNull();
+  });
+
   it("refuses links that could run code", () => {
     const def = sectionDef("site.contact")!;
-    const saved = currentSectionContent(def, getSchoolDefaults(SCHOOL_INFO.riverside), {});
+    const saved = currentSectionContent(def, defaults, {});
     const withLink = (facebook: string) => ({
       ...saved,
       contact: {

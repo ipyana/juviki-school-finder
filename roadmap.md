@@ -24,6 +24,7 @@
 - [x] Portal: email providers kept in the database, email templates, password reset by email, new sign-in alerts
 - [x] Portal: one photo library per site, so a photo uploaded once can be chosen anywhere
 - [x] Portal: extra pages, menus, footer links and page titles for the school sites and the main site
+- [x] Portal: add a new school with its own website, hidden until a super admin publishes it
 - [ ] Portal: two-step sign-in with one-time codes (the email is ready)
 - [ ] Providers: SMS — waits on: the user choosing a company
 - [ ] Providers: payments, with online applications

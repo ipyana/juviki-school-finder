@@ -85,4 +85,12 @@ export const SAVE_PROBLEMS: Record<SaveProblemCode, Text> = {
     en: "The photo was not removed: it is being used. Take it off those places first.",
     sw: "Picha haijaondolewa: inatumika. Iondoe kwanza sehemu hizo.",
   },
+  "school-in-use": {
+    en: "The school was not deleted: it has content, photos, staff or messages from parents, or it has been on the website. Hide it instead.",
+    sw: "Shule haijafutwa: ina maudhui, picha, wafanyakazi au ujumbe wa wazazi, au imewahi kuwa kwenye tovuti. Ifiche badala yake.",
+  },
+  "address-not-ready": {
+    en: "The school's own address doesn't open this website yet. After the steps it can take a few minutes. Nothing was changed.",
+    sw: "Anwani ya shule yenyewe bado haifungui tovuti hii. Baada ya hatua hizo inaweza kuchukua dakika chache. Hakuna kilichobadilika.",
+  },
 };

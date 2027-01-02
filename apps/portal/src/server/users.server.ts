@@ -10,7 +10,7 @@ import { mailConfigured } from "@juviki/core/mail.server";
 import { canGrant, isSuperAdmin, removalProblem, userAdminSchools } from "@juviki/core/permissions";
 import { invitations, memberships, users, type Role } from "@juviki/core/schema";
 import { ROLE_NAMES } from "@juviki/core/roles";
-import { SCHOOL_NAMES, SCHOOL_SLUGS, isSchoolSlug } from "@juviki/core/schools";
+import { loadManagedSchool, loadManagedSchools } from "@juviki/core/sites.server";
 import { and, asc, count, eq, gt, inArray, isNull } from "drizzle-orm";
 
 import { logActivity } from "./activity.server";
@@ -18,7 +18,6 @@ import { portalUrl, sendEmail } from "./email.server";
 import { AccessDenied, type CurrentUser } from "./session.server";
 
 const INVITE_DAYS = 7;
-const ALL = [...SCHOOL_SLUGS];
 
 export class UserError extends Error {
   constructor(public code: string) {
@@ -32,6 +31,10 @@ const hashToken = (token: string) => createHash("sha256").update(token).digest("
 function deny(actor: CurrentUser, role: Role, school: string | null) {
   if (!canGrant(actor.memberships, role, school)) throw new AccessDenied();
 }
+
+/** Null for a role that isn't at one school. */
+const schoolNameOf = async (slug: string | null) =>
+  slug === null ? null : ((await loadManagedSchool(slug))?.name ?? slug);
 
 /** How the activity log names a person. */
 const personLabel = (p: { name: string; email: string }) => {
@@ -68,7 +71,10 @@ async function grantRole(
 export async function listTeam(actor: CurrentUser) {
   const db = getDb();
   const superAdmin = isSuperAdmin(actor.memberships);
-  const schools = userAdminSchools(actor.memberships, ALL);
+  const schools = userAdminSchools(
+    actor.memberships,
+    (await loadManagedSchools()).map((s) => s.slug),
+  );
   if (schools.length === 0) throw new AccessDenied();
 
   // School admins see only roles at their schools (and the people holding them).
@@ -181,8 +187,7 @@ export async function invite(
       name: input.name.trim(),
       inviter: actor.name || actor.email,
       role: { en: roleName.en.toLowerCase(), sw: roleName.sw.toLowerCase() },
-      place:
-        input.school && isSchoolSlug(input.school) ? SCHOOL_NAMES[input.school] : "JUVIKI Schools",
+      place: (await schoolNameOf(input.school)) ?? "JUVIKI Schools",
       days: String(INVITE_DAYS),
     },
     link,
@@ -275,7 +280,7 @@ async function findOpenInvitation(token: string) {
   return inv ?? null;
 }
 
-/** What the invitation page shows, or null for a used, expired or unknown link. */
+/** What the invitation page shows (the school by its name), or null for a used, expired or unknown link. */
 export async function describeInvitation(token: string) {
   const inv = await findOpenInvitation(token);
   if (!inv) return null;
@@ -288,7 +293,7 @@ export async function describeInvitation(token: string) {
     email: inv.email,
     name: inv.name,
     role: inv.role,
-    school: inv.school,
+    school: await schoolNameOf(inv.school),
     hasAccount: Boolean(existing),
   };
 }

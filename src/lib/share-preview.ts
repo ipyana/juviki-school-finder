@@ -1,27 +1,28 @@
-import { siteOrigin, type SiteId } from "./site-host";
+import { findSchool, type SchoolInfo } from "@juviki/core/schools";
 
-/** Changes with the logo, so apps that remember preview pictures fetch the new one. */
-function cardVersion(logo: string): string {
-  return logo ? encodeURIComponent(logo.split("/").at(-1) ?? "") : "crest";
-}
+import { cardText, cardVersion } from "./share-card";
+import { siteOrigin, type SiteId } from "./site-host";
 
 /** The picture and address WhatsApp, Facebook and others show when a page is shared. */
 export function sharePreviewMeta({
   site,
-  siteName,
+  schools,
   path,
   logo,
 }: {
   site: SiteId;
-  siteName: string;
+  /** The schools visitors can see. */
+  schools: readonly SchoolInfo[];
   path: string;
   logo: string;
 }) {
-  const origin = siteOrigin(site);
-  const image = `${origin}/share/${site}.jpg?v=${cardVersion(logo)}`;
-  const alt = `${siteName} logo`;
+  const text = cardText(site, schools);
+  if (!text) return [];
+  const origin = siteOrigin(findSchool(schools, site) ?? null);
+  const image = `${origin}/share/${site}.jpg?v=${cardVersion(site, text, logo)}`;
+  const alt = `${text.title} logo`;
   return [
-    { property: "og:site_name", content: siteName },
+    { property: "og:site_name", content: text.title },
     { property: "og:url", content: origin + (path.replace(/\/+$/, "") || "/") },
     { property: "og:image", content: image },
     { property: "og:image:type", content: "image/jpeg" },

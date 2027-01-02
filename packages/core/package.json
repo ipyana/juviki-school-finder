@@ -14,6 +14,7 @@
     "./content.server": "./src/content.server.ts",
     "./cms-types": "./src/cms-types.ts",
     "./schools": "./src/schools.ts",
+    "./sites.server": "./src/sites.server.ts",
     "./cms-validation": "./src/cms-validation.ts",
     "./site-sections": "./src/site-sections.ts",
     "./secrets.server": "./src/secrets.server.ts",

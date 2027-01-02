@@ -7,7 +7,7 @@
  * `Text` pairs, icon keys and picture addresses). Staff change any of it from the portal
  * (Website › Pages and sections); this is what shows until they do.
  */
-import type { SchoolInfo, SchoolSlug } from "../schools";
+import type { SchoolInfo } from "../schools";
 import type { IconKey, Text } from "./fields";
 
 export type { IconKey, Text };
@@ -100,6 +100,8 @@ export type SchoolPageKey = "home" | "about" | "academics" | "admissions" | "app
 export interface SchoolSiteContent extends SiteMenus {
   contact: {
     email: string;
+    /** Pages show `school.phone`, which is this one (`withContactPhone`). */
+    phone: string;
     address: Text;
     hours: Text;
     /** Leave a link empty to hide that icon. */
@@ -176,51 +178,136 @@ export const pageTitle = (title: string, description: string): PageTitle => ({
   description: { en: description, sw: "" },
 });
 
-const PER_SCHOOL: Record<
-  SchoolSlug,
-  {
-    email: string;
-    address: Text;
-    head: string;
-    founded: number;
-    pupils: number;
-    teachers: number;
-    whatsapp: string;
-  }
-> = {
-  riverside: {
-    email: "info@riverside.juviki.ac.tz",
-    address: {
-      en: "Off Uyole Road, near the river, Mbeya City",
-      sw: "Karibu na Barabara ya Uyole, kando ya mto, Jiji la Mbeya",
-    },
-    head: "Mwl. Grace Mwakyusa",
-    founded: 2012,
-    pupils: 420,
-    teachers: 24,
-    whatsapp: "255765408208",
-  },
-  juviki: {
-    email: "info@makambako.juviki.ac.tz",
-    address: {
-      en: "Along the Njombe Road, Makambako Town",
-      sw: "Barabara ya Njombe, Mji wa Makambako",
-    },
-    head: "Mwl. Daniel Kihwele",
-    founded: 2015,
-    pupils: 360,
-    teachers: 20,
-    whatsapp: "255655408208",
-  },
+/** Made-up facts for the first two schools' placeholder text. */
+interface SampleFacts {
+  head: string;
+  founded: number;
+  pupils: number;
+  teachers: number;
+}
+const SAMPLE_FACTS: Record<string, SampleFacts> = {
+  riverside: { head: "Mwl. Grace Mwakyusa", founded: 2012, pupils: 420, teachers: 24 },
+  juviki: { head: "Mwl. Daniel Kihwele", founded: 2015, pupils: 360, teachers: 20 },
 };
 
+/** What a school's site shows until staff change it in the portal. */
 export function getSchoolDefaults(school: SchoolInfo): SchoolSiteContent {
-  const s = PER_SCHOOL[school.slug];
+  const facts = SAMPLE_FACTS[school.slug];
+  return facts ? sampleContent(school, facts) : startingContent(school);
+}
+
+/**
+ * A new school's site. It must not claim anything nobody has checked, so there are no figures,
+ * names, quotes, news or dates: those parts stay off the page until staff fill them in.
+ */
+function startingContent(school: SchoolInfo): SchoolSiteContent {
+  const general = sampleContent(school, { head: "", founded: 0, pupils: 0, teachers: 0 });
+  return {
+    ...general,
+    heroSlides: [
+      general.heroSlides[0]!,
+      {
+        image: school.imageRef === heroImg ? makambakoImg : heroImg,
+        eyebrow: { en: "JUVIKI Schools", sw: "JUVIKI Schools" },
+        title: { en: "A strong start for every child", sw: "Mwanzo imara kwa kila mtoto" },
+        body: {
+          en: "Come and visit us, or send your question and the school office will call you back.",
+          sw: "Karibu ututembelee, au tuma swali lako na ofisi ya shule itakupigia.",
+        },
+      },
+    ],
+    welcome: {
+      ...general.welcome,
+      name: school.name,
+      role: { en: "School office", sw: "Ofisi ya shule" },
+      paragraphs: [
+        {
+          en: `Thank you for visiting ${school.name}. We are part of JUVIKI Schools and we welcome families from ${school.town} and nearby.`,
+          sw: `Asante kwa kutembelea ${school.name}. Sisi ni sehemu ya JUVIKI Schools na tunakaribisha familia za ${school.town} na maeneo ya jirani.`,
+        },
+        general.welcome.paragraphs.at(-1)!,
+      ],
+      photo: {
+        kind: "mock",
+        icon: "users",
+        tone: "primary",
+        alt: { en: "Welcome to our school", sw: "Karibu shuleni kwetu" },
+      },
+    },
+    promise: {
+      ...general.promise,
+      items: general.promise.items.map((item, i) =>
+        i < 3
+          ? item
+          : {
+              caption: { en: "Good character", sw: "Maadili mema" },
+              photo: {
+                kind: "mock",
+                icon: "sprout",
+                tone: "primary",
+                alt: { en: "Growing in character", sw: "Kukua kimaadili" },
+              },
+            },
+      ),
+    },
+    stats: [],
+    programmes: general.programmes.map((p) =>
+      p.image === riversideImg ? { ...p, image: heroImg } : p,
+    ),
+    features: [
+      {
+        icon: "book",
+        title: { en: "Strong foundations", sw: "Misingi imara" },
+        body: {
+          en: "Reading, writing and numbers taught patiently, step by step.",
+          sw: "Kusoma, kuandika na kuhesabu hufundishwa kwa subira, hatua kwa hatua.",
+        },
+      },
+      {
+        icon: "heart",
+        title: { en: "Caring teachers", sw: "Walimu wanaojali" },
+        body: {
+          en: "Teachers who know each child and work closely with parents.",
+          sw: "Walimu wanaomfahamu kila mtoto na kushirikiana kwa karibu na wazazi.",
+        },
+      },
+      {
+        icon: "sprout",
+        title: { en: "Good character", sw: "Maadili mema" },
+        body: {
+          en: "Respect, honesty and hard work are part of every school day.",
+          sw: "Heshima, uaminifu na bidii ni sehemu ya kila siku ya shule.",
+        },
+      },
+    ],
+    events: [],
+    sampleNews: [],
+    gallery: [],
+    testimonials: [],
+    cta: {
+      ...general.cta,
+      eyebrow: { en: "Admissions", sw: "Udahili" },
+      title: { en: `Join ${school.shortName}`, sw: `Jiunge na ${school.shortName}` },
+    },
+    aboutIntro: {
+      ...general.aboutIntro,
+      lead: {
+        en: `${school.name} is part of JUVIKI Schools, a family of pre-primary and primary schools in Tanzania.`,
+        sw: `${school.name} ni sehemu ya JUVIKI Schools, familia ya shule za awali na msingi nchini Tanzania.`,
+      },
+    },
+    routine: { ...general.routine, day: [] },
+    beyond: { ...general.beyond, items: [] },
+  };
+}
+
+function sampleContent(school: SchoolInfo, s: SampleFacts): SchoolSiteContent {
   const years = new Date().getFullYear() - s.founded;
   return {
     contact: {
-      email: s.email,
-      address: s.address,
+      email: school.email,
+      phone: school.phone,
+      address: school.address,
       hours: {
         en: "Mon to Fri, 7:30 am to 4:30 pm",
         sw: "Jumatatu hadi Ijumaa, saa 1:30 asubuhi hadi saa 10:30 jioni",
@@ -229,7 +316,7 @@ export function getSchoolDefaults(school: SchoolInfo): SchoolSiteContent {
         facebook: "",
         instagram: "",
         youtube: "",
-        whatsapp: `https://wa.me/${s.whatsapp}`,
+        whatsapp: `https://wa.me/${school.phone.replace(/\D/g, "")}`,
       },
     },
     heroSlides: [

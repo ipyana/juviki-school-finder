@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/data/PageHeader";
 import { TwoStepSection } from "@/components/TwoStepSection";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
-import { schoolName } from "@/lib/format";
+import { useSchoolName } from "@/lib/school-scope";
 import { ROLE_NAMES } from "@juviki/core/roles";
 
 import { useLang } from "@/lib/i18n";
@@ -39,6 +39,7 @@ function Section({
 }
 
 function AccountPage() {
+  const schoolName = useSchoolName();
   const { tr } = useLang();
   const { session } = Route.useRouteContext();
   const queryClient = useQueryClient();

@@ -1,8 +1,8 @@
 import { isWebUrl } from "@juviki/core/site-content/fields";
-import { extraPageId } from "@juviki/core/site-content/links";
+import { extraPageId, linkedSchool } from "@juviki/core/site-content/links";
 import type { PageLink } from "@juviki/core/site-content/pages";
 import type { MenuItem, MenuLink } from "@juviki/core/site-content/school-defaults";
-import { isSchoolSlug } from "@juviki/core/schools";
+import { findSchool, type SchoolInfo } from "@juviki/core/schools";
 import type { LinkProps } from "@tanstack/react-router";
 
 import type { Text } from "./i18n";
@@ -16,6 +16,8 @@ export type LinkTarget =
 export interface LinkContext {
   site: SiteId;
   pages: PageLink[];
+  /** The schools visitors can see, which only the main site links to. */
+  schools?: readonly SchoolInfo[];
   /** True on the main JUVIKI page itself, where its links only scroll. */
   onMainPage?: boolean;
 }
@@ -39,7 +41,7 @@ const MAIN_PAGE_PARTS: Record<string, string> = {
   "site:contact": "contact",
 };
 
-/** Where a saved link leads, or null when it leads nowhere (a hidden or deleted page). */
+/** Where a saved link leads, or null when it leads nowhere (a hidden or deleted page or school). */
 export function resolveLink(link: string, ctx: LinkContext): LinkTarget | null {
   const { site } = ctx;
   const pageId = extraPageId(link);
@@ -59,11 +61,13 @@ export function resolveLink(link: string, ctx: LinkContext): LinkTarget | null {
     const to = SCHOOL_ROUTES[link];
     return to ? { route: { to, params: { school: site } }, exact: link === "site:home" } : null;
   }
-  const school = link.startsWith("school:") ? link.slice("school:".length) : "";
-  if (isSchoolSlug(school)) {
+  const slug = linkedSchool(link);
+  if (slug) {
+    const school = findSchool(ctx.schools ?? [], slug);
+    if (!school) return null;
     return currentHost().onOwnDomain
       ? { href: schoolSiteUrl(school) }
-      : { route: { to: "/$school", params: { school } }, exact: false };
+      : { route: { to: "/$school", params: { school: slug } }, exact: false };
   }
   const part = MAIN_PAGE_PARTS[link];
   if (!part) return null;

@@ -1,17 +1,27 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import type { GroupContent, SchoolContent } from "@juviki/core/cms-types";
+import { EMPTY_CONTENT, type GroupContent, type SchoolContent } from "@juviki/core/cms-types";
 import type { ExtraPage } from "@juviki/core/site-content/pages";
-import { SCHOOL_SLUGS } from "@juviki/core/schools";
-import { schoolSlugSchema } from "@/lib/form-schemas";
+import type { SchoolInfo } from "@juviki/core/schools";
+import { schoolSlugSchema, siteSlugSchema } from "@/lib/form-schemas";
 
 export type PublicSchoolContent = SchoolContent;
 
-/** A school's published news, fees, photos and admissions text for its public pages. */
+/** The schools visitors can see. */
+export const getPublicSchools = createServerFn({ method: "GET" }).handler(
+  async (): Promise<SchoolInfo[]> => {
+    const { loadPublicSchools } = await import("@juviki/core/sites.server");
+    return loadPublicSchools();
+  },
+);
+
+/** A school's published news, fees, photos and admissions text for its public pages; nothing of a hidden school. */
 export const getPublicSchoolContent = createServerFn({ method: "GET" })
   .validator(z.object({ school: schoolSlugSchema }))
   .handler(async ({ data }): Promise<PublicSchoolContent> => {
+    const { isSitePublic } = await import("@juviki/core/sites.server");
+    if (!(await isSitePublic(data.school))) return EMPTY_CONTENT;
     const { loadSchoolContent } = await import("@juviki/core/content.server");
     return loadSchoolContent(data.school);
   });
@@ -30,8 +40,10 @@ export const getPublicGroupContent = createServerFn({ method: "GET" }).handler(
 
 /** One published extra page of a site, or null when there is none at that address. */
 export const getPublicPage = createServerFn({ method: "GET" })
-  .validator(z.object({ site: z.enum([...SCHOOL_SLUGS, "group"]), slug: z.string().max(100) }))
+  .validator(z.object({ site: siteSlugSchema, slug: z.string().max(100) }))
   .handler(async ({ data }): Promise<ExtraPage | null> => {
+    const { isSitePublic } = await import("@juviki/core/sites.server");
+    if (!(await isSitePublic(data.site))) return null;
     const { loadPublicPage } = await import("@juviki/core/content.server");
     return loadPublicPage(data.site, data.slug);
   });

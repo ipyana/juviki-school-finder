@@ -10,7 +10,13 @@ import {
   type JsonValue,
   type Text,
 } from "@juviki/core/site-content/fields";
-import { extraPageId, extraPageLink, LINK_TARGETS } from "@juviki/core/site-content/links";
+import {
+  extraPageId,
+  extraPageLink,
+  LINK_TARGETS,
+  linkedSchool,
+  schoolLink,
+} from "@juviki/core/site-content/links";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowDown,
@@ -40,11 +46,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useLang } from "@/lib/i18n";
 import { sitePagesQuery } from "@/lib/queries";
+import { useSchoolScope } from "@/lib/school-scope";
 import { cn } from "@/lib/utils";
 
 import { PhotoField } from "./PhotoPicker";
 
-export type SiteScopeValue = "riverside" | "juviki" | "group";
+/** A school's slug, or "group" for the main site. */
+export type SiteScopeValue = string;
 
 const ICONS: Record<(typeof ICON_KEYS)[number], LucideIcon> = {
   book: BookOpen,
@@ -173,7 +181,10 @@ function FieldEditor({
                     : "text"
             }
             value={asString(value)}
-            required={!field.optional && (!field.format || field.format === "slug")}
+            maxLength={field.max}
+            required={
+              field.required || (!field.optional && (!field.format || field.format === "slug"))
+            }
             onChange={(e) => onChange(e.currentTarget.value)}
           />
         </div>
@@ -255,6 +266,8 @@ function FieldEditor({
           </select>
         </div>
       );
+    case "school":
+      return <SchoolPicker id={id} label={label} value={asString(value)} onChange={onChange} />;
     case "link":
       return <LinkPicker field={field} value={value} onChange={onChange} scope={scope} id={id} />;
     case "paragraphs":
@@ -348,7 +361,10 @@ function LinkPicker({
   const link = asString(value);
   const pageId = extraPageId(link);
   const targets = LINK_TARGETS[field.scope];
-  const external = link !== "" && !pageId && !targets.some((t) => t.value === link);
+  const { schools } = useSchoolScope();
+  const school = schools.find((s) => schoolLink(s.slug) === link);
+  const schoolCode = linkedSchool(link);
+  const external = link !== "" && !pageId && !schoolCode && !targets.some((t) => t.value === link);
   const page = pages?.find((p) => p.id === pageId);
   return (
     <div className="space-y-1.5">
@@ -376,6 +392,19 @@ function LinkPicker({
             </option>
           ))}
         </optgroup>
+        {field.scope === "group" ? (
+          <optgroup label={tr({ en: "Schools", sw: "Shule" })}>
+            {schools.map((s) => (
+              <option key={s.slug} value={schoolLink(s.slug)}>
+                {s.name}
+                {s.isPublished ? "" : ` (${tr({ en: "hidden", sw: "imefichwa" })})`}
+              </option>
+            ))}
+          </optgroup>
+        ) : null}
+        {schoolCode && !school ? (
+          <option value={link}>{tr({ en: "A deleted school", sw: "Shule iliyofutwa" })}</option>
+        ) : null}
         {pages?.length ? (
           <optgroup label={tr({ en: "Extra pages", sw: "Kurasa za ziada" })}>
             {pages.map((p) => (
@@ -400,6 +429,14 @@ function LinkPicker({
           onChange={(e) => onChange(e.currentTarget.value || "https://")}
         />
       ) : null}
+      {schoolCode && !school?.isPublished ? (
+        <p className="text-xs text-destructive">
+          {tr({
+            en: "Visitors won't see this link until the school is published.",
+            sw: "Wageni hawataona kiungo hiki mpaka shule ichapishwe.",
+          })}
+        </p>
+      ) : null}
       {pageId && pages && !page?.is_published ? (
         <p className="text-xs text-destructive">
           {page
@@ -413,6 +450,43 @@ function LinkPicker({
               })}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+function SchoolPicker({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: JsonValue) => void;
+}) {
+  const { tr } = useLang();
+  const { schools } = useSchoolScope();
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <select
+        id={id}
+        className={selectClass}
+        value={value}
+        required
+        onChange={(e) => onChange(e.currentTarget.value)}
+      >
+        <option value="">{tr({ en: "Choose a school", sw: "Chagua shule" })}</option>
+        {schools.map((s) => (
+          <option key={s.slug} value={s.slug}>
+            {s.name}
+          </option>
+        ))}
+        {value && !schools.some((s) => s.slug === value) ? (
+          <option value={value}>{tr({ en: "A deleted school", sw: "Shule iliyofutwa" })}</option>
+        ) : null}
+      </select>
     </div>
   );
 }

@@ -3,7 +3,7 @@
  * or a new file, which joins the library.
  */
 import { PHOTO_MIME_TYPES } from "@juviki/core/cms-validation";
-import { SCHOOL_NAMES, SCHOOL_SLUGS, type SchoolSlug } from "@juviki/core/schools";
+import type { SchoolSlug } from "@juviki/core/schools";
 import { useQuery } from "@tanstack/react-query";
 import { ImageIcon, Images, Upload } from "lucide-react";
 import { useRef, useState } from "react";
@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useLang } from "@/lib/i18n";
 import { photoName, thumbnail, usePhotoUpload } from "@/lib/library";
 import { libraryQuery } from "@/lib/queries";
+import { useSchoolScope } from "@/lib/school-scope";
 import { cn } from "@/lib/utils";
 
 type Scope = SchoolSlug | "group";
@@ -138,6 +139,7 @@ function PhotoChooser({
   onChoose: (url: string) => void;
 }) {
   const { tr } = useLang();
+  const { schools } = useSchoolScope();
   const [library, setLibrary] = useState<Scope>(scope);
   const [query, setQuery] = useState("");
   const { data, isPending, isError } = useQuery(libraryQuery(library));
@@ -171,9 +173,9 @@ function PhotoChooser({
               onChange={(e) => setLibrary(e.currentTarget.value as Scope)}
             >
               <option value="group">{tr({ en: "Main site", sw: "Tovuti kuu" })}</option>
-              {SCHOOL_SLUGS.map((slug) => (
+              {schools.map(({ slug, name }) => (
                 <option key={slug} value={slug}>
-                  {SCHOOL_NAMES[slug]}
+                  {name}
                 </option>
               ))}
             </select>

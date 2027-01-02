@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import type { SchoolSlug } from "@/lib/schools";
+import type { SchoolInfo } from "@juviki/core/schools";
 import { schoolSiteUrl } from "@/lib/site-host";
 
 type SchoolPage = "" | "apply" | "contact";
@@ -14,7 +14,7 @@ const ROUTES = {
 
 /**
  * Link to a page of a school's site. On the group's own address it opens the school's
- * subdomain; on previews it is a page of this site.
+ * site; on previews it is a page of this site.
  */
 export function SchoolLink({
   school,
@@ -23,7 +23,7 @@ export function SchoolLink({
   className,
   children,
 }: {
-  school: SchoolSlug;
+  school: SchoolInfo;
   page?: SchoolPage;
   external: boolean;
   className?: string;
@@ -38,7 +38,7 @@ export function SchoolLink({
     );
   }
   return (
-    <Link to={ROUTES[page]} params={{ school }} className={className}>
+    <Link to={ROUTES[page]} params={{ school: school.slug }} className={className}>
       {children}
     </Link>
   );

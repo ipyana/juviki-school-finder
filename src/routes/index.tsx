@@ -1,3 +1,4 @@
+import { findSchool } from "@juviki/core/schools";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ArrowRight, MapPin, Phone, Quote } from "lucide-react";
 
@@ -17,15 +18,15 @@ import { getGroupSiteContent } from "@/content/group-site";
 import { publicGroupContentQuery } from "@/lib/public-content";
 import { useGroupContent } from "@/lib/site-content";
 import { useLang } from "@/lib/i18n";
-import { formatPhone, getSchool, pageMeta, SCHOOLS } from "@/lib/schools";
+import { formatPhone, pageMeta } from "@/lib/schools";
 import { sharePreviewMeta } from "@/lib/share-preview";
 import { currentHost } from "@/lib/site-host";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   // A school's subdomain opens that school's site; the main address shows the chooser.
-  beforeLoad: () => {
-    const host = currentHost();
+  beforeLoad: ({ context }) => {
+    const host = currentHost(context.schools);
     if (host.subdomainSchool)
       throw redirect({ to: "/$school", params: { school: host.subdomainSchool } });
     return { onOwnDomain: host.onOwnDomain };
@@ -34,6 +35,7 @@ export const Route = createFileRoute("/")({
     const { sections } = await context.queryClient.ensureQueryData(publicGroupContentQuery);
     const { branding, pageTitles } = getGroupSiteContent(sections);
     return {
+      schools: context.schools,
       logo: branding.logo,
       tabTitle: pageTitles.home.title,
       description: pageTitles.home.description,
@@ -46,7 +48,7 @@ export const Route = createFileRoute("/")({
             ...pageMeta(loaderData.tabTitle.en, loaderData.description.en),
             ...sharePreviewMeta({
               site: "group",
-              siteName: "JUVIKI Schools",
+              schools: loaderData.schools,
               path: "/",
               logo: loaderData.logo,
             }),
@@ -243,7 +245,7 @@ function Why() {
 
 function Schools({ external }: { external: boolean }) {
   const { tr } = useLang();
-  const { site: C } = useGroupContent();
+  const { site: C, schools } = useGroupContent();
   return (
     <section id="schools" className="scroll-mt-20 bg-secondary">
       <div className="mx-auto max-w-7xl px-5 py-20 sm:py-28">
@@ -252,14 +254,16 @@ function Schools({ external }: { external: boolean }) {
           title={tr(C.schoolsHeading.title)}
           {...(C.schoolsHeading.lead ? { lead: tr(C.schoolsHeading.lead) } : {})}
         />
-        <div className="mt-14 grid gap-10 md:grid-cols-2">
-          {SCHOOLS.map((s, i) => (
+        <div
+          className={cn("mt-14 grid gap-10 md:grid-cols-2", schools.length > 2 && "lg:grid-cols-3")}
+        >
+          {schools.map((s, i) => (
             <Reveal
               key={s.slug}
               delay={i * 120}
               className="group flex flex-col rounded-[2rem] bg-card p-4 shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl"
             >
-              <div data-school={s.slug} className="flex flex-1 flex-col">
+              <div data-color={s.color} className="flex flex-1 flex-col">
                 <div className="relative aspect-4/3 overflow-hidden rounded-t-[1.5rem] rounded-b-[45%]">
                   <img
                     src={s.image}
@@ -288,7 +292,7 @@ function Schools({ external }: { external: boolean }) {
                   </a>
                   <div className="mt-6 flex flex-wrap justify-center gap-3">
                     <SchoolLink
-                      school={s.slug}
+                      school={s}
                       external={external}
                       className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
                     >
@@ -296,7 +300,7 @@ function Schools({ external }: { external: boolean }) {
                       <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                     </SchoolLink>
                     <SchoolLink
-                      school={s.slug}
+                      school={s}
                       page="apply"
                       external={external}
                       className="inline-flex items-center gap-2 rounded-full border-2 border-primary px-6 py-2.5 text-sm font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
@@ -456,7 +460,7 @@ function Director() {
 }
 
 function Parents() {
-  const { site: C } = useGroupContent();
+  const { site: C, schools } = useGroupContent();
   const { tr } = useLang();
   return (
     <section id="parents" className="scroll-mt-20 border-y border-border bg-card">
@@ -468,11 +472,11 @@ function Parents() {
         <div className="mt-12">
           <TestimonialSlider
             items={C.testimonials.map((t) => {
-              const school = getSchool(t.school);
+              const school = findSchool(schools, t.school);
               return {
                 quote: t.quote,
                 name: t.name,
-                school: t.school,
+                color: school?.color,
                 detail: school
                   ? {
                       en: `${school.shortName} · ${school.town}`,
@@ -490,7 +494,7 @@ function Parents() {
 
 function Contact({ external }: { external: boolean }) {
   const { tr } = useLang();
-  const { site: C } = useGroupContent();
+  const { site: C, schools } = useGroupContent();
   return (
     <section id="contact" className="scroll-mt-20 bg-primary text-primary-foreground">
       <div className="relative mx-auto max-w-7xl overflow-hidden px-5 py-20 sm:py-24">
@@ -505,10 +509,10 @@ function Contact({ external }: { external: boolean }) {
           {...(C.contactHeading.lead ? { lead: tr(C.contactHeading.lead) } : {})}
         />
         <div className="relative mt-12 grid gap-6 md:grid-cols-2">
-          {SCHOOLS.map((s) => (
+          {schools.map((s) => (
             <div
               key={s.slug}
-              data-school={s.slug}
+              data-color={s.color}
               className="flex flex-col gap-5 rounded-3xl bg-card p-7 text-card-foreground shadow-xl sm:flex-row sm:items-center"
             >
               <Crest className="size-14 shrink-0" />
@@ -527,7 +531,7 @@ function Contact({ external }: { external: boolean }) {
                 </a>
               </div>
               <SchoolLink
-                school={s.slug}
+                school={s}
                 page="contact"
                 external={external}
                 className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:opacity-90"

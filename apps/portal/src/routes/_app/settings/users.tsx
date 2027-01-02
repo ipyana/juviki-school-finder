@@ -1,5 +1,5 @@
 import { ROLE_DESCRIPTIONS, ROLE_NAMES, ROLES, type Role } from "@juviki/core/roles";
-import { SCHOOL_SLUGS, type SchoolSlug } from "@juviki/core/schools";
+import type { SchoolSlug } from "@juviki/core/schools";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Copy, MailPlus, Plus, Trash2, X } from "lucide-react";
@@ -20,7 +20,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDate, schoolName } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { useSchoolName } from "@/lib/school-scope";
 import { useLang, type Text } from "@/lib/i18n";
 import type { StaffSession } from "@/lib/portal.functions";
 import {
@@ -47,15 +48,19 @@ type TeamUser = Team["users"][number];
 
 /** Roles this person may hand out, with the schools each can be given at. */
 function grantable(session: StaffSession): { role: Role; schools: (SchoolSlug | null)[] }[] {
-  const schools = SCHOOL_SLUGS.filter((s) => session.userAdminSchools.includes(s));
   return ROLES.filter((r) => r !== "super_admin" || session.isSuperAdmin).map((role) => ({
     role,
-    schools: role === "super_admin" ? [null] : schools,
+    schools: role === "super_admin" ? [null] : session.userAdminSchools,
   }));
 }
 
-const roleLabel = (tr: (t: Text) => string, role: Role, school: string | null) =>
-  `${tr(ROLE_NAMES[role])}${school ? ` · ${schoolName(school)}` : ""}`;
+/** "Editor · Riverside Pre and Primary School" */
+function useRoleLabel() {
+  const { tr } = useLang();
+  const schoolName = useSchoolName();
+  return (role: Role, school: string | null) =>
+    `${tr(ROLE_NAMES[role])}${school ? ` · ${schoolName(school)}` : ""}`;
+}
 
 function RoleChooser({
   session,
@@ -69,6 +74,7 @@ function RoleChooser({
   onChange: (role: Role, school: SchoolSlug | null) => void;
 }) {
   const { tr } = useLang();
+  const schoolName = useSchoolName();
   const options = grantable(session);
   const current = options.find((o) => o.role === role) ?? options[0]!;
   return (
@@ -119,6 +125,7 @@ function RoleChooser({
 
 function UsersPage() {
   const { tr } = useLang();
+  const roleLabel = useRoleLabel();
   const { session } = Route.useRouteContext();
   const { data } = useSuspenseQuery(teamQuery);
   const queryClient = useQueryClient();
@@ -304,7 +311,7 @@ function UsersPage() {
                           key={r.id}
                           className="rounded-full border border-border bg-secondary px-2 py-0.5 text-xs font-semibold"
                         >
-                          {roleLabel(tr, r.role, r.school)}
+                          {roleLabel(r.role, r.school)}
                         </span>
                       ))
                     )}
@@ -343,7 +350,7 @@ function UsersPage() {
                         <span className="block text-xs text-muted-foreground">{i.name}</span>
                       ) : null}
                     </TableCell>
-                    <TableCell className="text-sm">{roleLabel(tr, i.role, i.school)}</TableCell>
+                    <TableCell className="text-sm">{roleLabel(i.role, i.school)}</TableCell>
                     <TableCell className="text-sm whitespace-nowrap">
                       {formatDate(i.expires_at)}
                     </TableCell>
@@ -474,14 +481,14 @@ function UsersPage() {
                       key={r.id}
                       className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
                     >
-                      <span className="font-semibold">{roleLabel(tr, r.role, r.school)}</span>
+                      <span className="font-semibold">{roleLabel(r.role, r.school)}</span>
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
                         onClick={() => dropRole(r.id)}
                         disabled={busy}
-                        aria-label={`${tr({ en: "Remove", sw: "Ondoa" })} ${roleLabel(tr, r.role, r.school)}`}
+                        aria-label={`${tr({ en: "Remove", sw: "Ondoa" })} ${roleLabel(r.role, r.school)}`}
                       >
                         <Trash2 aria-hidden="true" />
                       </Button>

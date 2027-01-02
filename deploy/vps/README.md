@@ -97,6 +97,24 @@ Then add the portal settings:
 4. Open https://portal.juvikischools.ac.tz and sign in with your existing staff account.
    The old staff page on the website now forwards there.
 
+This copy drops any router added for a new school (next section), so put those back afterwards.
+
+## Giving a new school its own address
+
+A school added in the portal works at `https://juvikischools.ac.tz/<school>` as soon as it is
+published, with nothing to do here. `https://<school>.juvikischools.ac.tz` is optional, once per
+school. The same steps, filled in, are in the portal under Website › Schools, in the school's panel.
+
+1. At Cloudflare DNS, add an `A` record named `<school>` with the same IP as `riverside`, DNS-only.
+2. In `/etc/traefik/dynamic/juviki.yml`, add a router `juviki-site-<school>`: a copy of
+   `juviki-riverside` with the rule ``Host(`<school>.juvikischools.ac.tz`)``.
+   Copy the file to `/root` first,
+   not into the folder Traefik reads. Traefik picks the change up by itself and gets the certificate. Change nothing else.
+3. In the portal press **Check and use this address**. It switches only if the address works.
+4. Back at Cloudflare, set the record to Proxied.
+
+There is no wildcard router because Traefik's HTTP-01 challenge can't get wildcard certificates.
+
 ## Local smoke test on the VPS
 
 ```sh
